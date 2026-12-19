@@ -15,15 +15,14 @@ Sovrelt builds ITAR-free autonomous flight software, digital verification twins,
 | [products/twin/architecture-spec.md](products/twin/architecture-spec.md) | Typed domain model, module isolation diagram, and benchmark verification criteria. |
 | [site/index.html](site/index.html) | Zero-build static research showcase, interactive Shield Sandbox, and static 3D replay console (`site/console/`). |
 
-## Cloudflare Pages showcase (`site/`)
+## Deployment (`site/` and `products/twin/`)
 
-The `site/` directory deploys directly to Cloudflare Pages or Workers Static Assets with zero build step (target domain `https://sovrelt.ai` once DNS propagation completes).
+The `site/` directory deploys directly with zero build step on Vercel or Cloudflare Pages (target domain `https://sovrelt.ai`). The live FastAPI simulation server in `products/twin/` also includes a Vercel Python entrypoint (`app:app`).
 
-| Setting | Value |
-| --- | --- |
-| Build command | *(leave empty)* |
-| Build output / assets directory | `site` |
-| Static replay console | `/console/` (zero-404 static JSON replay; append `?live=1` with the local FastAPI server for live re-runs) |
+| Target | Root Directory | Build / Preset | Notes |
+| --- | --- | --- | --- |
+| Flagship showcase + static `/console/` | `site` | Vercel: **Other** (blank build/output) | Zero-404 static JSON replay; security and cache headers in `site/vercel.json` and `site/_headers`. |
+| Live FastAPI Twin console | `products/twin` | Vercel: **Python** (`[tool.vercel] entrypoint = "app:app"`) | Installs `numpy`, `scipy`, `sgp4`, `fastapi` from `pyproject.toml`. |
 
 ## Four-layer stack
 
