@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from sovrelt_twin.models import BehavioralEnvelope, BenchmarkArm, FaultType
 from sovrelt_twin.shield import SHIELD_BACKEND
 from sovrelt_twin.simulator import build_mission_bundle, run_monte_carlo, run_simulation
+from sovrelt_twin.solvers import available_backends, default_backend
 
 _ARM_MAP: dict[str, BenchmarkArm] = {
     "A": BenchmarkArm.A_UNCUED,
@@ -39,6 +40,7 @@ class SimulateRequest(BaseModel):
     hours: float = 6.0
     faults: list[str] = Field(default_factory=list)
     envelope: EnvelopeOverride | None = None
+    shield_backend: str | None = None
 
 
 def _parse_faults(raw_faults: list[str]) -> tuple[FaultType, ...]:
@@ -67,8 +69,14 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Sovrelt Twin Mission Server", version="0.1.0")
 
     @app.get("/api/health")
-    def health() -> dict[str, str]:
-        return {"status": "ok", "backend": SHIELD_BACKEND, "version": "0.1.0"}
+    def health() -> dict[str, object]:
+        return {
+            "status": "ok",
+            "backend": SHIELD_BACKEND,
+            "version": "0.1.0",
+            "available_backends": list(available_backends()),
+            "default_compiled_backend": default_backend(),
+        }
 
     @app.get("/api/benchmark-summary")
     def benchmark_summary() -> dict[str, object]:
@@ -83,6 +91,12 @@ def create_app() -> FastAPI:
         hours = max(1.0, min(12.0, float(req.hours)))
         faults = _parse_faults(req.faults)
         envelope = _build_envelope(req.envelope)
+        if req.shield_backend is not None and req.shield_backend not in available_backends():
+            valid = ", ".join(available_backends())
+            raise HTTPException(
+                status_code=422,
+                detail=f"Unknown or unavailable shield_backend '{req.shield_backend}'. Valid values: {valid}",
+            )
         result = run_simulation(
             seed=req.seed,
             arm=arm,
@@ -91,6 +105,7 @@ def create_app() -> FastAPI:
             faults=faults,
             envelope=envelope,
             record_trace=True,
+            shield_backend=req.shield_backend,
         )
         return build_mission_bundle(result)
 

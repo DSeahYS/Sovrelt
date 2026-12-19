@@ -30,8 +30,7 @@ from sovrelt_twin.orbits import (
     vec_norm,
 )
 
-# Seam for Stage 1 C++/FlatSat solvers (acados NMPC, qoco SOCP, OSQP fallback).
-SHIELD_BACKEND = "scipy-slsqp+analytical"
+from sovrelt_twin.solvers import SHIELD_BACKEND, available_backends, project_dv
 
 
 def _compute_audit_hash(
@@ -70,6 +69,9 @@ class SafetyShield:
     """Deterministic sole-authority gate enforcing BehavioralEnvelope invariants."""
 
     def __init__(self, envelope: BehavioralEnvelope, backend: str = SHIELD_BACKEND) -> None:
+        valid = available_backends()
+        if backend not in valid:
+            raise ValueError(f"Unknown or unavailable shield backend '{backend}'. Valid: {', '.join(valid)}")
         self.envelope = envelope
         self.backend = backend
 
@@ -79,41 +81,7 @@ class SafetyShield:
         max_norm: float,
         avoid_constraints: list[tuple[np.ndarray, float]],
     ) -> tuple[Vec3, bool]:
-        if max_norm <= 1e-9:
-            return (0.0, 0.0, 0.0), all(m <= 1e-9 for _, m in avoid_constraints)
-        x0 = np.zeros(3, dtype=np.float64)
-        for u, m in avoid_constraints:
-            x0 += u * min(m, max_norm)
-        x0_norm = float(np.linalg.norm(x0))
-        if x0_norm > max_norm:
-            x0 *= max_norm / x0_norm
-        constraints = [
-            {"type": "ineq", "fun": lambda x: max_norm * max_norm - float(np.dot(x, x))},
-        ]
-        for u, m in avoid_constraints:
-            target = min(m, max_norm)
-            constraints.append(
-                {"type": "ineq", "fun": lambda x, u_vec=u, t_val=target: float(np.dot(x, u_vec)) - t_val}
-            )
-        res = minimize(
-            lambda x: 0.5 * float(np.dot(x - dv_req, x - dv_req)),
-            x0,
-            jac=lambda x: x - dv_req,
-            method="SLSQP",
-            constraints=constraints,
-            options={"ftol": 1e-10, "maxiter": 40},
-        )
-        sol = np.asarray(res.x if res.success else x0, dtype=np.float64)
-        nrm = float(np.linalg.norm(sol))
-        if nrm > max_norm:
-            sol *= max_norm / nrm
-        feasible = all(float(np.dot(sol, u)) + 1e-6 >= m for u, m in avoid_constraints)
-        if not feasible and len(avoid_constraints) == 1:
-            u, m = avoid_constraints[0]
-            target = min(m, max_norm)
-            sol = u * target
-            feasible = float(np.dot(sol, u)) + 1e-6 >= m
-        return (float(sol[0]), float(sol[1]), float(sol[2])), feasible
+        return project_dv(self.backend, dv_req, max_norm, avoid_constraints)
 
     def _project_boresight_slsqp(
         self,

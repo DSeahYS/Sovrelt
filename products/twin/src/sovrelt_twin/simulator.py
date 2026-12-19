@@ -14,6 +14,7 @@ from sovrelt_twin.autonomy import (
     estimate_action_energy_wh,
 )
 from sovrelt_twin.environment import WorldModel, build_fault_schedule
+from sovrelt_twin.era5 import ERA5CloudField
 from sovrelt_twin.models import (
     ArmAggregate,
     BehavioralEnvelope,
@@ -148,21 +149,9 @@ def _serialize_envelope(env: BehavioralEnvelope) -> dict[str, object]:
 
 
 def _build_cloud_grid(world: WorldModel, rows: int = 16, cols: int = 72) -> dict[str, object]:
-    lats = np.linspace(world.cloud_field.lat_min_deg, world.cloud_field.lat_max_deg, rows)
-    lons = np.linspace(-180.0, 180.0, cols, endpoint=False)
-    lat_mesh, lon_mesh = np.meshgrid(lats, lons, indexing="ij")
-    grid = world.cloud_field.sample_batch(lat_mesh, lon_mesh, 0.0)
-    return {
-        "lat_min": world.cloud_field.lat_min_deg,
-        "lat_max": world.cloud_field.lat_max_deg,
-        "lon_min": -180.0,
-        "lon_max": 180.0,
-        "drift_deg_per_s": world.cloud_field.drift_deg_s,
-        "rows": rows,
-        "cols": cols,
-        "mean_t0": round(float(grid.mean()), 4),
-        "values": [[round(float(v), 2) for v in row] for row in grid],
-    }
+    grid = dict(world.cloud_field.export_coarse_grid(n_lat=rows, n_lon=cols))
+    grid["cloud_attribution"] = grid["attribution"]
+    return grid
 
 
 def _format_timeline_frame(
@@ -290,15 +279,25 @@ def run_simulation(
     config: ConstellationConfig | None = None,
     envelope: BehavioralEnvelope | None = None,
     record_trace: bool = False,
+    cloud_data_path: str | Path | None = None,
+    shield_backend: str | None = None,
 ) -> SimulationResult:
     cfg = config or build_default_constellation()
     env = envelope or BehavioralEnvelope()
     duration_s = float(duration_hours * 3600.0)
     num_steps = int(round(duration_s / dt_s))
     fault_events = build_fault_schedule(faults, duration_s, tuple(s.sat_id for s in cfg.satellites))
-    world = WorldModel.build(seed=seed, duration_s=duration_s, satellites=cfg.satellites, faults=fault_events)
+    cloud_field = ERA5CloudField.from_path(cloud_data_path) if cloud_data_path is not None else None
+    world = WorldModel.build(
+        seed=seed,
+        duration_s=duration_s,
+        satellites=cfg.satellites,
+        faults=fault_events,
+        cloud_field=cloud_field,
+    )
     planner = ConstellationPlanner(arm=arm, config=cfg, envelope=env, seed=seed, dt_s=dt_s)
-    shield = SafetyShield(envelope=env)
+    resolved_backend = SHIELD_BACKEND if shield_backend is None else shield_backend
+    shield = SafetyShield(envelope=env, backend=resolved_backend)
 
     spec_by_id = {s.sat_id: s for s in cfg.satellites}
     soc_pct: dict[str, float] = {s.sat_id: 85.0 for s in cfg.satellites}
@@ -796,6 +795,8 @@ def run_three_arm_comparison(
     faults: tuple[FaultType, ...] = (),
     config: ConstellationConfig | None = None,
     envelope: BehavioralEnvelope | None = None,
+    cloud_data_path: str | Path | None = None,
+    shield_backend: str | None = None,
 ) -> dict[BenchmarkArm, BenchmarkRunReport]:
     return {
         arm: run_simulation(
@@ -807,6 +808,8 @@ def run_three_arm_comparison(
             config=config,
             envelope=envelope,
             record_trace=False,
+            cloud_data_path=cloud_data_path,
+            shield_backend=shield_backend,
         ).report
         for arm in (
             BenchmarkArm.A_UNCUED,
@@ -820,6 +823,8 @@ def run_monte_carlo(
     seeds: tuple[int, ...] | list[int] | range,
     duration_hours: float = 6.0,
     dt_s: float = 30.0,
+    cloud_data_path: str | Path | None = None,
+    shield_backend: str | None = None,
 ) -> tuple[MonteCarloSummary, list[BenchmarkRunReport]]:
     seed_list = list(seeds)
     per_arm: dict[BenchmarkArm, list[BenchmarkRunReport]] = {
@@ -837,6 +842,8 @@ def run_monte_carlo(
             dt_s=dt_s,
             config=cfg,
             envelope=env,
+            cloud_data_path=cloud_data_path,
+            shield_backend=shield_backend,
         )
         for arm, rep in comp.items():
             per_arm[arm].append(rep)

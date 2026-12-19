@@ -21,6 +21,14 @@ server = [
     "fastapi",
     "uvicorn",
 ]
+solvers = [
+    "qoco>=0.3",
+    "osqp>=1.0",
+]
+era5 = [
+    "xarray",
+    "netCDF4",
+]
 
 [project.scripts]
 sovrelt-twin = "sovrelt_twin.cli:main"

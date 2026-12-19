@@ -6,6 +6,7 @@ from pathlib import Path
 
 from sovrelt_twin.models import BenchmarkArm, MonteCarloSummary
 from sovrelt_twin.simulator import build_mission_bundle, export_czml, run_monte_carlo, run_simulation
+from sovrelt_twin.solvers import benchmark_solvers
 
 _ARM_ALIASES: dict[str, BenchmarkArm] = {
     "A": BenchmarkArm.A_UNCUED,
@@ -41,7 +42,13 @@ def _print_summary_table(summary: MonteCarloSummary) -> None:
 
 def _cmd_benchmark(args: argparse.Namespace) -> int:
     seeds = range(args.start_seed, args.start_seed + args.seeds)
-    summary, _ = run_monte_carlo(seeds=seeds, duration_hours=args.hours, dt_s=args.dt)
+    summary, _ = run_monte_carlo(
+        seeds=seeds,
+        duration_hours=args.hours,
+        dt_s=args.dt,
+        cloud_data_path=args.cloud_data,
+        shield_backend=args.shield_backend,
+    )
     _print_summary_table(summary)
     if args.out:
         out_path = Path(args.out)
@@ -59,6 +66,8 @@ def _cmd_replay(args: argparse.Namespace) -> int:
         duration_hours=args.hours,
         dt_s=args.dt,
         record_trace=True,
+        cloud_data_path=args.cloud_data,
+        shield_backend=args.shield_backend,
     )
     if args.czml and result.trace is not None:
         czml_path = export_czml(result.trace, args.czml)
@@ -81,6 +90,34 @@ def _cmd_replay(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_bench_solvers(args: argparse.Namespace) -> int:
+    report = benchmark_solvers(iters=args.iters, seed=args.seed)
+    backends = report["backends"]
+    assert isinstance(backends, dict)
+    header = (
+        f"{'Backend':<26} {'Med(ms)':>9} {'P95(ms)':>9} {'P99(ms)':>9} "
+        f"{'Max(ms)':>9} {'Feas%':>7} {'MaxDiff':>11}"
+    )
+    print(header)
+    print("-" * len(header))
+    for name, stats in backends.items():
+        print(
+            f"{name:<26} "
+            f"{stats['median_ms']:>9.4f} "
+            f"{stats['p95_ms']:>9.4f} "
+            f"{stats['p99_ms']:>9.4f} "
+            f"{stats['max_ms']:>9.4f} "
+            f"{100.0 * stats['feasible_rate']:>6.1f}% "
+            f"{stats['max_diff_vs_socp_ms']:>11.2e}"
+        )
+    if args.out:
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        print(f"Wrote solver WCET JSON to {out_path}")
+    return 0
+
+
 def _cmd_serve(args: argparse.Namespace) -> int:
     import uvicorn
 
@@ -99,14 +136,24 @@ def build_parser() -> argparse.ArgumentParser:
     bench.add_argument("--start-seed", type=int, default=0)
     bench.add_argument("--hours", type=float, default=6.0)
     bench.add_argument("--dt", type=float, default=30.0)
+    bench.add_argument("--cloud-data", type=str, default=None)
+    bench.add_argument("--shield-backend", type=str, default=None)
     bench.add_argument("--out", type=str, default=None)
     bench.set_defaults(func=_cmd_benchmark)
+
+    bench_solvers = sub.add_parser("bench-solvers", help="Benchmark compiled and fallback safety-shield solvers.")
+    bench_solvers.add_argument("--iters", type=int, default=500)
+    bench_solvers.add_argument("--seed", type=int, default=42)
+    bench_solvers.add_argument("--out", type=str, default=None)
+    bench_solvers.set_defaults(func=_cmd_bench_solvers)
 
     replay = sub.add_parser("replay", help="Generate single-seed CZML replay and JSON report.")
     replay.add_argument("--seed", type=int, default=42)
     replay.add_argument("--hours", type=float, default=6.0)
     replay.add_argument("--dt", type=float, default=30.0)
     replay.add_argument("--arm", type=str, default="C", choices=sorted(_ARM_ALIASES.keys()))
+    replay.add_argument("--cloud-data", type=str, default=None)
+    replay.add_argument("--shield-backend", type=str, default=None)
     replay.add_argument("--czml", type=str, default=None)
     replay.add_argument("--report", type=str, default=None)
     replay.add_argument("--bundle", type=str, default=None)

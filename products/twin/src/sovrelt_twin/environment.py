@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.ndimage import gaussian_filter
 
+from sovrelt_twin.era5 import CloudFieldProtocol
 from sovrelt_twin.models import (
     ConjunctionThreat,
     FaultEvent,
@@ -123,6 +124,11 @@ class CloudField:
     lon_step_deg: float = 1.0
     drift_deg_s: float = -0.00025
     decorr_rate_rad_s: float = 0.00028
+    attribution: str = "Synthetic mesoscale tropical cloud model"
+
+    @property
+    def drift_deg_per_s(self) -> float:
+        return self.drift_deg_s
 
     @classmethod
     def generate(cls, rng: np.random.Generator) -> CloudField:
@@ -168,12 +174,30 @@ class CloudField:
         z = math.cos(phase) * self.z1[i_lat, i_lon] + math.sin(phase) * self.z2[i_lat, i_lon]
         return 1.0 / (1.0 + np.exp(-(5.5 * z + 3.0)))
 
+    def export_coarse_grid(self, n_lat: int = 16, n_lon: int = 72) -> dict[str, object]:
+        lats = np.linspace(self.lat_min_deg, self.lat_max_deg, n_lat)
+        lons = np.linspace(-180.0, 180.0, n_lon, endpoint=False)
+        lat_mesh, lon_mesh = np.meshgrid(lats, lons, indexing="ij")
+        grid = self.sample_batch(lat_mesh, lon_mesh, 0.0)
+        return {
+            "lat_min": self.lat_min_deg,
+            "lat_max": self.lat_max_deg,
+            "lon_min": -180.0,
+            "lon_max": 180.0,
+            "drift_deg_per_s": self.drift_deg_s,
+            "rows": n_lat,
+            "cols": n_lon,
+            "mean_t0": round(float(grid.mean()), 4),
+            "attribution": self.attribution,
+            "values": [[round(float(v), 2) for v in row] for row in grid],
+        }
+
 
 @dataclass(slots=True)
 class WorldModel:
     seed: int
     duration_s: float
-    cloud_field: CloudField
+    cloud_field: CloudFieldProtocol
     events: tuple[MaritimeEvent, ...]
     ground_stations: tuple[GroundStation, ...]
     conjunctions: tuple[ConjunctionThreat, ...]
@@ -189,9 +213,12 @@ class WorldModel:
         satellites: tuple[SatelliteSpec, ...],
         faults: tuple[FaultEvent, ...] = (),
         regional_backup_stations: bool = False,
+        cloud_field: CloudFieldProtocol | None = None,
     ) -> WorldModel:
         rng = np.random.Generator(np.random.PCG64(seed))
-        cloud_field = CloudField.generate(rng)
+        resolved_cloud: CloudFieldProtocol = (
+            cloud_field if cloud_field is not None else CloudField.generate(rng)
+        )
         stations = default_ground_stations(regional_backup=regional_backup_stations)
 
         n_events = max(40, int(round(240.0 * (duration_s / 21600.0))))
@@ -262,7 +289,7 @@ class WorldModel:
         return cls(
             seed=seed,
             duration_s=duration_s,
-            cloud_field=cloud_field,
+            cloud_field=resolved_cloud,
             events=tuple(events),
             ground_stations=stations,
             conjunctions=tuple(conjunctions),
