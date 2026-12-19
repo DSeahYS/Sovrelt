@@ -34,6 +34,16 @@ Measured across 500 deterministic 1- to 3-threat conjunction projection problems
 
 `src/sovrelt_twin/era5.py` loads Copernicus C3S `ERA5` total cloud cover (`tcc` / `total_cloud_cover`) from NetCDF-4 `.nc` (`xarray` + `netCDF4`) or `.npz` files with `[0, 360)` longitude wrap and CC-BY attribution.
 
+## GNC stack (`mpc.py`, `estimation.py`, `cara.py`)
+
+Measured via `python -m sovrelt_twin.cli bench-gnc --iters 100 --horizon 12 --seed 42 --out benchmarks/gnc-mpc-wcet.json` ([benchmarks/gnc-mpc-wcet.json](benchmarks/gnc-mpc-wcet.json), `brahe 1.10.0` `MIT` cross-checked against `orbits.py`):
+
+| Module | Capability | Verified metric (`seed=42`) |
+| --- | --- | --- |
+| `src/sovrelt_twin/mpc.py` | 12-step receding-horizon HCW LVLH/RTN lossless-convexification SOCP (`qoco`) with KOZ separating hyperplanes | `0.4366 ms` med, `0.4884 ms` p95, `0.5546 ms` p99, `0.6933 ms` max, `100.0%` feasible, `1.10e-9` max dynamics residual, `0.0 m` max KOZ violation |
+| `src/sovrelt_twin/estimation.py` | 6-DOF quaternion + 3-axis reaction-wheel RK4 dynamics, Joseph-form MEKF, backward RTS smoother | `90 s` star-tracker blackout RMS: MEKF `0.4712 deg` -> RTS `0.1361 deg` (`3.46x` reduction); active ST RMS `0.0111 deg` / `0.0069 deg` |
+| `src/sovrelt_twin/cara.py` | 2D encounter B-plane Foster/Alfano quadrature, Chan analytical series, `qoco-socp` avoidance burn sizing | `Pc` initial `3.7047e-3` (Foster) vs `3.7056e-3` (Chan, rel diff `2.33e-4`); `0.2493 m/s` burn -> `9.79e-8` (`150.0 m` -> `1016.90 m`) |
+
 ### Launch live Mission Ops Console (`CesiumJS` + FastAPI)
 
 Requires `fastapi` and `uvicorn` (optional extra `.[server]`). Runs zero-build with `CesiumJS` Apache 2.0 (zero Cesium Ion token required) and automatic Canvas fallback when offline or without WebGL:

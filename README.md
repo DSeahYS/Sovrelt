@@ -41,6 +41,8 @@ The `site/` directory deploys directly with zero build step on Vercel or Cloudfl
 | `B_GROUND_PASS` | 25.2% | 11.59 | 2.86 | 208.2 / 228.2 | 104.76 | 0.555 | 0 | 0.0108 |
 | `C_DECENTRALIZED` | 83.8% | 5.98 | 5.01 | 201.1 / 226.4 | 11.64 | 0.555 | 0 | 0.0107 |
 
+Additional verified ground V&V GNC benchmarks in [products/twin/benchmarks/gnc-mpc-wcet.json](products/twin/benchmarks/gnc-mpc-wcet.json): 12-step `qoco` HCW SOCP MPC (`0.4366 ms` med, `0.5546 ms` p99, `100.0%` feasible), 6-DOF MEKF + RTS (`3.46x` blackout RMS reduction), and CARA `Pc` Foster/Chan sizing (`3.7047e-3 -> 9.79e-8`).
+
 ## Quickstart
 
 Requires Python 3.12+ with `numpy`, `scipy`, `sgp4`, and `pytest`.
