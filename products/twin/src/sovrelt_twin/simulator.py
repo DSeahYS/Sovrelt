@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -41,7 +41,7 @@ from sovrelt_twin.orbits import (
     vec_dot,
     vec_norm,
 )
-from sovrelt_twin.shield import SafetyShield
+from sovrelt_twin.shield import SHIELD_BACKEND, SafetyShield
 
 BRAND_COLOR_SCOUT_HEX = "#06B6D4"
 BRAND_COLOR_OPTICAL_HEX = "#CBD5E1"
@@ -62,6 +62,14 @@ class SimulationTrace:
     sat_positions: dict[str, list[tuple[float, float, float, float]]]
     conjunction_markers: list[dict[str, object]]
     verdicts: tuple[SafetyShieldVerdict, ...]
+    timeline: list[dict[str, object]] = field(default_factory=list)
+    events: list[dict[str, object]] = field(default_factory=list)
+    cues: list[dict[str, object]] = field(default_factory=list)
+    cloud_grid: dict[str, object] = field(default_factory=dict)
+    ground_stations: list[dict[str, object]] = field(default_factory=list)
+    envelope: dict[str, object] = field(default_factory=dict)
+    sat_specs: list[dict[str, object]] = field(default_factory=list)
+    backend: str = SHIELD_BACKEND
 
 
 @dataclass(slots=True)
@@ -123,6 +131,127 @@ def _effective_min_conjunction(
             if eff < best:
                 best = eff
     return best
+
+
+def _serialize_envelope(env: BehavioralEnvelope) -> dict[str, object]:
+    return {
+        "envelope_id": env.envelope_id,
+        "min_dv_reserve_ms": env.min_dv_reserve_ms,
+        "max_dv_per_orbit_ms": env.max_dv_per_orbit_ms,
+        "conjunction_floor_m": env.conjunction_floor_m,
+        "sun_keepout_half_angle_deg": env.sun_keepout_half_angle_deg,
+        "max_slew_deg_s": env.max_slew_deg_s,
+        "min_soc_pct": env.min_soc_pct,
+        "max_temp_c": env.max_temp_c,
+        "max_off_nadir_deg": env.max_off_nadir_deg,
+    }
+
+
+def _build_cloud_grid(world: WorldModel, rows: int = 16, cols: int = 72) -> dict[str, object]:
+    lats = np.linspace(world.cloud_field.lat_min_deg, world.cloud_field.lat_max_deg, rows)
+    lons = np.linspace(-180.0, 180.0, cols, endpoint=False)
+    lat_mesh, lon_mesh = np.meshgrid(lats, lons, indexing="ij")
+    grid = world.cloud_field.sample_batch(lat_mesh, lon_mesh, 0.0)
+    return {
+        "lat_min": world.cloud_field.lat_min_deg,
+        "lat_max": world.cloud_field.lat_max_deg,
+        "lon_min": -180.0,
+        "lon_max": 180.0,
+        "drift_deg_per_s": world.cloud_field.drift_deg_s,
+        "rows": rows,
+        "cols": cols,
+        "mean_t0": round(float(grid.mean()), 4),
+        "values": [[round(float(v), 2) for v in row] for row in grid],
+    }
+
+
+def _format_timeline_frame(
+    t_s: float,
+    frame_states: dict[str, SpacecraftState],
+    usable_captures: int,
+    captures_attempted: int,
+    wasted_downlink_mb: float,
+    total_dv_ms: float,
+    invariant_violations: int,
+    active_conjunctions: int,
+    active_fault_names: list[str],
+) -> dict[str, object]:
+    sats_out: dict[str, dict[str, object]] = {}
+    for sid, st in frame_states.items():
+        sats_out[sid] = {
+            "lat_deg": round(st.lat_deg, 2),
+            "lon_deg": round(st.lon_deg, 2),
+            "alt_km": round(st.alt_km, 1),
+            "mode": st.mode.value,
+            "soc_pct": round(st.soc_pct, 1),
+            "dv_remaining_ms": round(st.dv_remaining_ms, 3),
+            "off_nadir_deg": round(st.off_nadir_deg, 1),
+            "sun_angle_deg": round(st.sun_angle_deg, 1),
+            "temp_c": round(st.temp_c, 1),
+            "min_conjunction_dist_m": (
+                int(round(st.min_conjunction_dist_m))
+                if st.min_conjunction_dist_m < 1.0e7
+                else 1000000000
+            ),
+            "in_eclipse": st.in_eclipse,
+            "seu_active": st.seu_active,
+        }
+    return {
+        "t_s": round(t_s, 1),
+        "epoch_utc": epoch_iso(t_s),
+        "sats": sats_out,
+        "fleet": {
+            "usable_captures": usable_captures,
+            "captures_attempted": captures_attempted,
+            "wasted_downlink_mb": round(wasted_downlink_mb, 1),
+            "total_dv_ms": round(total_dv_ms, 4),
+            "invariant_violations": invariant_violations,
+            "active_conjunctions": active_conjunctions,
+            "active_faults": active_fault_names,
+        },
+    }
+
+
+def _serialize_verdict(verdict: SafetyShieldVerdict) -> dict[str, object]:
+    return {
+        "proposal_id": verdict.proposal_id,
+        "sat_id": verdict.sat_id,
+        "t_s": round(verdict.t_s, 1),
+        "decision": verdict.decision.value,
+        "issued_mode": verdict.issued_mode.value,
+        "issued_capture": verdict.issued_capture,
+        "issued_downlink": verdict.issued_downlink,
+        "issued_slew_rate_deg_s": round(verdict.issued_slew_rate_deg_s, 3),
+        "issued_dv_ms": round(vec_norm(verdict.issued_delta_v_eci_ms), 4),
+        "violated_codes": [c.value for c in verdict.violated_codes],
+        "solve_ms": round(verdict.solve_ms, 4),
+        "audit_hash_sha256": verdict.audit_hash_sha256,
+    }
+
+
+def _select_bundle_verdicts(trace: SimulationTrace) -> list[dict[str, object]]:
+    conj_windows = [
+        (str(m["sat_id"]), float(m["t_s"]) - 60.0, float(m["t_s"]) + 720.0)
+        for m in trace.conjunction_markers
+    ]
+    flagged: list[SafetyShieldVerdict] = []
+    key_approved: list[SafetyShieldVerdict] = []
+    fallback_approved: list[SafetyShieldVerdict] = []
+    for v in trace.verdicts:
+        if v.decision in (ShieldDecision.CLAMPED, ShieldDecision.REJECTED):
+            flagged.append(v)
+        elif v.issued_capture or any(
+            sid == v.sat_id and start <= v.t_s <= end for sid, start, end in conj_windows
+        ):
+            key_approved.append(v)
+        elif len(fallback_approved) < 60:
+            fallback_approved.append(v)
+    selected_approved = key_approved[:120]
+    if len(selected_approved) < 40:
+        needed = min(120 - len(selected_approved), 40 - len(selected_approved))
+        selected_approved.extend(fallback_approved[:needed])
+    combined = sorted(flagged + selected_approved, key=lambda v: (v.t_s, v.sat_id, v.proposal_id))
+    return [_serialize_verdict(v) for v in combined]
 
 
 def _audit_state_invariants(
@@ -204,11 +333,15 @@ def run_simulation(
     verdicts: list[SafetyShieldVerdict] = []
 
     sample_every = max(1, int(round(120.0 / dt_s)))
+    timeline_every = max(1, int(round(60.0 / dt_s)))
     trace_positions: dict[str, list[tuple[float, float, float, float]]] = {
         s.sat_id: [] for s in cfg.satellites
     }
     conjunction_markers: list[dict[str, object]] = []
     seen_markers: set[str] = set()
+    timeline_frames: list[dict[str, object]] = []
+    captured_event_info: dict[str, tuple[float, str]] = {}
+    last_updated_states: dict[str, SpacecraftState] = {}
 
     for step_idx in range(num_steps):
         t_s = step_idx * dt_s
@@ -300,6 +433,7 @@ def run_simulation(
         )
 
         proposals = planner.plan_step(step_idx, t_s, world, states, snapshot, mitigated_dv)
+        step_updated_states: dict[str, SpacecraftState] = {}
 
         for spec in cfg.satellites:
             sid = spec.sat_id
@@ -388,6 +522,8 @@ def run_simulation(
                     if target_ev is not None:
                         unique_events_captured.add(target_ev.event_id)
                         planner.mark_captured(target_ev.event_id)
+                        if record_trace:
+                            captured_event_info.setdefault(target_ev.event_id, (t_s, sid))
                         if prop.cue_detected_s is not None:
                             cue_latencies_s.append(max(0.0, t_s - prop.cue_detected_s))
                     else:
@@ -397,6 +533,8 @@ def run_simulation(
                             )
                             if off_nadir_ev <= spec.sensor_fov_deg:
                                 unique_events_captured.add(ev.event_id)
+                                if record_trace:
+                                    captured_event_info.setdefault(ev.event_id, (t_s, sid))
                 elif verdict.issued_downlink:
                     wasted_downlink_mb += cfg.downlink_mb_per_frame
 
@@ -425,12 +563,83 @@ def run_simulation(
                 sensor_degraded=state.sensor_degraded,
             )
             invariant_violations += _audit_state_invariants(updated_state, env, max_off_nadir)
+            if record_trace:
+                step_updated_states[sid] = updated_state
+
+        if record_trace:
+            last_updated_states = step_updated_states
+            if step_idx % timeline_every == 0:
+                timeline_frames.append(
+                    _format_timeline_frame(
+                        t_s=t_s,
+                        frame_states=step_updated_states,
+                        usable_captures=usable_captures,
+                        captures_attempted=total_captures_attempted,
+                        wasted_downlink_mb=wasted_downlink_mb,
+                        total_dv_ms=total_dv_ms,
+                        invariant_violations=invariant_violations,
+                        active_conjunctions=len(active_conj),
+                        active_fault_names=sorted({f.fault_type.value for f in active_faults}),
+                    )
+                )
 
     if record_trace:
         final_t = duration_s
+        jd_end = world.jd_at(final_t)
+        sun_end = world.sun_dir_at(final_t)
+        active_conj_end = world.active_conjunctions_at(final_t)
+        active_faults_end = world.active_faults_at(final_t)
+        end_states: dict[str, SpacecraftState] = {}
         for spec in cfg.satellites:
-            pos_end, _ = propagate_j2(spec, final_t)
-            trace_positions[spec.sat_id].append((final_t, pos_end[0], pos_end[1], pos_end[2]))
+            sid = spec.sat_id
+            pos_end, vel_end = propagate_j2(spec, final_t)
+            trace_positions[sid].append((final_t, pos_end[0], pos_end[1], pos_end[2]))
+            prev_st = last_updated_states.get(sid)
+            lat_e, lon_e, alt_e = eci_to_latlon_alt(pos_end, jd_end)
+            nadir_e = nadir_unit_eci(pos_end)
+            b_vec_e = prev_st.boresight_eci if prev_st is not None else nadir_e
+            end_states[sid] = SpacecraftState(
+                t_s=final_t,
+                epoch_utc=epoch_iso(final_t),
+                sat_id=sid,
+                pos_eci_m=pos_end,
+                vel_eci_ms=vel_end,
+                lat_deg=lat_e,
+                lon_deg=lon_e,
+                alt_km=alt_e,
+                boresight_eci=b_vec_e,
+                off_nadir_deg=angle_deg(b_vec_e, nadir_e),
+                slew_rate_deg_s=prev_st.slew_rate_deg_s if prev_st is not None else 0.0,
+                soc_pct=soc_pct[sid],
+                dv_remaining_ms=dv_rem[sid],
+                dv_used_this_orbit_ms=dv_orbit[sid],
+                temp_c=temp_c[sid],
+                mode=modes[sid],
+                sun_angle_deg=angle_deg(b_vec_e, sun_end),
+                in_eclipse=is_in_eclipse(pos_end, sun_end),
+                min_conjunction_dist_m=_effective_min_conjunction(sid, active_conj_end, mitigated_dv),
+                seu_active=any(
+                    f.fault_type == FaultType.SEU_WATCHDOG and (f.sat_id is None or f.sat_id == sid)
+                    for f in active_faults_end
+                ),
+                sensor_degraded=any(
+                    f.fault_type == FaultType.OPTICAL_DROPOUT and (f.sat_id is None or f.sat_id == sid)
+                    for f in active_faults_end
+                ),
+            )
+        timeline_frames.append(
+            _format_timeline_frame(
+                t_s=final_t,
+                frame_states=end_states,
+                usable_captures=usable_captures,
+                captures_attempted=total_captures_attempted,
+                wasted_downlink_mb=wasted_downlink_mb,
+                total_dv_ms=total_dv_ms,
+                invariant_violations=invariant_violations,
+                active_conjunctions=len(active_conj_end),
+                active_fault_names=sorted({f.fault_type.value for f in active_faults_end}),
+            )
+        )
 
     usable_ratio = (usable_captures / total_captures_attempted) if total_captures_attempted > 0 else 0.0
     if cue_latencies_s:
@@ -480,8 +689,85 @@ def run_simulation(
         shield_p99_ms=shield_p99,
         report_hash_sha256=report_hash,
     )
-    trace = (
-        SimulationTrace(
+    trace: SimulationTrace | None = None
+    if record_trace:
+        detected_info: dict[str, tuple[float, str]] = {}
+        cues_out: list[dict[str, object]] = []
+        for cue, targets in planner.emitted_cues:
+            prev_det = detected_info.get(cue.event_id)
+            if prev_det is None or cue.detected_s < prev_det[0]:
+                detected_info[cue.event_id] = (cue.detected_s, cue.source_sat_id)
+            cues_out.append(
+                {
+                    "cue_id": cue.cue_id,
+                    "event_id": cue.event_id,
+                    "source_sat_id": cue.source_sat_id,
+                    "target_sat_ids": list(targets),
+                    "t_s": round(cue.detected_s, 1),
+                    "delivered_via": cue.delivered_via,
+                    "clear_sky_prob": round(cue.clear_sky_prob, 3),
+                    "wire_size_bytes": cue.wire_size_bytes,
+                }
+            )
+        ranked_events: list[tuple[int, float, dict[str, object]]] = []
+        for ev in world.events:
+            det = detected_info.get(ev.event_id)
+            cap = captured_event_info.get(ev.event_id)
+            if cap is not None:
+                status = "CAPTURED"
+                rank = 0
+            elif det is not None:
+                status = "DETECTED"
+                rank = 1
+            else:
+                status = "MISSED"
+                rank = 2
+            ranked_events.append(
+                (
+                    rank,
+                    ev.start_s,
+                    {
+                        "event_id": ev.event_id,
+                        "kind": ev.kind,
+                        "lat_deg": round(ev.lat_deg, 2),
+                        "lon_deg": round(ev.lon_deg, 2),
+                        "start_s": round(ev.start_s, 1),
+                        "end_s": round(ev.end_s, 1),
+                        "detected_s": round(det[0], 1) if det is not None else None,
+                        "detected_by": det[1] if det is not None else None,
+                        "captured_s": round(cap[0], 1) if cap is not None else None,
+                        "captured_by": cap[1] if cap is not None else None,
+                        "status": status,
+                    },
+                )
+            )
+        ranked_events.sort(key=lambda item: (item[0], item[1]))
+        events_out = [item[2] for item in sorted(ranked_events[:80], key=lambda item: item[1])]
+        ground_stations_out = [
+            {
+                "station_id": gs.station_id,
+                "lat_deg": gs.lat_deg,
+                "lon_deg": gs.lon_deg,
+                "min_elevation_deg": gs.min_elevation_deg,
+            }
+            for gs in world.ground_stations
+        ]
+        sat_specs_out = [
+            {
+                "sat_id": s.sat_id,
+                "role": s.role.value,
+                "alt_km": round(s.sma_km - 6378.137, 1),
+                "inc_deg": s.inc_deg,
+                "sensor_fov_deg": s.sensor_fov_deg,
+                "max_off_nadir_deg": s.max_off_nadir_deg,
+                "max_slew_deg_s": s.max_slew_deg_s,
+                "battery_wh": s.battery_wh,
+                "propellant_dv_ms": s.propellant_dv_ms,
+                "mass_kg": s.mass_kg,
+            }
+            for s in cfg.satellites
+        ]
+        trace = SimulationTrace(
             seed=seed,
             arm_id=arm.value,
             epoch_utc=cfg.epoch_utc,
@@ -491,10 +777,15 @@ def run_simulation(
             sat_positions=trace_positions,
             conjunction_markers=conjunction_markers,
             verdicts=tuple(verdicts),
+            timeline=timeline_frames,
+            events=events_out,
+            cues=cues_out,
+            cloud_grid=_build_cloud_grid(world),
+            ground_stations=ground_stations_out,
+            envelope=_serialize_envelope(env),
+            sat_specs=sat_specs_out,
+            backend=shield.backend,
         )
-        if record_trace
-        else None
-    )
     return SimulationResult(report=report, verdicts=tuple(verdicts), trace=trace)
 
 
@@ -583,9 +874,7 @@ def run_monte_carlo(
     return summary, all_reports
 
 
-def export_czml(trace: SimulationTrace, output_path: str | Path) -> Path:
-    out = Path(output_path)
-    out.parent.mkdir(parents=True, exist_ok=True)
+def build_czml_packets(trace: SimulationTrace) -> list[dict[str, object]]:
     end_iso = epoch_iso(trace.duration_s)
     interval = f"{trace.epoch_utc}/{end_iso}"
 
@@ -671,5 +960,31 @@ def export_czml(trace: SimulationTrace, output_path: str | Path) -> Path:
             }
         )
 
+    return packets
+
+
+def build_mission_bundle(result: SimulationResult) -> dict[str, object]:
+    if result.trace is None:
+        raise ValueError("SimulationResult has no trace; call run_simulation with record_trace=True.")
+    trace = result.trace
+    return {
+        "report": result.report.to_dict(),
+        "czml": build_czml_packets(trace),
+        "timeline": trace.timeline,
+        "events": trace.events,
+        "cues": trace.cues,
+        "verdicts": _select_bundle_verdicts(trace),
+        "cloud_grid": trace.cloud_grid,
+        "ground_stations": trace.ground_stations,
+        "envelope": trace.envelope,
+        "backend": trace.backend,
+        "sat_specs": trace.sat_specs,
+    }
+
+
+def export_czml(trace: SimulationTrace, output_path: str | Path) -> Path:
+    out = Path(output_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    packets = build_czml_packets(trace)
     out.write_text(json.dumps(packets, separators=(",", ":")), encoding="utf-8")
     return out

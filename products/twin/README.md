@@ -22,6 +22,18 @@ Measured across 100 seeded 6-hour Near-Equatorial Orbit trials (`dt = 30.0 s`, 5
 
 `B_GROUND_PASS` captures events just west of the Singapore ground station within the same pass and drops global events outside ground-station reach (`2.86` unique events vs. `5.01` for `C_DECENTRALIZED`). Sample replay trace exported to [benchmarks/seed42-armC.czml](benchmarks/seed42-armC.czml) (`38,561` bytes, styled via [../../brand/tokens.json](../../brand/tokens.json)).
 
+### Launch live Mission Ops Console (`CesiumJS` + FastAPI)
+
+Requires `fastapi` and `uvicorn` (optional extra `.[server]`). Runs zero-build with `CesiumJS` Apache 2.0 (zero Cesium Ion token required) and automatic Canvas fallback when offline or without WebGL:
+
+```powershell
+cd products/twin
+$env:PYTHONPATH = "src"
+python -m sovrelt_twin.cli serve --host 127.0.0.1 --port 8765
+```
+
+Open `http://127.0.0.1:8765/` for interactive Arm A/B/C comparisons, `BehavioralEnvelope` overrides, 4 fault-injection toggles, synchronized SVG telemetry charts, safety-shield SHA-256 audit streaming, and CZML export.
+
 ### Regenerate tests, benchmark, and CZML replay
 
 ```powershell

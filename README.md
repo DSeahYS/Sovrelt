@@ -39,6 +39,7 @@ Requires Python 3.12+ with `numpy`, `scipy`, `sgp4`, and `pytest`.
 cd products/twin
 python -m pytest -v
 $env:PYTHONPATH = "src"
+python -m sovrelt_twin.cli serve --host 127.0.0.1 --port 8765
 python -m sovrelt_twin.cli benchmark --seeds 100 --hours 6 --out benchmarks/phase0-100seed-summary.json
 python -m sovrelt_twin.cli replay --seed 42 --hours 6 --arm C --czml benchmarks/seed42-armC.czml
 ```

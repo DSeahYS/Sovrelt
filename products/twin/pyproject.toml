@@ -17,6 +17,10 @@ dependencies = [
 dev = [
     "pytest",
 ]
+server = [
+    "fastapi",
+    "uvicorn",
+]
 
 [project.scripts]
 sovrelt-twin = "sovrelt_twin.cli:main"

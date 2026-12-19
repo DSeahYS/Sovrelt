@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from sovrelt_twin.models import BenchmarkArm, MonteCarloSummary
-from sovrelt_twin.simulator import export_czml, run_monte_carlo, run_simulation
+from sovrelt_twin.simulator import build_mission_bundle, export_czml, run_monte_carlo, run_simulation
 
 _ARM_ALIASES: dict[str, BenchmarkArm] = {
     "A": BenchmarkArm.A_UNCUED,
@@ -68,8 +68,25 @@ def _cmd_replay(args: argparse.Namespace) -> int:
         rep_path.parent.mkdir(parents=True, exist_ok=True)
         rep_path.write_text(json.dumps(result.report.to_dict(), indent=2), encoding="utf-8")
         print(f"Wrote report JSON to {rep_path}")
-    if not args.czml and not args.report:
+    if args.bundle:
+        bundle_path = Path(args.bundle)
+        bundle_path.parent.mkdir(parents=True, exist_ok=True)
+        bundle_path.write_text(
+            json.dumps(build_mission_bundle(result), separators=(",", ":")),
+            encoding="utf-8",
+        )
+        print(f"Wrote mission bundle JSON to {bundle_path}")
+    if not args.czml and not args.report and not args.bundle:
         print(json.dumps(result.report.to_dict(), indent=2))
+    return 0
+
+
+def _cmd_serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from sovrelt_twin.server import create_app
+
+    uvicorn.run(create_app(), host=args.host, port=args.port)
     return 0
 
 
@@ -92,7 +109,13 @@ def build_parser() -> argparse.ArgumentParser:
     replay.add_argument("--arm", type=str, default="C", choices=sorted(_ARM_ALIASES.keys()))
     replay.add_argument("--czml", type=str, default=None)
     replay.add_argument("--report", type=str, default=None)
+    replay.add_argument("--bundle", type=str, default=None)
     replay.set_defaults(func=_cmd_replay)
+
+    serve = sub.add_parser("serve", help="Run the live FastAPI mission server and console.")
+    serve.add_argument("--host", type=str, default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8765)
+    serve.set_defaults(func=_cmd_serve)
     return parser
 
 

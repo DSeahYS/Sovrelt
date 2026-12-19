@@ -180,6 +180,7 @@ class ConstellationPlanner:
         self._captured_events: set[str] = set()
         self.cue_packets_emitted = 0
         self.isl_bytes_transmitted = 0
+        self.emitted_cues: list[tuple[CuePacket, tuple[str, ...]]] = []
 
     def mark_attempted(self, event_id: str | None) -> None:
         if event_id is not None:
@@ -243,6 +244,7 @@ class ConstellationPlanner:
                     )
                     emitted.append(cue)
                     self.cue_packets_emitted += 1
+                    delivered_targets: list[str] = []
                     if self.arm == BenchmarkArm.B_GROUND_PASS:
                         self._scout_buffer[spec.sat_id].append(cue)
                     else:
@@ -258,6 +260,8 @@ class ConstellationPlanner:
                             ):
                                 self._isl_inbox.append((deliver_at, target.sat_id, cue))
                                 self.isl_bytes_transmitted += cue.wire_size_bytes
+                                delivered_targets.append(target.sat_id)
+                    self.emitted_cues.append((cue, tuple(delivered_targets)))
         return emitted
 
     def _route_queues(self, t_s: float, snapshot: EnvironmentSnapshot) -> None:
