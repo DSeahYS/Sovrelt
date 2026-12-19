@@ -1,0 +1,66 @@
+/* Sovrelt 3-Layer Design Tokens: Primitive -> Semantic -> Component
+ * Source of truth: brand/tokens.json
+ */
+
+:root {
+  /* Layer 1: Primitive palette */
+  --p-orbital-charcoal: #0B0F17;
+  --p-panel-surface: #111827;
+  --p-elevated-surface: #172033;
+  --p-text-primary: #F1F5F9;
+  --p-titanium-silver: #CBD5E1;
+  --p-text-muted: #64748B;
+  --p-equatorial-cyan: #06B6D4;
+  --p-cyan-dim: #0E7490;
+  --p-status-nominal: #06B6D4;
+  --p-status-warning: #F59E0B;
+  --p-status-violation: #EF4444;
+  --p-telemetry-grid: #1E293B;
+  --p-row-rule: #162032;
+
+  /* Layer 1: Primitive typography and geometry */
+  --p-font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --p-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --p-stroke-grid: 1px;
+  --p-stroke-orbit: 1.5px;
+  --p-radius-xs: 2px;
+
+  /* Layer 2: Semantic tokens */
+  --bg-canvas: var(--p-orbital-charcoal);
+  --bg-surface: var(--p-panel-surface);
+  --bg-elevated: var(--p-elevated-surface);
+  --fg-strong: var(--p-text-primary);
+  --fg-body: var(--p-titanium-silver);
+  --fg-muted: var(--p-text-muted);
+  --accent-primary: var(--p-equatorial-cyan);
+  --accent-secondary: var(--p-cyan-dim);
+  --state-nominal: var(--p-status-nominal);
+  --state-warning: var(--p-status-warning);
+  --state-violation: var(--p-status-violation);
+  --border-grid: var(--p-telemetry-grid);
+  --border-active: var(--p-equatorial-cyan);
+  --border-subtle: var(--p-row-rule);
+  --font-sans: var(--p-font-sans);
+  --font-mono: var(--p-font-mono);
+
+  /* Layer 3: Component tokens */
+  --nav-height: 56px;
+  --nav-bg: rgba(11, 15, 23, 0.9);
+  --nav-border: var(--border-grid);
+  --panel-bg: var(--bg-surface);
+  --panel-border: var(--border-grid);
+  --panel-radius: var(--p-radius-xs);
+  --btn-radius: var(--p-radius-xs);
+  --btn-primary-bg: rgba(6, 182, 212, 0.14);
+  --btn-primary-border: var(--accent-primary);
+  --btn-primary-fg: var(--fg-strong);
+  --btn-secondary-bg: var(--bg-elevated);
+  --btn-secondary-border: var(--border-grid);
+  --btn-secondary-fg: var(--fg-body);
+  --badge-nominal-bg: rgba(6, 182, 212, 0.12);
+  --badge-warning-bg: rgba(245, 158, 11, 0.12);
+  --badge-violation-bg: rgba(239, 68, 68, 0.14);
+  --table-header-bg: var(--bg-canvas);
+  --table-row-hover: rgba(23, 32, 51, 0.72);
+  --container-max: 1200px;
+}

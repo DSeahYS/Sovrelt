@@ -1,0 +1,31 @@
+{
+  "iters": 500,
+  "seed": 42,
+  "reference_backend": "qoco-socp",
+  "backends": {
+    "qoco-socp": {
+      "median_ms": 0.19750000137719326,
+      "p95_ms": 0.34489999834477186,
+      "p99_ms": 0.407361001780373,
+      "max_ms": 0.44939999861526303,
+      "feasible_rate": 1.0,
+      "max_diff_vs_socp_ms": 0.0
+    },
+    "osqp-qp": {
+      "median_ms": 0.4582500005199108,
+      "p95_ms": 0.6356600004437495,
+      "p99_ms": 0.8672790005948614,
+      "max_ms": 1.8024999990302604,
+      "feasible_rate": 1.0,
+      "max_diff_vs_socp_ms": 4.837809687943038e-06
+    },
+    "scipy-slsqp+analytical": {
+      "median_ms": 0.3815000000031432,
+      "p95_ms": 0.9140449983533461,
+      "p99_ms": 2.6305129997490413,
+      "max_ms": 3.9284999984374736,
+      "feasible_rate": 1.0,
+      "max_diff_vs_socp_ms": 0.3244688302749148
+    }
+  }
+}

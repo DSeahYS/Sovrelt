@@ -13,6 +13,17 @@ Sovrelt builds ITAR-free autonomous flight software, digital verification twins,
 | [docs/open-source-stack-and-licenses.md](docs/open-source-stack-and-licenses.md) | Permissive aerospace open-source catalog and copyleft/non-commercial license traps. |
 | [products/twin/README.md](products/twin/README.md) | Clean-room `Sovrelt Twin` Phase 0 Python simulation, deterministic safety shield, tests, and 100-seed benchmark results. |
 | [products/twin/architecture-spec.md](products/twin/architecture-spec.md) | Typed domain model, module isolation diagram, and benchmark verification criteria. |
+| [site/index.html](site/index.html) | Zero-build static research showcase, interactive Shield Sandbox, and static 3D replay console (`site/console/`). |
+
+## Cloudflare Pages showcase (`site/`)
+
+The `site/` directory deploys directly to Cloudflare Pages or Workers Static Assets with zero build step (target domain `https://sovrelt.ai` once DNS propagation completes).
+
+| Setting | Value |
+| --- | --- |
+| Build command | *(leave empty)* |
+| Build output / assets directory | `site` |
+| Static replay console | `/console/` (zero-404 static JSON replay; append `?live=1` with the local FastAPI server for live re-runs) |
 
 ## Four-layer stack
 

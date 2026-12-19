@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sovrelt | Research Prototype Showcase</title>
+  <meta name="description" content="Sovrelt is a non-commercial research prototype exploring deterministic spacecraft safety shields, decentralized equatorial cross-cueing, and software-first orbital verification." />
+  <link rel="canonical" href="https://sovrelt.ai/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://sovrelt.ai/" />
+  <meta property="og:title" content="Sovrelt | Sovereign Autonomy in Orbit" />
+  <meta property="og:description" content="Non-commercial research prototype exploring deterministic spacecraft safety shields, decentralized equatorial cross-cueing, and software-first orbital verification." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./tokens.css" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
+</head>
+<body>
+  <div class="site-shell">
+    <header class="site-header" id="siteHeader">
+      <div class="header-inner">
+        <a class="brand-link" href="#top" aria-label="Sovrelt home">
+          <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" fill="none" stroke="#1E293B" stroke-width="1.5" />
+            <ellipse cx="12" cy="12" rx="9.6" ry="3.8" fill="none" stroke="#06B6D4" stroke-width="1.5" transform="rotate(-14 12 12)" />
+            <circle cx="12" cy="12" r="2.2" fill="#CBD5E1" />
+            <circle cx="20.4" cy="10.0" r="1.6" fill="#06B6D4" />
+          </svg>
+          <span class="brand-wordmark">SOVRELT</span>
+        </a>
+
+        <nav class="primary-nav" id="primaryNav" aria-label="Primary navigation">
+          <a href="#capabilities">Capabilities</a>
+          <a href="#problem">Problem</a>
+          <a href="#sandbox">Sandbox</a>
+          <a href="#architecture">Architecture</a>
+          <a href="#benchmarks">Benchmarks</a>
+          <a class="nav-console" href="./console/">Console</a>
+        </nav>
+
+        <div class="header-meta mono">
+          <span class="proto-pill">RESEARCH PROTOTYPE</span>
+          <span class="header-coords">1.35°N 103.82°E</span>
+        </div>
+
+        <button
+          type="button"
+          class="menu-toggle"
+          id="menuToggle"
+          aria-controls="mobileDrawer"
+          aria-expanded="false"
+          aria-label="Toggle navigation menu"
+        >
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+
+      <div class="mobile-drawer" id="mobileDrawer" hidden>
+        <a href="#capabilities">Capabilities</a>
+        <a href="#problem">Problem</a>
+        <a href="#sandbox">Sandbox</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="./console/">Console (3D Replay)</a>
+        <div class="mobile-drawer-meta mono">
+          <span class="proto-pill">RESEARCH PROTOTYPE</span>
+          <span>1.35°N 103.82°E</span>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero" aria-labelledby="heroHeading">
+        <canvas id="heroGlobe" class="hero-canvas" aria-label="Interactive orthographic orbital visualization centered near equatorial Southeast Asia"></canvas>
+        <div class="hero-scrim" aria-hidden="true"></div>
+
+        <div class="hero-content">
+          <p class="hero-eyebrow mono">NON-COMMERCIAL RESEARCH PROTOTYPE // 550 KM NEAR-EQUATORIAL ORBIT</p>
+          <h1 id="heroHeading" class="hero-title">Sovereign Autonomy in Orbit.</h1>
+          <p class="hero-subhead">
+            An open software-first orbital research stack pairing a deterministic ground V&amp;V digital twin
+            with a sole-authority convex safety shield for cloud-heavy equatorial constellations.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#sandbox">Try the Shield Sandbox</a>
+            <a class="btn btn-secondary" href="./console/">Open 3D Replay Console</a>
+          </div>
+        </div>
+
+        <div class="hero-telemetry mono" role="region" aria-label="Live telemetry readout">
+          <div class="telem-item">
+            <span class="telem-k">GROUND</span>
+            <span class="telem-v">GS-SG 1.35N 103.82E</span>
+          </div>
+          <div class="telem-item">
+            <span class="telem-k">FLEET</span>
+            <span class="telem-v">5 SC | 550 KM NEO</span>
+          </div>
+          <div class="telem-item">
+            <span class="telem-k">ENVIRONMENT</span>
+            <span class="telem-v" id="heroCloudPct">CLOUD ~70%</span>
+          </div>
+          <div class="telem-item">
+            <span class="telem-k">SAFETY</span>
+            <span class="telem-v val-cyan" id="heroViolations">VIOLATIONS: 0</span>
+          </div>
+          <div class="telem-item telem-clock">
+            <span class="telem-k" id="heroEpoch">2026-06-01T00:00:00Z</span>
+            <span class="telem-v" id="heroClock">T+01:21:00</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="capabilities" aria-labelledby="capabilitiesHeading">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker mono">01 // CAPABILITIES</span>
+            <h2 id="capabilitiesHeading" class="section-title">Verified Mechanisms, Not Concept Slides</h2>
+            <p class="section-lead">
+              Every claim below is tied to reproducible 100-seed Monte Carlo simulation runs and compiled second-order cone timing benchmarks exported into this site.
+            </p>
+          </div>
+
+          <div class="accordion" id="capabilitiesAccordion">
+            <div class="acc-item">
+              <button type="button" class="acc-trigger" aria-expanded="true" aria-controls="cap-panel-1" id="cap-btn-1">
+                <span class="acc-index mono">01</span>
+                <span class="acc-label">Deterministic Safety Shield</span>
+                <span class="acc-metric mono">0 VIOLATIONS / 300 RUNS</span>
+                <span class="acc-icon mono" aria-hidden="true">-</span>
+              </button>
+              <div class="acc-panel" id="cap-panel-1" role="region" aria-labelledby="cap-btn-1">
+                <p>
+                  Autonomy planners emit proposals with zero actuator authority. A sole-authority Safety Shield enforces eight envelope invariants
+                  covering fuel reserve floor, per-orbit delta-v cap, conjunction corridor clearance, solar keep-out cone, slew rate limit,
+                  battery state-of-charge floor, thermal ceiling, and radiation single-event upset watchdog safe-hold.
+                </p>
+                <div class="acc-stats mono">
+                  <div><span>QOCO-SOCP P99</span><strong>0.407 ms</strong></div>
+                  <div><span>QOCO-SOCP MAX</span><strong>0.449 ms</strong></div>
+                  <div><span>FEASIBILITY RATE</span><strong>100.0% (500/500)</strong></div>
+                  <div><span>AUDIT TRAIL</span><strong>SHA-256 PER VERDICT</strong></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="acc-item">
+              <button type="button" class="acc-trigger" aria-expanded="false" aria-controls="cap-panel-2" id="cap-btn-2">
+                <span class="acc-index mono">02</span>
+                <span class="acc-label">Decentralized Equatorial Cross-Cueing</span>
+                <span class="acc-metric mono">83.8% VS 25.2% USABLE</span>
+                <span class="acc-icon mono" aria-hidden="true">+</span>
+              </button>
+              <div class="acc-panel" id="cap-panel-2" role="region" aria-labelledby="cap-btn-2" hidden>
+                <p>
+                  Cloud-piercing SAR and RF scout satellites detect maritime anomalies under persistent tropical cloud cover and transmit
+                  compact 256-byte cue packets over inter-satellite links to trailing optical imagers with clear-sky probability checks.
+                  In 100-seed 6-hour Monte Carlo evaluation at roughly 70% mean cloud fraction, decentralized cross-cueing lifts usable imagery
+                  ratio to 83.8% compared to 25.2% for ground-pass tasking and 22.8% for uncued capture.
+                </p>
+                <div class="acc-stats mono">
+                  <div><span>UNIQUE EVENTS</span><strong>5.01 (ARM C) VS 2.86 (B)</strong></div>
+                  <div><span>WASTED DOWNLINK</span><strong>11.6 MB VS 104.8 MB</strong></div>
+                  <div><span>MEDIAN CUE LATENCY</span><strong>201.1 s</strong></div>
+                  <div><span>CUE PAYLOAD</span><strong>256 BYTES / ISL</strong></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="acc-item">
+              <button type="button" class="acc-trigger" aria-expanded="false" aria-controls="cap-panel-3" id="cap-btn-3">
+                <span class="acc-index mono">03</span>
+                <span class="acc-label">Software-First Twin V&amp;V</span>
+                <span class="acc-metric mono">SEEDED REPRODUCIBILITY</span>
+                <span class="acc-icon mono" aria-hidden="true">+</span>
+              </button>
+              <div class="acc-panel" id="cap-panel-3" role="region" aria-labelledby="cap-btn-3" hidden>
+                <p>
+                  Before flight hardware integration, every orbital control law and fault-recovery path runs in a deterministic J2-propagated
+                  twin with seeded PCG64 world states, dynamic tropical cloud fields, eclipse geometry, conjunction corridors, and injectable
+                  fault profiles (ground blackout, optical dropout, adversarial planner proposals, and radiation SEU resets).
+                </p>
+                <div class="acc-stats mono">
+                  <div><span>CONSTELLATION</span><strong>2 SCOUT + 3 OPTICAL</strong></div>
+                  <div><span>PROPAGATION</span><strong>J2 SECULAR + SGP4 REF</strong></div>
+                  <div><span>REPLAY FORMAT</span><strong>CZML + JSON TRACE</strong></div>
+                  <div><span>SOLVER PARITY</span><strong>QOCO / OSQP / SLSQP</strong></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-alt" id="problem" aria-labelledby="problemHeading">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker mono">02 // PROBLEM</span>
+            <h2 id="problemHeading" class="section-title">Why Ground-Tethered Constellations Stall at the Equator</h2>
+          </div>
+
+          <div class="problem-grid">
+            <article class="problem-card">
+              <div class="card-index mono">01</div>
+              <h3>Equatorial Blindness</h3>
+              <p>
+                Tropical maritime corridors sit under roughly 70% persistent cloud cover. Uncued optical spacecraft waste orbital passes,
+                battery budget, and downlink airtime capturing obscured ocean frames. Across 100 simulated 6-hour runs, uncued tasking
+                downlinked 2,483.9 MB of unusable cloudy frames while capturing 0.19 unique events on average.
+              </p>
+              <p class="card-question">
+                How many downlink passes can a small constellation afford to spend on clouds?
+              </p>
+            </article>
+
+            <article class="problem-card">
+              <div class="card-index mono">02</div>
+              <h3>Ground-Pass Latency</h3>
+              <p>
+                A single equatorial ground station at 1.35°N 103.82°E sees each 550 km satellite only in brief elevation windows. Waiting to
+                downlink a detection, schedule a maneuver on the ground, and uplink tasking lets transient vessels clear the optical footprint
+                and leaves conjunctions unmitigated during communication blackouts.
+              </p>
+              <p class="card-question">
+                What governs spacecraft safety when the ground link goes dark for 80 minutes?
+              </p>
+            </article>
+
+            <article class="problem-card">
+              <div class="card-index mono">03</div>
+              <h3>The ITAR Wall</h3>
+              <p>
+                Closed, export-controlled flight autonomy stacks prevent independent verification, slow domestic mission iteration, and block
+                operators from inspecting or modifying the safety envelope governing their own assets. Sovereign space operations require
+                auditable constraint gates whose math, hashes, and fault responses are open to direct engineering review.
+              </p>
+              <p class="card-question">
+                Can an operator trust an autonomous maneuver gate they are prohibited from auditing?
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="sandbox" aria-labelledby="sandboxHeading">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker mono">03 // INTERACTIVE SANDBOX</span>
+            <h2 id="sandboxHeading" class="section-title">Try to Break the Shield</h2>
+            <p class="section-lead">
+              All verdicts, delta-v vectors, solve timings, and SHA-256 hashes below were computed directly by
+              <code class="inline-code">sovrelt_twin.shield.SafetyShield</code> running <code class="inline-code">qoco-socp</code>.
+            </p>
+          </div>
+
+          <div class="sandbox-panel">
+            <div class="sandbox-top">
+              <div class="tab-group" role="tablist" aria-label="Benchmark arm selector">
+                <button type="button" class="tab-btn" role="tab" aria-selected="false" data-sbx-arm="A">ARM A: UNCUED</button>
+                <button type="button" class="tab-btn" role="tab" aria-selected="false" data-sbx-arm="B">ARM B: GROUND-PASS</button>
+                <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-sbx-arm="C">ARM C: DECENTRALIZED</button>
+              </div>
+              <div class="speedup-strip mono" id="sbxSpeedup">Loading solver WCET comparison...</div>
+            </div>
+
+            <div class="arm-metrics-grid" id="sbxArmMetrics">
+              <div class="metric-cell"><span class="metric-lbl">USABLE IMAGERY</span><strong class="metric-val mono">--</strong></div>
+              <div class="metric-cell"><span class="metric-lbl">UNIQUE EVENTS</span><strong class="metric-val mono">--</strong></div>
+              <div class="metric-cell"><span class="metric-lbl">WASTED DL</span><strong class="metric-val mono">--</strong></div>
+              <div class="metric-cell"><span class="metric-lbl">TOTAL dV</span><strong class="metric-val mono">--</strong></div>
+              <div class="metric-cell"><span class="metric-lbl">VIOLATIONS</span><strong class="metric-val mono">--</strong></div>
+              <div class="metric-cell"><span class="metric-lbl">SHIELD P99</span><strong class="metric-val mono">--</strong></div>
+            </div>
+
+            <div class="fault-bar" role="group" aria-label="Fault injection scenarios">
+              <button type="button" class="fault-btn is-active" data-sbx-fault="nominal">RESET NOMINAL</button>
+              <button type="button" class="fault-btn" data-sbx-fault="conjunction">INJECT CONJUNCTION</button>
+              <button type="button" class="fault-btn" data-sbx-fault="adversarial">INJECT ADVERSARIAL BURN</button>
+              <button type="button" class="fault-btn" data-sbx-fault="seu">INJECT RADIATION SEU</button>
+            </div>
+
+            <div class="sandbox-grid">
+              <div class="cad-frame" id="sbxDiagramWrap">
+                <div class="cad-loading mono">Loading CAD envelope diagram...</div>
+              </div>
+
+              <div class="verdict-card">
+                <div class="verdict-head">
+                  <div>
+                    <div class="verdict-kicker mono">SHIELD VERDICT // OPT-1</div>
+                    <h3 id="sbxScenarioTitle" class="verdict-title">Loading scenario...</h3>
+                  </div>
+                  <span id="sbxDecisionBadge" class="decision-pill mono is-nominal">--</span>
+                </div>
+                <p id="sbxScenarioDesc" class="verdict-desc">
+                  Fetching exported SafetyShield evaluation traces from ./data/sandbox-scenarios.json.
+                </p>
+
+                <div class="verdict-kv mono">
+                  <div class="kv-row">
+                    <span>PROPOSAL</span>
+                    <span id="sbxProposalSummary">--</span>
+                  </div>
+                  <div class="kv-row">
+                    <span>SOLVE TIME</span>
+                    <span id="sbxSolveMs">--</span>
+                  </div>
+                  <div class="kv-row">
+                    <span>INVARIANT CODES</span>
+                    <span id="sbxCodes" class="codes-wrap">--</span>
+                  </div>
+                  <div class="kv-row">
+                    <span>SHA-256 HASH</span>
+                    <span id="sbxHash" class="hash-full">--</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="audit-feed-wrap">
+              <div class="audit-feed-head mono">
+                <span>LIVE VERDICT AUDIT LOG (SAMPLED FROM SEED 42 ARM C FAULT RUN)</span>
+                <span>PROPOSAL | DECISION | SOLVE | SHA-256 | CODES</span>
+              </div>
+              <div class="audit-feed" id="sbxAuditFeed">
+                <div class="feed-empty mono">Loading real audit verdicts...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-alt architecture-section" id="architecture" aria-labelledby="archHeading">
+        <div class="container arch-sticky-wrap">
+          <div class="section-head">
+            <span class="section-kicker mono">04 // 4-LAYER ARCHITECTURE</span>
+            <h2 id="archHeading" class="section-title">From Deterministic Ground Twin to On-Orbit Autonomy</h2>
+            <p class="section-lead">
+              Strict separation between untrusted planning, sole-authority convex enforcement, flight node execution, and fleet replay telemetry.
+            </p>
+          </div>
+
+          <div class="arch-layout">
+            <div class="arch-diagram-box">
+              <svg viewBox="0 0 640 310" class="arch-svg" id="archSvg" role="img" aria-label="Four-layer Sovrelt architecture schematic: Twin, Core, Node, Cloud">
+                <rect x="0" y="0" width="640" height="310" fill="#0B0F17" />
+                <g stroke="#162032" stroke-width="1">
+                  <line x1="0" y1="77" x2="640" y2="77" />
+                  <line x1="0" y1="155" x2="640" y2="155" />
+                  <line x1="0" y1="232" x2="640" y2="232" />
+                  <line x1="160" y1="0" x2="160" y2="310" />
+                  <line x1="320" y1="0" x2="320" y2="310" />
+                  <line x1="480" y1="0" x2="480" y2="310" />
+                </g>
+
+                <g class="arch-node is-active" data-arch-node="0">
+                  <rect x="24" y="54" width="132" height="196" fill="#111827" stroke="#06B6D4" stroke-width="1.5" rx="2" />
+                  <text x="36" y="78" class="arch-num">01</text>
+                  <text x="36" y="102" class="arch-name">TWIN</text>
+                  <line x1="36" y1="114" x2="144" y2="114" stroke="#1E293B" stroke-width="1" />
+                  <text x="36" y="138" class="arch-sub">J2 + SGP4 Plant</text>
+                  <text x="36" y="158" class="arch-sub">70% Cloud Field</text>
+                  <text x="36" y="178" class="arch-sub">Fault Injection</text>
+                  <text x="36" y="198" class="arch-sub">100-Seed V&amp;V</text>
+                  <text x="36" y="232" class="arch-tag">STATUS: BUILT</text>
+                </g>
+
+                <g class="arch-node" data-arch-node="1">
+                  <rect x="178" y="54" width="132" height="196" fill="#111827" stroke="#1E293B" stroke-width="1.5" rx="2" />
+                  <text x="190" y="78" class="arch-num">02</text>
+                  <text x="190" y="102" class="arch-name">CORE</text>
+                  <line x1="190" y1="114" x2="298" y2="114" stroke="#1E293B" stroke-width="1" />
+                  <text x="190" y="138" class="arch-sub">Sole-Authority</text>
+                  <text x="190" y="158" class="arch-sub">QOCO-SOCP Gate</text>
+                  <text x="190" y="178" class="arch-sub">8 Invariants</text>
+                  <text x="190" y="198" class="arch-sub">SHA-256 Audit</text>
+                  <text x="190" y="232" class="arch-tag">STAGE: PROTOTYPE</text>
+                </g>
+
+                <g class="arch-node" data-arch-node="2">
+                  <rect x="332" y="54" width="132" height="196" fill="#111827" stroke="#1E293B" stroke-width="1.5" rx="2" />
+                  <text x="344" y="78" class="arch-num">03</text>
+                  <text x="344" y="102" class="arch-name">NODE</text>
+                  <line x1="344" y1="114" x2="452" y2="114" stroke="#1E293B" stroke-width="1" />
+                  <text x="344" y="138" class="arch-sub">Embedded Target</text>
+                  <text x="344" y="158" class="arch-sub">Watchdog Bus</text>
+                  <text x="344" y="178" class="arch-sub">ISL Cue Packet</text>
+                  <text x="344" y="198" class="arch-sub">Hardware-in-Loop</text>
+                  <text x="344" y="232" class="arch-tag">STAGE: PLANNED</text>
+                </g>
+
+                <g class="arch-node" data-arch-node="3">
+                  <rect x="486" y="54" width="130" height="196" fill="#111827" stroke="#1E293B" stroke-width="1.5" rx="2" />
+                  <text x="498" y="78" class="arch-num">04</text>
+                  <text x="498" y="102" class="arch-name">CLOUD</text>
+                  <line x1="498" y1="114" x2="604" y2="114" stroke="#1E293B" stroke-width="1" />
+                  <text x="498" y="138" class="arch-sub">CZML Replay</text>
+                  <text x="498" y="158" class="arch-sub">Fleet Audit Store</text>
+                  <text x="498" y="178" class="arch-sub">Pass Analytics</text>
+                  <text x="498" y="198" class="arch-sub">Envelope Signing</text>
+                  <text x="498" y="232" class="arch-tag">STAGE: SHOWCASE</text>
+                </g>
+
+                <line x1="156" y1="152" x2="178" y2="152" stroke="#06B6D4" stroke-width="1.5" />
+                <polygon points="172,148 178,152 172,156" fill="#06B6D4" />
+                <line x1="310" y1="152" x2="332" y2="152" stroke="#06B6D4" stroke-width="1.5" />
+                <polygon points="326,148 332,152 326,156" fill="#06B6D4" />
+                <line x1="464" y1="152" x2="486" y2="152" stroke="#06B6D4" stroke-width="1.5" />
+                <polygon points="480,148 486,152 480,156" fill="#06B6D4" />
+
+                <line x1="24" y1="278" x2="616" y2="278" stroke="#1E293B" stroke-width="1" stroke-dasharray="4 4" />
+                <text x="320" y="294" text-anchor="middle" class="arch-footer-txt">PROPOSAL IN -&gt; CONVEX PROJECTION -&gt; SHA-256 VERDICT -&gt; ACTUATOR OR SAFE_HOLD</text>
+              </svg>
+            </div>
+
+            <div class="arch-steps" id="archSteps">
+              <article class="arch-step is-active" data-arch-step="0">
+                <div class="step-meta mono"><span>LAYER 01</span><span>TWIN</span></div>
+                <h3>Ground V&amp;V Digital Twin</h3>
+                <p>
+                  Deterministic 5-spacecraft simulator executing J2 secular propagation, tropical mesoscale cloud grids, maritime event
+                  corridors, conjunction geometry, and repeatable fault injection schedules across 100+ seeds.
+                </p>
+              </article>
+
+              <article class="arch-step" data-arch-step="1">
+                <div class="step-meta mono"><span>LAYER 02</span><span>CORE</span></div>
+                <h3>Deterministic Safety Shield Core</h3>
+                <p>
+                  Zero-trust runtime boundary between planning heuristics and spacecraft actuators. Projects delta-v requests into the
+                  feasible second-order cone ball using compiled QOCO-SOCP with sub-millisecond tail latency and cryptographic audit hashes.
+                </p>
+              </article>
+
+              <article class="arch-step" data-arch-step="2">
+                <div class="step-meta mono"><span>LAYER 03</span><span>NODE</span></div>
+                <h3>Flight Node &amp; Watchdog Target</h3>
+                <p>
+                  Compact onboard execution path for real-time envelope checks, 256-byte inter-satellite cue relay, and hardware watchdog
+                  preemption forcing safe-hold when radiation upsets occur.
+                </p>
+              </article>
+
+              <article class="arch-step" data-arch-step="3">
+                <div class="step-meta mono"><span>LAYER 04</span><span>CLOUD</span></div>
+                <h3>Replay &amp; Telemetry Plane</h3>
+                <p>
+                  Static and live ops consoles consuming CZML orbital tracks, downsampled mission bundles, and immutable verdict logs for
+                  post-pass verification and regression comparison.
+                </p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="benchmarks" aria-labelledby="benchmarksHeading">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker mono">05 // VERIFIED BENCHMARKS</span>
+            <h2 id="benchmarksHeading" class="section-title">Measured Performance Artifacts</h2>
+            <p class="section-lead">
+              Tables below hydrate directly from <code class="inline-code">./data/phase0-100seed-summary.json</code> and
+              <code class="inline-code">./data/solver-wcet.json</code>. Zero synthetic placeholder values.
+            </p>
+          </div>
+
+          <div class="bench-block">
+            <div class="bench-head">
+              <h3>100-Seed 6-Hour Monte Carlo Comparison</h3>
+              <span class="bench-meta mono" id="benchMetaNote">Hydrating from ./data/phase0-100seed-summary.json...</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table mono">
+                <thead>
+                  <tr>
+                    <th>ARM</th>
+                    <th class="num">USABLE %</th>
+                    <th class="num">UNIQUE EVENTS</th>
+                    <th class="num">WASTED DL (MB)</th>
+                    <th class="num">TOTAL dV (m/s)</th>
+                    <th class="num">VIOLATIONS</th>
+                    <th class="num">MAX P99 (ms)</th>
+                  </tr>
+                </thead>
+                <tbody id="benchMonteCarloBody">
+                  <tr>
+                    <td colspan="7" class="table-empty">Loading 100-seed Monte Carlo summary from ./data/phase0-100seed-summary.json...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bench-block">
+            <div class="bench-head">
+              <h3>Multi-Threat SOCP Solver WCET Benchmark</h3>
+              <span class="bench-meta mono" id="wcetMetaNote">Hydrating from ./data/solver-wcet.json...</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table mono">
+                <thead>
+                  <tr>
+                    <th>SOLVER BACKEND</th>
+                    <th class="num">MEDIAN (ms)</th>
+                    <th class="num">P95 (ms)</th>
+                    <th class="num">P99 (ms)</th>
+                    <th class="num">MAX (ms)</th>
+                    <th class="num">FEASIBLE %</th>
+                    <th class="num">MAX DIFF VS SOCP (m/s)</th>
+                  </tr>
+                </thead>
+                <tbody id="benchWcetBody">
+                  <tr>
+                    <td colspan="7" class="table-empty">Loading solver WCET measurements from ./data/solver-wcet.json...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer mono">
+      <div class="container footer-grid">
+        <div class="footer-col">
+          <div class="footer-label">TRANSMIT</div>
+          <a href="https://github.com/DSeahYS/Sovrelt" target="_blank" rel="noopener noreferrer">github.com/DSeahYS/Sovrelt</a>
+          <!-- TODO(post-registration): add public email handle once domain is registered -->
+          <span class="footer-muted">Public repository showcase</span>
+        </div>
+
+        <div class="footer-col">
+          <div class="footer-label">GROUND</div>
+          <span>GS-SG // 1.35°N 103.82°E</span>
+          <span class="footer-muted">550 km near-equatorial baseline</span>
+        </div>
+
+        <div class="footer-col">
+          <div class="footer-label">// STACK</div>
+          <span>QOCO-SOCP | OSQP-QP | SciPy SLSQP</span>
+          <span>Python Simulation Twin | Static WebGL / Canvas Replay</span>
+        </div>
+      </div>
+
+      <div class="container footer-bottom">
+        <span>RESEARCH PROTOTYPE SHOWCASE - NON-COMMERCIAL</span>
+        <span>SOVRELT (sov-RELT)</span>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/data/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/*.css
+  Cache-Control: public, max-age=3600
+
+/*.js
+  Cache-Control: public, max-age=3600
+
+/console/*.css
+  Cache-Control: public, max-age=3600
+
+/console/*.js
+  Cache-Control: public, max-age=3600
+
+/index.html
+  Cache-Control: public, max-age=300
+
+/console/index.html
+  Cache-Control: public, max-age=300
