@@ -1,0 +1,50 @@
+# OS and editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Node and frontend
+node_modules/
+dist/
+.next/
+coverage/
+
+# C and C++
+build/
+*.o
+*.obj
+*.so
+*.dll
+*.dylib
+*.exe
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Large caches and temporary outputs
+*.bag
+*.hdf5
+*.h5
+*.parquet
+*.mp4
+*.zip
+tmp/
+scratch/
