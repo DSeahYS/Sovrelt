@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Sovrelt | Sovereign Autonomy in Orbit</title>
-  <meta name="description" content="Self-driving guidance, deterministic safety shields, and optical edge intelligence for smallsat constellations across the Equatorial and Asia-Pacific belt." />
+  <title>Sovrelt | Sovereign in Orbit</title>
+  <meta name="description" content="ITAR-free autonomous flight software, sub-millisecond safety shields, and edge optical intelligence for commercial and sovereign smallsat constellations." />
   <link rel="canonical" href="https://sovrelt.ai/" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://sovrelt.ai/" />
-  <meta property="og:title" content="Sovrelt | Sovereign Autonomy in Orbit" />
-  <meta property="og:description" content="Self-driving guidance, deterministic safety shields, and optical edge intelligence for smallsat constellations across the Equatorial and Asia-Pacific belt." />
+  <meta property="og:title" content="Sovrelt | Sovereign in Orbit" />
+  <meta property="og:description" content="ITAR-free autonomous flight software, sub-millisecond safety shields, and edge optical intelligence for commercial and sovereign smallsat constellations." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./tokens.css" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./anatomy-stack.css" />
@@ -25,25 +25,25 @@
     <div class="header-inner">
       <a class="brand-link" href="#top" aria-label="Sovrelt home">
         <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <circle cx="12" cy="12" r="8.5" fill="none" stroke="#1E293B" stroke-width="1.5" />
+          <circle cx="12" cy="12" r="8.5" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.4" />
           <ellipse cx="12" cy="12" rx="9.6" ry="3.8" fill="none" stroke="#06B6D4" stroke-width="1.5" transform="rotate(-14 12 12)" />
-          <circle cx="12" cy="12" r="2.2" fill="#CBD5E1" />
-          <circle cx="20.4" cy="10.0" r="1.6" fill="#06B6D4" />
+          <circle cx="12" cy="12" r="2.2" fill="#FFFFFF" />
+          <circle cx="20.4" cy="10.0" r="1.6" fill="#22D3EE" />
         </svg>
         <span class="brand-wordmark">SOVRELT</span>
       </a>
 
       <nav class="primary-nav" aria-label="Primary navigation">
-        <a href="#mission">Mission</a>
+        <a href="#systems">Systems</a>
         <a href="#capabilities">Capabilities</a>
-        <a href="#stack">Stack</a>
-        <a href="#roadmap">Roadmap</a>
+        <a href="#stack">Architecture</a>
+        <a href="#deployment">Deployment</a>
         <a href="#verification">Verification</a>
       </nav>
 
       <div class="header-right">
         <span class="header-coords mono">1.35°N 103.82°E</span>
-        <a class="btn-nav" href="./lab/">Explore Live Twin</a>
+        <a class="btn-nav" href="./lab/">LAUNCH LAB</a>
         <button
           type="button"
           class="menu-toggle"
@@ -59,13 +59,13 @@
     </div>
 
     <div class="mobile-drawer" id="mobileDrawer" hidden>
-      <a href="#mission">Mission</a>
+      <a href="#systems">Systems</a>
       <a href="#capabilities">Capabilities</a>
-      <a href="#stack">Stack</a>
-      <a href="#roadmap">Roadmap</a>
+      <a href="#stack">Architecture</a>
+      <a href="#deployment">Deployment</a>
       <a href="#verification">Verification</a>
-      <a href="./lab/">Interactive Safety Lab</a>
-      <a href="./console/">3D Mission Ops Console</a>
+      <a href="./lab/">Launch Safety Lab</a>
+      <a href="./console/">3D Replay Console</a>
       <div class="mobile-drawer-meta mono">
         <span>GS-SG</span>
         <span>1.35°N 103.82°E</span>
@@ -74,59 +74,94 @@
   </header>
 
   <main id="top">
-    <!-- 01. Full-Bleed WebGL Hero -->
+    <!-- 01. Cinematic Vantablack Hero -->
     <section class="hero" id="hero" aria-labelledby="heroHeading">
       <div id="heroStage" class="hero-stage">
-        <canvas id="heroGlobe" class="hero-canvas" aria-label="Interactive 3D orbital constellation centered over Southeast Asia"></canvas>
+        <img
+          class="hero-earth-bg"
+          src="./assets/hero-earth-limb.webp"
+          alt=""
+          aria-hidden="true"
+          fetchpriority="high"
+          decoding="async"
+        />
+        <canvas id="heroGlobe" class="hero-canvas" aria-label="Interactive orbital constellation above Southeast Asia"></canvas>
       </div>
       <div class="hero-scrim" aria-hidden="true"></div>
 
       <div class="hero-content">
         <div class="hero-copy">
-          <p class="hero-eyebrow mono">SINGAPORE // EQUATORIAL ORBITAL AUTONOMY</p>
-          <h1 id="heroHeading" class="hero-title">Sovereign Autonomy in Orbit.</h1>
+          <p class="hero-eyebrow mono">SINGAPORE  //  EQUATORIAL ORBITAL AUTONOMY</p>
+          <h1 id="heroHeading" class="hero-title">
+            <span class="hero-line-solid">SOVEREIGN</span>
+            <span class="hero-line-outline">IN ORBIT.</span>
+          </h1>
           <p class="hero-subhead">
-            Self-driving guidance, deterministic safety shields, and optical edge intelligence for smallsat
-            constellations across the Equatorial and Asia-Pacific belt.
+            ITAR-free autonomous flight software, sub-millisecond safety shields, and edge optical
+            intelligence for commercial and sovereign smallsat constellations.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#stack">Explore the Stack</a>
-            <a class="btn btn-secondary" href="./lab/">Inspect Live Verification</a>
+            <a class="btn btn-primary" href="#systems">EXPLORE SYSTEMS</a>
+            <a class="btn btn-secondary" href="./lab/">LIVE SAFETY LAB -&gt;</a>
           </div>
         </div>
       </div>
 
-      <div class="hero-scroll-cue mono" aria-hidden="true">
-        <span>SCROLL</span>
-        <span class="hero-scroll-line"></span>
-      </div>
-
-      <div class="hero-telemetry mono" role="region" aria-label="Orbital status strip">
-        <div class="hero-telemetry-inner">
-          <div class="telem-item">
-            <span class="telem-k">GROUND STATION</span>
-            <span class="telem-v">GS-SG 1.35N 103.82E</span>
-          </div>
-          <div class="telem-item">
-            <span class="telem-k">REFERENCE ORBIT</span>
-            <span class="telem-v">550 KM NEO</span>
-          </div>
-          <div class="telem-item">
-            <span class="telem-k">CONSTELLATION</span>
-            <span class="telem-v val-cyan">5-SC SWARM</span>
-          </div>
-          <div class="telem-item telem-right">
-            <span class="telem-k">MISSION UTC</span>
-            <span class="telem-v" id="heroLiveUtc">--:--:-- UTC</span>
-          </div>
+      <div class="hero-dock-wrap">
+        <div class="hero-status-row mono">
+          <span class="hero-status-chip">
+            <span class="hero-status-dot" aria-hidden="true"></span>
+            GS-SG 1.35°N 103.82°E // 550 KM NEO
+          </span>
+          <span class="hero-utc-chip" id="heroLiveUtc">--:--:-- UTC</span>
         </div>
+
+        <form class="mission-dock" id="missionBar" aria-label="Mission architecture configurator">
+          <div class="dock-field">
+            <label class="dock-label" for="cfgMission">MISSION</label>
+            <div class="dock-select-wrap">
+              <select id="cfgMission" class="dock-select">
+                <option value="eo" selected>Equatorial EO</option>
+                <option value="maritime">Maritime ISR</option>
+                <option value="sda">Conjunction SDA</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="dock-field">
+            <label class="dock-label" for="cfgFleet">FLEET SCALE</label>
+            <div class="dock-select-wrap">
+              <select id="cfgFleet" class="dock-select">
+                <option value="single">Single Bus (1-4)</option>
+                <option value="swarm" selected>Regional Swarm (5-24)</option>
+                <option value="constellation">Constellation (25+)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="dock-field">
+            <label class="dock-label" for="cfgLayer">ENTRY LAYER</label>
+            <div class="dock-select-wrap">
+              <select id="cfgLayer" class="dock-select">
+                <option value="twin">Twin V&amp;V</option>
+                <option value="core" selected>Core Flight</option>
+                <option value="node">Node Hardware</option>
+                <option value="cloud">Cloud Fleet</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" id="cfgApplyBtn" class="dock-submit">
+            MATCH ARCHITECTURE -&gt;
+          </button>
+        </form>
       </div>
     </section>
 
-    <!-- 02. Editorial Manifesto & Proof Strip -->
-    <section class="section" id="mission" aria-labelledby="missionHeading">
+    <!-- 02. Proof Strip -->
+    <section class="section proof-section" id="mission" aria-labelledby="missionHeading">
       <div class="container">
-        <p class="section-eyebrow">01 // THE THESIS</p>
+        <p class="section-eyebrow">01 // VERIFIED TELEMETRY</p>
         <h2 id="missionHeading" class="manifesto-text">
           Constellations are scaling from single spacecraft to swarms.
           <span>Manual ground control breaks.</span>
@@ -157,276 +192,167 @@
       </div>
     </section>
 
-    <!-- 03. Capabilities - Interactive Split-Stage Showcase -->
-    <section class="section section-charcoal" id="capabilities" aria-labelledby="capabilitiesHeading">
+    <!-- 03. Commercial Product Suite -->
+    <section class="section section-charcoal" id="systems" aria-labelledby="systemsHeading">
       <div class="container">
         <div class="section-head-row">
           <div>
-            <p class="section-eyebrow">02 // CAPABILITIES</p>
-            <h2 id="capabilitiesHeading" class="section-heading">Flight-grade autonomy under hard envelopes.</h2>
+            <p class="section-eyebrow">02 // COMMERCIAL PRODUCT SUITE</p>
+            <h2 id="systemsHeading" class="section-heading">Four modular systems from twin to orbit.</h2>
           </div>
           <p class="section-lead">
-            Every command proposed by an onboard planner or AI model passes through deterministic convex
-            verification before reaching actuators.
+            Adopt a single verification layer before launch or deploy the full autonomous flight stack
+            across sovereign and commercial smallsat fleets.
           </p>
         </div>
 
-        <div class="cap-split">
-          <div class="cap-list" role="tablist" aria-label="Core autonomy capabilities">
-            <button type="button" class="cap-row is-active" role="tab" aria-selected="true" data-cap-btn="0">
-              <span class="cap-idx">01</span>
-              <span>
-                <span class="cap-title">Deterministic Safety Shield</span>
-                <span class="cap-desc">
-                  Sole-authority convex SOCP projection enforces conjunction corridors, solar keep-out cones,
-                  slew limits, fuel floors, and watchdog safe-hold preemption before the actuator bus.
-                </span>
-                <span class="cap-spec">Sub-millisecond P99 // Zero violations</span>
-              </span>
-            </button>
-
-            <button type="button" class="cap-row" role="tab" aria-selected="false" data-cap-btn="1">
-              <span class="cap-idx">02</span>
-              <span>
-                <span class="cap-title">Equatorial Cross-Cueing</span>
-                <span class="cap-desc">
-                  Cloud-piercing SAR and RF scouts transmit compact 256-byte target cues over inter-satellite
-                  links so optical imagers capture transient maritime events inside brief clear-sky windows.
-                </span>
-                <span class="cap-spec">256-byte ISL wire // 83.8% yield</span>
-              </span>
-            </button>
-
-            <button type="button" class="cap-row" role="tab" aria-selected="false" data-cap-btn="2">
-              <span class="cap-idx">03</span>
-              <span>
-                <span class="cap-title">GPS-Denied Optical Autonomy</span>
-                <span class="cap-desc">
-                  Lost-in-space star-tracker triangle matching paired with quaternion MEKF filtering and
-                  smoothing maintains precision attitude determination across prolonged sensor blackouts.
-                </span>
-                <span class="cap-spec">6-DOF inertial lock // Outage resilient</span>
-              </span>
-            </button>
-          </div>
-
-          <div class="cap-stage">
-            <div class="cap-stage-bar mono">
-              <span id="capStageLabel">INSTRUMENT // 01 CONVEX KEEP-OUT</span>
-              <span class="val-cyan">NOMINAL</span>
+        <!-- Live Mission Fit Brief -->
+        <aside class="fit-banner" id="missionProfileBanner" aria-live="polite">
+          <div class="fit-banner-main">
+            <div class="fit-banner-kicker mono">
+              <span class="fit-tag-dot" aria-hidden="true"></span>
+              <span>LIVE MISSION FIT BRIEF</span>
+              <span class="fit-divider">//</span>
+              <span id="fitTrack" class="val-cyan">Track 02 // Shadow-Mode Flight</span>
             </div>
-
-            <div class="cap-panels">
-              <!-- Panel 01: Convex keep-out deflection arc -->
-              <div class="cap-panel is-active" data-cap-panel="0" role="tabpanel">
-                <svg viewBox="0 0 520 340" class="cap-svg" role="img" aria-label="Convex keep-out deflection diagram">
-                  <defs>
-                    <marker id="capArrRed" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-                      <path d="M0,1 L7,4 L0,7 z" fill="#EF4444" />
-                    </marker>
-                    <marker id="capArrCyan" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-                      <path d="M0,1 L7,4 L0,7 z" fill="#06B6D4" />
-                    </marker>
-                  </defs>
-                  <rect width="520" height="340" fill="#0B0F17" />
-                  <g stroke="#162032" stroke-width="1">
-                    <line x1="0" y1="85" x2="520" y2="85" />
-                    <line x1="0" y1="170" x2="520" y2="170" />
-                    <line x1="0" y1="255" x2="520" y2="255" />
-                    <line x1="130" y1="0" x2="130" y2="340" />
-                    <line x1="260" y1="0" x2="260" y2="340" />
-                    <line x1="390" y1="0" x2="390" y2="340" />
-                  </g>
-                  <circle cx="268" cy="170" r="102" fill="rgba(239,68,68,0.06)" stroke="#EF4444" stroke-width="1.2" stroke-dasharray="6 5" />
-                  <circle cx="268" cy="170" r="46" fill="rgba(245,158,11,0.08)" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 4" class="svg-pulse" />
-                  <path d="M 68 232 Q 190 196 260 172" fill="none" stroke="#EF4444" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#capArrRed)" />
-                  <path d="M 138 210 Q 230 92 438 98" fill="none" stroke="#06B6D4" stroke-width="2.4" class="svg-flow" />
-                  <path d="M 138 210 Q 230 92 438 98" fill="none" stroke="rgba(6,182,212,0.28)" stroke-width="6" />
-                  <line x1="268" y1="170" x2="322" y2="90" stroke="#38BDF8" stroke-width="1" stroke-dasharray="3 3" />
-                  <circle cx="138" cy="210" r="7" fill="#05080F" stroke="#06B6D4" stroke-width="2" />
-                  <circle cx="268" cy="170" r="6" fill="#EF4444" />
-                  <circle cx="438" cy="98" r="6" fill="#05080F" stroke="#38BDF8" stroke-width="2" />
-                  <text x="24" y="34" fill="#06B6D4" font-family="JetBrains Mono, monospace" font-size="11">PROJECTION: QOCO-SOCP // 0.41 MS P99</text>
-                  <text x="24" y="54" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="10">CONJUNCTION FLOOR: 1000 M</text>
-                  <text x="278" y="174" fill="#FCA5A5" font-family="JetBrains Mono, monospace" font-size="10">KOZ</text>
-                  <text x="72" y="254" fill="#EF4444" font-family="JetBrains Mono, monospace" font-size="10">UNMITIGATED PATH</text>
-                  <text x="336" y="84" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="10">MIN-NORM DEFLECTION</text>
-                  <text x="24" y="314" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10">INVARIANT ENVELOPE VERIFIED BEFORE ACTUATOR BUS</text>
-                </svg>
-              </div>
-
-              <!-- Panel 02: 256-byte SAR-to-Optical cross-cue -->
-              <div class="cap-panel" data-cap-panel="1" role="tabpanel">
-                <svg viewBox="0 0 520 340" class="cap-svg" role="img" aria-label="256-byte SAR to optical inter-satellite cross-cue diagram">
-                  <rect width="520" height="340" fill="#0B0F17" />
-                  <g stroke="#162032" stroke-width="1">
-                    <line x1="0" y1="85" x2="520" y2="85" />
-                    <line x1="0" y1="170" x2="520" y2="170" />
-                    <line x1="0" y1="255" x2="520" y2="255" />
-                    <line x1="130" y1="0" x2="130" y2="340" />
-                    <line x1="260" y1="0" x2="260" y2="340" />
-                    <line x1="390" y1="0" x2="390" y2="340" />
-                  </g>
-                  <!-- Cloud deck band -->
-                  <rect x="44" y="182" width="432" height="44" rx="22" fill="rgba(203,213,225,0.08)" stroke="rgba(203,213,225,0.22)" stroke-dasharray="4 4" />
-                  <rect x="330" y="178" width="68" height="52" fill="#0B0F17" stroke="rgba(6,182,212,0.45)" stroke-dasharray="3 3" />
-                  <!-- Sea surface -->
-                  <line x1="30" y1="286" x2="490" y2="286" stroke="#24486E" stroke-width="2" />
-                  <!-- SAR penetrating cloud -->
-                  <polygon points="122,82 88,286 156,286" fill="rgba(245,158,11,0.09)" stroke="rgba(245,158,11,0.45)" stroke-width="1" />
-                  <line x1="122" y1="82" x2="122" y2="286" stroke="#F59E0B" stroke-width="1.6" stroke-dasharray="4 4" />
-                  <!-- Optical through gap -->
-                  <polygon points="364,82 336,286 392,286" fill="rgba(6,182,212,0.12)" stroke="rgba(6,182,212,0.55)" stroke-width="1" />
-                  <!-- ISL 256-byte cue wave -->
-                  <path d="M 134 78 Q 246 28 352 78" fill="none" stroke="#06B6D4" stroke-width="2.4" class="svg-flow" />
-                  <rect x="200" y="42" width="114" height="22" rx="2" fill="#05080F" stroke="#06B6D4" stroke-width="1" />
-                  <text x="257" y="57" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="10">256 B ISL CUE</text>
-                  <!-- Spacecraft nodes -->
-                  <rect x="104" y="68" width="36" height="16" rx="2" fill="#05080F" stroke="#F59E0B" stroke-width="1.8" />
-                  <rect x="346" y="68" width="36" height="16" rx="2" fill="#05080F" stroke="#06B6D4" stroke-width="1.8" />
-                  <circle cx="122" cy="286" r="5" fill="#F59E0B" />
-                  <circle cx="364" cy="286" r="5" fill="#06B6D4" class="svg-pulse" />
-                  <text x="122" y="102" text-anchor="middle" fill="#F8FAFC" font-family="JetBrains Mono, monospace" font-size="10">SAR-1</text>
-                  <text x="364" y="102" text-anchor="middle" fill="#F8FAFC" font-family="JetBrains Mono, monospace" font-size="10">OPT-1</text>
-                  <text x="24" y="34" fill="#06B6D4" font-family="JetBrains Mono, monospace" font-size="11">EQUATORIAL CLOUD DECK // ~70% COVERAGE</text>
-                  <text x="364" y="208" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="9">GAP</text>
-                  <text x="24" y="318" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10">SCOUT DETECTS THROUGH CLOUD // IMAGER FIRES IN CLEAR WINDOW</text>
-                </svg>
-              </div>
-
-              <!-- Panel 03: Lost-in-space star-field triangle lock -->
-              <div class="cap-panel" data-cap-panel="2" role="tabpanel">
-                <svg viewBox="0 0 520 340" class="cap-svg" role="img" aria-label="Lost-in-space star-tracker triangle lock diagram">
-                  <rect width="520" height="340" fill="#0B0F17" />
-                  <g stroke="#162032" stroke-width="1">
-                    <line x1="0" y1="85" x2="520" y2="85" />
-                    <line x1="0" y1="170" x2="520" y2="170" />
-                    <line x1="0" y1="255" x2="520" y2="255" />
-                    <line x1="130" y1="0" x2="130" y2="340" />
-                    <line x1="260" y1="0" x2="260" y2="340" />
-                    <line x1="390" y1="0" x2="390" y2="340" />
-                  </g>
-                  <!-- Sensor reticle -->
-                  <circle cx="260" cy="172" r="108" fill="none" stroke="#1E293B" stroke-width="1.2" />
-                  <circle cx="260" cy="172" r="68" fill="none" stroke="rgba(6,182,212,0.22)" stroke-width="1" stroke-dasharray="4 4" />
-                  <line x1="260" y1="54" x2="260" y2="290" stroke="rgba(30,41,59,0.8)" stroke-width="1" />
-                  <line x1="142" y1="172" x2="378" y2="172" stroke="rgba(30,41,59,0.8)" stroke-width="1" />
-                  <!-- Background catalog stars -->
-                  <g fill="#64748B">
-                    <circle cx="96" cy="96" r="1.5" /><circle cx="152" cy="112" r="1.8" />
-                    <circle cx="388" cy="108" r="1.4" /><circle cx="426" cy="158" r="1.7" />
-                    <circle cx="112" cy="242" r="1.6" /><circle cx="412" cy="238" r="1.5" />
-                    <circle cx="298" cy="82" r="1.4" /><circle cx="192" cy="252" r="1.4" />
-                    <circle cx="348" cy="258" r="1.8" /><circle cx="82" cy="176" r="1.2" />
-                  </g>
-                  <!-- Matched star triangle -->
-                  <polygon points="212,118 326,154 236,232" fill="rgba(6,182,212,0.1)" stroke="#06B6D4" stroke-width="1.8" />
-                  <circle cx="212" cy="118" r="5" fill="#F8FAFC" />
-                  <circle cx="326" cy="154" r="5" fill="#F8FAFC" />
-                  <circle cx="236" cy="232" r="5" fill="#F8FAFC" />
-                  <circle cx="212" cy="118" r="12" fill="none" stroke="#38BDF8" stroke-width="1" class="svg-pulse" />
-                  <circle cx="326" cy="154" r="12" fill="none" stroke="#38BDF8" stroke-width="1" class="svg-pulse" />
-                  <circle cx="236" cy="232" r="12" fill="none" stroke="#38BDF8" stroke-width="1" class="svg-pulse" />
-                  <text x="196" y="106" text-anchor="end" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="10">S-142</text>
-                  <text x="342" y="150" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="10">S-209</text>
-                  <text x="236" y="256" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono, monospace" font-size="10">S-087</text>
-                  <text x="24" y="34" fill="#06B6D4" font-family="JetBrains Mono, monospace" font-size="11">LOST-IN-SPACE LOCK // QUATERNION MEKF</text>
-                  <text x="24" y="54" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="10">GPS-DENIED ATTITUDE BIAS ESTIMATE: 0.003 DEG</text>
-                  <text x="24" y="314" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10">RTS SMOOTHING BRIDGES 90 S SENSOR BLACKOUT WINDOWS</text>
-                </svg>
-              </div>
+            <h3 id="fitTitle" class="fit-title">Clear-Sky Equatorial Imaging Stack</h3>
+            <p id="fitSummary" class="fit-summary">
+              Pairs cloud-aware optical filtering with 256-byte inter-satellite cues so imagers capture
+              sunlit targets inside brief clear-sky breaks across Southeast Asia. Regional swarms combine
+              passive onboard qualification with low-bandwidth scout-to-imager cross-cueing.
+            </p>
+            <div class="fit-meta-row mono">
+              <span class="fit-pill" id="fitProduct">Sovrelt Core // Deterministic Flight Autonomy Middleware</span>
+              <span class="fit-metric" id="fitMetric">83.8% USABLE YIELD // VS 25.2% BASELINE</span>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
 
-    <!-- 04. The Orbital Reality (3 Cinematic Photographic Cards) -->
-    <section class="section" id="problem" aria-labelledby="problemHeading">
-      <div class="container">
-        <div class="section-head-row">
-          <div>
-            <p class="section-eyebrow">03 // THE ORBITAL REALITY</p>
-            <h2 id="problemHeading" class="section-heading">Why legacy constellation ops stall above the equator.</h2>
+          <div class="fit-actions">
+            <button type="button" id="copySpecBtn" class="btn btn-secondary fit-copy-btn">
+              COPY BRIEFING SPEC
+            </button>
+            <a class="btn btn-primary fit-lab-btn" href="./lab/">
+              OPEN SAFETY LAB -&gt;
+            </a>
           </div>
-        </div>
+        </aside>
 
-        <div class="reality-grid">
-          <article class="reality-card">
-            <img
-              class="reality-img"
-              src="./assets/plate-equatorial-clouds.webp"
-              alt="Equatorial cloud deck covering Southeast Asia viewed from low Earth orbit"
-              loading="lazy"
-              decoding="async"
-            />
-            <div class="reality-scrim" aria-hidden="true"></div>
-            <div class="reality-top">
-              <span class="reality-index">01</span>
-              <span class="reality-kicker">Atmosphere</span>
+        <!-- 2x2 Darkroom Luxury Product Showcase -->
+        <div class="product-grid">
+          <article class="product-card" data-product-card="0">
+            <div class="product-media">
+              <img
+                class="product-img"
+                src="./assets/plate-equatorial-clouds.webp"
+                alt="Equatorial cloud deck covering Southeast Asia viewed from low Earth orbit"
+                loading="lazy"
+                decoding="async"
+              />
+              <div class="product-scrim" aria-hidden="true"></div>
+              <span class="product-index mono">01 // SOVRELT TWIN</span>
+              <span class="product-match-badge mono">MATCHED</span>
             </div>
-            <div class="reality-bottom">
-              <h3 class="reality-title">Equatorial Blindness</h3>
-              <p class="reality-question">
-                Roughly 70% of Southeast Asia sits under persistent cloud cover. Why downlink terabytes of
-                blank cloud tops when scouts can cue imagers strictly inside clear gaps?
+            <div class="product-body">
+              <h3 class="product-title">Pre-Launch Verification Suite</h3>
+              <p class="product-desc">
+                Deterministic orbital digital twin simulating persistent equatorial cloud decks,
+                conjunction geometry, link blackouts, and radiation single-event fault injection on
+                mission-specific spacecraft profiles.
               </p>
+              <div class="product-specs mono">
+                <span>100-SEED MONTE CARLO</span>
+                <span>CLOUD &amp; RADIATION FAULTS</span>
+              </div>
             </div>
           </article>
 
-          <article class="reality-card">
-            <img
-              class="reality-img"
-              src="./assets/plate-orbital-swarm.webp"
-              alt="Three microsatellites flying in formation with an optical cyan inter-satellite laser link"
-              loading="lazy"
-              decoding="async"
-            />
-            <div class="reality-scrim" aria-hidden="true"></div>
-            <div class="reality-top">
-              <span class="reality-index">02</span>
-              <span class="reality-kicker">Latency</span>
+          <article class="product-card is-matched" data-product-card="1">
+            <div class="product-media">
+              <img
+                class="product-img"
+                src="./assets/plate-flight-core.webp"
+                alt="Dark precision spacecraft flight core avionics unit with optical status hairline"
+                loading="lazy"
+                decoding="async"
+              />
+              <div class="product-scrim" aria-hidden="true"></div>
+              <span class="product-index mono">02 // SOVRELT CORE</span>
+              <span class="product-match-badge mono">MATCHED</span>
             </div>
-            <div class="reality-bottom">
-              <h3 class="reality-title">Ground-Pass Latency</h3>
-              <p class="reality-question">
-                Waiting 90 minutes for the next ground contact misses maritime transients and conjunction
-                windows. How do distributed fleets coordinate safely in seconds without human approval?
+            <div class="product-body">
+              <h3 class="product-title">Deterministic Flight Autonomy Middleware</h3>
+              <p class="product-desc">
+                Sole-authority convex safety shield and spacecraft guidance stack delivering sub-millisecond
+                SOCP maneuver projection, bounded MPC planning, and SHA-256 command audit trails.
               </p>
+              <div class="product-specs mono">
+                <span>0.41 MS P99 SHIELD</span>
+                <span>SHA-256 AUDIT LOG</span>
+              </div>
             </div>
           </article>
 
-          <article class="reality-card">
-            <img
-              class="reality-img"
-              src="./assets/plate-spacecraft-bus.webp"
-              alt="Precision CNC-machined black and titanium spacecraft avionics chassis with star-tracker baffle"
-              loading="lazy"
-              decoding="async"
-            />
-            <div class="reality-scrim" aria-hidden="true"></div>
-            <div class="reality-top">
-              <span class="reality-index">03</span>
-              <span class="reality-kicker">Sovereignty</span>
+          <article class="product-card" data-product-card="2">
+            <div class="product-media">
+              <img
+                class="product-img"
+                src="./assets/plate-spacecraft-bus.webp"
+                alt="Precision CNC-machined matte black and titanium spacecraft avionics chassis with star-tracker baffle"
+                loading="lazy"
+                decoding="async"
+              />
+              <div class="product-scrim" aria-hidden="true"></div>
+              <span class="product-index mono">03 // SOVRELT NODE</span>
+              <span class="product-match-badge mono">MATCHED</span>
             </div>
-            <div class="reality-bottom">
-              <h3 class="reality-title">Export-Walled Autonomy</h3>
-              <p class="reality-question">
-                Closed flight stacks hide solver behavior inside opaque binaries. How do operators verify,
-                audit, and own every maneuver envelope from ground simulation straight to orbit?
+            <div class="product-body">
+              <h3 class="product-title">Low-SWaP Optical Edge Avionics Kit</h3>
+              <p class="product-desc">
+                Compact edge compute and optical sensing package pairing onboard cloud filtering with
+                lost-in-space star tracking and 256-byte inter-satellite target cueing for smallsat buses.
               </p>
+              <div class="product-specs mono">
+                <span>&lt;1.5 KG // &lt;10W ENVELOPE</span>
+                <span>0.003° ATTITUDE LOCK</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="product-card" data-product-card="3">
+            <div class="product-media">
+              <img
+                class="product-img"
+                src="./assets/plate-orbital-swarm.webp"
+                alt="Three microsatellites flying in formation with an optical cyan inter-satellite laser link"
+                loading="lazy"
+                decoding="async"
+              />
+              <div class="product-scrim" aria-hidden="true"></div>
+              <span class="product-index mono">04 // SOVRELT CLOUD</span>
+              <span class="product-match-badge mono">MATCHED</span>
+            </div>
+            <div class="product-body">
+              <h3 class="product-title">Fleet Orchestration &amp; Orbital SDA Plane</h3>
+              <p class="product-desc">
+                Sovereign ground control plane governing operator behavioral envelopes, heterogeneous
+                cross-cueing, conjunction replay, and compliance export across multi-plane constellations.
+              </p>
+              <div class="product-specs mono">
+                <span>83.8% CLEAR-SKY YIELD</span>
+                <span>MULTI-PLANE GOVERNANCE</span>
+              </div>
             </div>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- 05. The Four-Layer Stack -->
-    <section class="section section-charcoal" id="stack" aria-labelledby="stackHeading">
+    <!-- 04. Exploded Isometric Flight Stack -->
+    <section class="section" id="stack" aria-labelledby="stackHeading">
       <div class="container">
         <div class="section-head-row">
           <div>
-            <p class="section-eyebrow">04 // ARCHITECTURE</p>
+            <p class="section-eyebrow">03 // ARCHITECTURE</p>
             <h2 id="stackHeading" class="section-heading">The four-layer autonomy stack.</h2>
           </div>
           <p class="section-lead">
@@ -495,17 +421,285 @@
       </div>
     </section>
 
-    <!-- 06. On-Demand Technical Gateway -->
-    <section class="section" id="verification" aria-labelledby="verificationHeading">
+    <!-- 05. Capabilities Split-Stage -->
+    <section class="section section-charcoal" id="capabilities" aria-labelledby="capabilitiesHeading">
       <div class="container">
         <div class="section-head-row">
           <div>
-            <p class="section-eyebrow">05 // VERIFICATION</p>
+            <p class="section-eyebrow">04 // CAPABILITIES</p>
+            <h2 id="capabilitiesHeading" class="section-heading">Flight-grade autonomy under hard envelopes.</h2>
+          </div>
+          <p class="section-lead">
+            Every command proposed by an onboard planner or AI model passes through deterministic convex
+            verification before reaching actuators.
+          </p>
+        </div>
+
+        <div class="cap-split">
+          <div class="cap-list" role="tablist" aria-label="Core autonomy capabilities">
+            <button type="button" class="cap-row is-active" role="tab" aria-selected="true" data-cap-btn="0">
+              <span class="cap-idx">01</span>
+              <span>
+                <span class="cap-title">Deterministic Safety Shield</span>
+                <span class="cap-desc">
+                  Sole-authority convex SOCP projection enforces conjunction corridors, solar keep-out cones,
+                  slew limits, fuel floors, and watchdog safe-hold preemption before the actuator bus.
+                </span>
+                <span class="cap-spec">Sub-millisecond P99 // Zero violations</span>
+              </span>
+            </button>
+
+            <button type="button" class="cap-row" role="tab" aria-selected="false" data-cap-btn="1">
+              <span class="cap-idx">02</span>
+              <span>
+                <span class="cap-title">Equatorial Cross-Cueing</span>
+                <span class="cap-desc">
+                  Cloud-piercing SAR and RF scouts transmit compact 256-byte target cues over inter-satellite
+                  links so optical imagers capture transient maritime events inside brief clear-sky windows.
+                </span>
+                <span class="cap-spec">256-byte ISL wire // 83.8% yield</span>
+              </span>
+            </button>
+
+            <button type="button" class="cap-row" role="tab" aria-selected="false" data-cap-btn="2">
+              <span class="cap-idx">03</span>
+              <span>
+                <span class="cap-title">GPS-Denied Optical Autonomy</span>
+                <span class="cap-desc">
+                  Lost-in-space star-tracker triangle matching paired with quaternion MEKF filtering and
+                  smoothing maintains precision attitude determination across prolonged sensor blackouts.
+                </span>
+                <span class="cap-spec">6-DOF inertial lock // Outage resilient</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="cap-stage">
+            <div class="cap-stage-bar mono">
+              <span id="capStageLabel">INSTRUMENT // 01 CONVEX KEEP-OUT</span>
+              <span class="val-cyan">NOMINAL</span>
+            </div>
+
+            <div class="cap-panels">
+              <!-- Panel 01: Convex keep-out deflection arc -->
+              <div class="cap-panel is-active" data-cap-panel="0" role="tabpanel">
+                <svg viewBox="0 0 520 340" class="cap-svg" role="img" aria-label="Convex keep-out deflection diagram">
+                  <defs>
+                    <marker id="capArrRed" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M0,1 L7,4 L0,7 z" fill="#EF4444" />
+                    </marker>
+                    <marker id="capArrCyan" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M0,1 L7,4 L0,7 z" fill="#22D3EE" />
+                    </marker>
+                  </defs>
+                  <rect width="520" height="340" fill="#030305" />
+                  <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
+                    <line x1="0" y1="85" x2="520" y2="85" />
+                    <line x1="0" y1="170" x2="520" y2="170" />
+                    <line x1="0" y1="255" x2="520" y2="255" />
+                    <line x1="130" y1="0" x2="130" y2="340" />
+                    <line x1="260" y1="0" x2="260" y2="340" />
+                    <line x1="390" y1="0" x2="390" y2="340" />
+                  </g>
+                  <circle cx="268" cy="170" r="102" fill="rgba(239,68,68,0.05)" stroke="#EF4444" stroke-width="1.2" stroke-dasharray="6 5" />
+                  <circle cx="268" cy="170" r="46" fill="rgba(245,158,11,0.07)" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 4" class="svg-pulse" />
+                  <path d="M 68 232 Q 190 196 260 172" fill="none" stroke="#EF4444" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#capArrRed)" />
+                  <path d="M 138 210 Q 230 92 438 98" fill="none" stroke="#22D3EE" stroke-width="2.4" class="svg-flow" />
+                  <path d="M 138 210 Q 230 92 438 98" fill="none" stroke="rgba(34,211,238,0.22)" stroke-width="6" />
+                  <line x1="268" y1="170" x2="322" y2="90" stroke="#22D3EE" stroke-width="1" stroke-dasharray="3 3" />
+                  <circle cx="138" cy="210" r="7" fill="#000000" stroke="#22D3EE" stroke-width="2" />
+                  <circle cx="268" cy="170" r="6" fill="#EF4444" />
+                  <circle cx="438" cy="98" r="6" fill="#000000" stroke="#FFFFFF" stroke-width="2" />
+                  <text x="24" y="34" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="11">PROJECTION: QOCO-SOCP // 0.41 MS P99</text>
+                  <text x="24" y="54" fill="#71717A" font-family="JetBrains Mono, monospace" font-size="10">CONJUNCTION FLOOR: 1000 M</text>
+                  <text x="278" y="174" fill="#FCA5A5" font-family="JetBrains Mono, monospace" font-size="10">KOZ</text>
+                  <text x="72" y="254" fill="#EF4444" font-family="JetBrains Mono, monospace" font-size="10">UNMITIGATED PATH</text>
+                  <text x="336" y="84" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">MIN-NORM DEFLECTION</text>
+                  <text x="24" y="314" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="10">INVARIANT ENVELOPE VERIFIED BEFORE ACTUATOR BUS</text>
+                </svg>
+              </div>
+
+              <!-- Panel 02: 256-byte SAR-to-Optical cross-cue -->
+              <div class="cap-panel" data-cap-panel="1" role="tabpanel">
+                <svg viewBox="0 0 520 340" class="cap-svg" role="img" aria-label="256-byte SAR to optical inter-satellite cross-cue diagram">
+                  <rect width="520" height="340" fill="#030305" />
+                  <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
+                    <line x1="0" y1="85" x2="520" y2="85" />
+                    <line x1="0" y1="170" x2="520" y2="170" />
+                    <line x1="0" y1="255" x2="520" y2="255" />
+                    <line x1="130" y1="0" x2="130" y2="340" />
+                    <line x1="260" y1="0" x2="260" y2="340" />
+                    <line x1="390" y1="0" x2="390" y2="340" />
+                  </g>
+                  <!-- Cloud deck band -->
+                  <rect x="44" y="182" width="432" height="44" rx="22" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.18)" stroke-dasharray="4 4" />
+                  <rect x="330" y="178" width="68" height="52" fill="#030305" stroke="rgba(34,211,238,0.45)" stroke-dasharray="3 3" />
+                  <!-- Sea surface -->
+                  <line x1="30" y1="286" x2="490" y2="286" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
+                  <!-- SAR penetrating cloud -->
+                  <polygon points="122,82 88,286 156,286" fill="rgba(245,158,11,0.08)" stroke="rgba(245,158,11,0.45)" stroke-width="1" />
+                  <line x1="122" y1="82" x2="122" y2="286" stroke="#F59E0B" stroke-width="1.6" stroke-dasharray="4 4" />
+                  <!-- Optical through gap -->
+                  <polygon points="364,82 336,286 392,286" fill="rgba(34,211,238,0.10)" stroke="rgba(34,211,238,0.55)" stroke-width="1" />
+                  <!-- ISL 256-byte cue wave -->
+                  <path d="M 134 78 Q 246 28 352 78" fill="none" stroke="#22D3EE" stroke-width="2.4" class="svg-flow" />
+                  <rect x="200" y="42" width="114" height="22" rx="2" fill="#000000" stroke="#22D3EE" stroke-width="1" />
+                  <text x="257" y="57" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">256 B ISL CUE</text>
+                  <!-- Spacecraft nodes -->
+                  <rect x="104" y="68" width="36" height="16" rx="2" fill="#000000" stroke="#F59E0B" stroke-width="1.8" />
+                  <rect x="346" y="68" width="36" height="16" rx="2" fill="#000000" stroke="#22D3EE" stroke-width="1.8" />
+                  <circle cx="122" cy="286" r="5" fill="#F59E0B" />
+                  <circle cx="364" cy="286" r="5" fill="#22D3EE" class="svg-pulse" />
+                  <text x="122" y="102" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">SAR-1</text>
+                  <text x="364" y="102" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">OPT-1</text>
+                  <text x="24" y="34" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="11">EQUATORIAL CLOUD DECK // ~70% COVERAGE</text>
+                  <text x="364" y="208" text-anchor="middle" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="9">GAP</text>
+                  <text x="24" y="318" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="10">SCOUT DETECTS THROUGH CLOUD // IMAGER FIRES IN CLEAR WINDOW</text>
+                </svg>
+              </div>
+
+              <!-- Panel 03: Lost-in-space star-field triangle lock -->
+              <div class="cap-panel" data-cap-panel="2" role="tabpanel">
+                <svg viewBox="0 0 520 340" class="cap-svg" role="img" aria-label="Lost-in-space star-tracker triangle lock diagram">
+                  <rect width="520" height="340" fill="#030305" />
+                  <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
+                    <line x1="0" y1="85" x2="520" y2="85" />
+                    <line x1="0" y1="170" x2="520" y2="170" />
+                    <line x1="0" y1="255" x2="520" y2="255" />
+                    <line x1="130" y1="0" x2="130" y2="340" />
+                    <line x1="260" y1="0" x2="260" y2="340" />
+                    <line x1="390" y1="0" x2="390" y2="340" />
+                  </g>
+                  <!-- Sensor reticle -->
+                  <circle cx="260" cy="172" r="108" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1.2" />
+                  <circle cx="260" cy="172" r="68" fill="none" stroke="rgba(34,211,238,0.22)" stroke-width="1" stroke-dasharray="4 4" />
+                  <line x1="260" y1="54" x2="260" y2="290" stroke="rgba(255,255,255,0.08)" stroke-width="1" />
+                  <line x1="142" y1="172" x2="378" y2="172" stroke="rgba(255,255,255,0.08)" stroke-width="1" />
+                  <!-- Background catalog stars -->
+                  <g fill="#71717A">
+                    <circle cx="96" cy="96" r="1.5" /><circle cx="152" cy="112" r="1.8" />
+                    <circle cx="388" cy="108" r="1.4" /><circle cx="426" cy="158" r="1.7" />
+                    <circle cx="112" cy="242" r="1.6" /><circle cx="412" cy="238" r="1.5" />
+                    <circle cx="298" cy="82" r="1.4" /><circle cx="192" cy="252" r="1.4" />
+                    <circle cx="348" cy="258" r="1.8" /><circle cx="82" cy="176" r="1.2" />
+                  </g>
+                  <!-- Matched star triangle -->
+                  <polygon points="212,118 326,154 236,232" fill="rgba(34,211,238,0.09)" stroke="#22D3EE" stroke-width="1.8" />
+                  <circle cx="212" cy="118" r="5" fill="#FFFFFF" />
+                  <circle cx="326" cy="154" r="5" fill="#FFFFFF" />
+                  <circle cx="236" cy="232" r="5" fill="#FFFFFF" />
+                  <circle cx="212" cy="118" r="12" fill="none" stroke="#22D3EE" stroke-width="1" class="svg-pulse" />
+                  <circle cx="326" cy="154" r="12" fill="none" stroke="#22D3EE" stroke-width="1" class="svg-pulse" />
+                  <circle cx="236" cy="232" r="12" fill="none" stroke="#22D3EE" stroke-width="1" class="svg-pulse" />
+                  <text x="196" y="106" text-anchor="end" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">S-142</text>
+                  <text x="342" y="150" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">S-209</text>
+                  <text x="236" y="256" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">S-087</text>
+                  <text x="24" y="34" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="11">LOST-IN-SPACE LOCK // QUATERNION MEKF</text>
+                  <text x="24" y="54" fill="#71717A" font-family="JetBrains Mono, monospace" font-size="10">GPS-DENIED ATTITUDE BIAS ESTIMATE: 0.003 DEG</text>
+                  <text x="24" y="314" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="10">RTS SMOOTHING BRIDGES 90 S SENSOR BLACKOUT WINDOWS</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06. Commercial Engagement Tracks -->
+    <section class="section" id="deployment" aria-labelledby="deploymentHeading">
+      <div class="container">
+        <div class="section-head-row">
+          <div>
+            <p class="section-eyebrow">05 // DEPLOYMENT PATHWAYS</p>
+            <h2 id="deploymentHeading" class="section-heading">Commercial engagement tracks built for flight safety.</h2>
+          </div>
+          <p class="section-lead">
+            Progress from ground envelope qualification to shadow-mode flight verification and
+            multi-spacecraft fleet autonomy on operator-controlled schedules.
+          </p>
+        </div>
+
+        <div class="track-grid">
+          <article class="track-card" data-track-card="0">
+            <div class="track-top mono">
+              <span>TRACK 01 // TWIN EVALUATION</span>
+              <span class="track-badge">GROUND V&amp;V</span>
+            </div>
+            <h3 class="track-title">Twin Evaluation</h3>
+            <p class="track-desc">
+              Pre-launch digital verification on operator orbits, equatorial cloud fields, sensor noise
+              models, and custom safety envelopes prior to flight bus integration.
+            </p>
+            <ul class="track-list mono">
+              <li>Mission-specific orbital Monte Carlo runs</li>
+              <li>Custom conjunction and keep-out envelopes</li>
+              <li>Radiation and blackout fault injection</li>
+              <li>Deterministic SHA-256 verification archive</li>
+            </ul>
+            <a class="track-link mono" href="./lab/">
+              <span>Inspect Safety Lab</span>
+              <span aria-hidden="true">-&gt;</span>
+            </a>
+          </article>
+
+          <article class="track-card is-featured is-matched" data-track-card="1">
+            <div class="track-top mono">
+              <span>TRACK 02 // SHADOW-MODE FLIGHT</span>
+              <span class="track-badge is-cyan">RECOMMENDED</span>
+            </div>
+            <h3 class="track-title">Shadow-Mode Flight</h3>
+            <p class="track-desc">
+              Passive onboard qualification running beside existing flight software to prove bounded
+              timing, downlink culling, and maneuver safety before closed-loop authority.
+            </p>
+            <ul class="track-list mono">
+              <li>Zero-authority passive flight monitoring</li>
+              <li>Live solver latency and invariant telemetry</li>
+              <li>Read-only anomaly and deflection reporting</li>
+              <li>Staged promotion gate to active shield</li>
+            </ul>
+            <a class="track-link mono" href="./lab/">
+              <span>Verify Shield Timing</span>
+              <span aria-hidden="true">-&gt;</span>
+            </a>
+          </article>
+
+          <article class="track-card" data-track-card="2">
+            <div class="track-top mono">
+              <span>TRACK 03 // FLEET AUTONOMY</span>
+              <span class="track-badge">MULTI-BUS</span>
+            </div>
+            <h3 class="track-title">Fleet Autonomy</h3>
+            <p class="track-desc">
+              Multi-spacecraft cross-cueing, drop-in optical edge avionics kits, and sovereign fleet
+              orchestration spanning heterogeneous SAR, RF, and optical buses.
+            </p>
+            <ul class="track-list mono">
+              <li>256-byte scout-to-imager cross-cueing</li>
+              <li>Low-SWaP edge avionics kit integration</li>
+              <li>Fleet-wide behavioral envelope governance</li>
+              <li>Sovereign on-premise replay and SDA export</li>
+            </ul>
+            <a class="track-link mono" href="./console/">
+              <span>Launch Fleet Replay</span>
+              <span aria-hidden="true">-&gt;</span>
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07. Verification Portals & Trajectory -->
+    <section class="section section-charcoal" id="verification" aria-labelledby="verificationHeading">
+      <div class="container">
+        <div class="section-head-row">
+          <div>
+            <p class="section-eyebrow">06 // VERIFICATION PORTALS</p>
             <h2 id="verificationHeading" class="section-heading">Built to be audited, not just pitched.</h2>
           </div>
           <p class="section-lead">
-            The executive story stays crisp here. Dive directly into live fault injection, deterministic
-            solver timing, and full orbital replays inside our open verification portals.
+            Dive directly into live fault injection, deterministic solver timing, and full 3D orbital
+            replays inside our open verification consoles.
           </p>
         </div>
 
@@ -543,12 +737,11 @@
       </div>
     </section>
 
-    <!-- 07. Mission Trajectory & Presence -->
-    <section class="section section-charcoal" id="roadmap" aria-labelledby="roadmapHeading">
+    <section class="section" id="roadmap" aria-labelledby="roadmapHeading">
       <div class="container">
         <div class="section-head-row">
           <div>
-            <p class="section-eyebrow">06 // TRAJECTORY</p>
+            <p class="section-eyebrow">07 // TRAJECTORY</p>
             <h2 id="roadmapHeading" class="section-heading">From deterministic ground twin to autonomous fleets.</h2>
           </div>
         </div>
@@ -603,51 +796,53 @@
           </article>
         </div>
 
+        <!-- 08. Executive Inquiry -->
         <div class="collab-panel">
           <div class="collab-meta">
-            <p class="section-eyebrow" style="margin-bottom: 4px;">SINGAPORE // RESEARCH &amp; COLLABORATION</p>
-            <h3 class="collab-title">Open verification, disciplined engineering.</h3>
+            <p class="section-eyebrow" style="margin-bottom: 6px;">SOVRELT // SINGAPORE</p>
+            <h3 class="collab-title">ITAR-FREE ORBITAL AUTONOMY</h3>
             <p class="collab-desc">
-              Built in Singapore as a clean-room orbital autonomy research showcase. Inspect the public
-              repository, benchmark artifacts, and replay console directly.
+              Engineered for sovereign and commercial smallsat operators demanding deterministic safety,
+              auditable autonomy, and export-independent flight stacks.
             </p>
             <!-- TODO(post-registration): add public email handle once email routing is active -->
           </div>
           <div class="collab-actions">
             <a class="btn btn-primary" href="https://github.com/DSeahYS/Sovrelt" target="_blank" rel="noopener noreferrer">
-              View GitHub Repository
+              VIEW GITHUB REPOSITORY
             </a>
-            <a class="btn btn-secondary" href="./lab/">Open Safety Lab</a>
+            <a class="btn btn-secondary" href="./lab/">LAUNCH SAFETY LAB</a>
+            <a class="btn btn-secondary" href="./console/">3D REPLAY CONSOLE</a>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- 08. Oversized Architectural Footer -->
+  <!-- 08. Oversized Vantablack Architectural Footer -->
   <footer class="site-footer">
     <div class="container">
       <div class="footer-grid">
         <div>
-          <h4 class="footer-col-title">Mission</h4>
+          <h4 class="footer-col-title">Systems</h4>
           <ul class="footer-list">
-            <li><a href="#mission">Thesis &amp; Proof</a></li>
+            <li><a href="#systems">01 Sovrelt Twin</a></li>
+            <li><a href="#systems">02 Sovrelt Core</a></li>
+            <li><a href="#systems">03 Sovrelt Node</a></li>
+            <li><a href="#systems">04 Sovrelt Cloud</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="footer-col-title">Architecture</h4>
+          <ul class="footer-list">
             <li><a href="#capabilities">Capabilities</a></li>
-            <li><a href="#problem">Orbital Reality</a></li>
-            <li><a href="#roadmap">Roadmap</a></li>
+            <li><a href="#stack">Exploded Flight Stack</a></li>
+            <li><a href="#deployment">Deployment Tracks</a></li>
+            <li><a href="#roadmap">Mission Trajectory</a></li>
           </ul>
         </div>
         <div>
-          <h4 class="footer-col-title">Stack</h4>
-          <ul class="footer-list">
-            <li><a href="#stack">01 Sovrelt Twin</a></li>
-            <li><a href="#stack">02 Sovrelt Core</a></li>
-            <li><a href="#stack">03 Sovrelt Node</a></li>
-            <li><a href="#stack">04 Sovrelt Cloud</a></li>
-          </ul>
-        </div>
-        <div>
-          <h4 class="footer-col-title">Technical</h4>
+          <h4 class="footer-col-title">Verification</h4>
           <ul class="footer-list">
             <li><a href="./lab/">Safety Shield Lab</a></li>
             <li><a href="./lab/#benchmarks">Benchmark Suite</a></li>
@@ -656,7 +851,7 @@
           </ul>
         </div>
         <div>
-          <h4 class="footer-col-title">Transmit</h4>
+          <h4 class="footer-col-title">Station</h4>
           <ul class="footer-list">
             <li><span>GS-SG 1.35°N 103.82°E</span></li>
             <li><span id="footerUtcClock">--:--:-- UTC</span></li>
@@ -669,8 +864,8 @@
       <p class="footer-watermark" aria-hidden="true">SOVRELT</p>
 
       <div class="footer-bar mono">
-        <span>NON-COMMERCIAL RESEARCH SHOWCASE - SINGAPORE</span>
-        <span>SOVEREIGN ORBITAL AUTONOMY</span>
+        <span>SOVRELT // SINGAPORE</span>
+        <span>ITAR-FREE ORBITAL AUTONOMY</span>
       </div>
     </div>
   </footer>

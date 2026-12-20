@@ -6,6 +6,70 @@ const CAP_LABELS = [
   "INSTRUMENT // 03 STAR-FIELD TRIANGLE LOCK",
 ];
 
+const MISSION_PROFILES = {
+  eo: {
+    code: "EQUATORIAL EO",
+    title: "Clear-Sky Equatorial Imaging Stack",
+    summary:
+      "Pairs cloud-aware optical filtering with 256-byte inter-satellite cues so imagers capture sunlit targets inside brief clear-sky breaks across Southeast Asia.",
+    metric: "83.8% USABLE YIELD // VS 25.2% BASELINE",
+    defaultLayer: "node",
+  },
+  maritime: {
+    code: "MARITIME ISR",
+    title: "Persistent Maritime Cueing Architecture",
+    summary:
+      "Coordinates SAR and RF scouts with downstream optical buses over low-bandwidth links to track transient vessels without waiting for the next ground pass.",
+    metric: "256-BYTE ISL CUE // SUB-PASS REACTION",
+    defaultLayer: "cloud",
+  },
+  sda: {
+    code: "CONJUNCTION SDA",
+    title: "Deterministic Conjunction Shielding",
+    summary:
+      "Places a sole-authority convex SOCP safety shield ahead of actuators to enforce keep-out corridors, slew envelopes, fuel floors, and auditable maneuver logs.",
+    metric: "0.41 MS P99 SOLVE // 0 VIOLATIONS",
+    defaultLayer: "core",
+  },
+};
+
+const FLEET_NOTES = {
+  single: {
+    label: "Single Bus (1-4)",
+    note: "Single-bus missions typically qualify envelopes in Twin V&V before running Core in shadow mode.",
+    trackIdx: 0,
+  },
+  swarm: {
+    label: "Regional Swarm (5-24)",
+    note: "Regional swarms combine passive onboard qualification with low-bandwidth scout-to-imager cross-cueing.",
+    trackIdx: 1,
+  },
+  constellation: {
+    label: "Constellation (25+)",
+    note: "Large constellations deploy fleet orchestration, drop-in optical edge kits, and sovereign SDA governance.",
+    trackIdx: 2,
+  },
+};
+
+const LAYER_META = {
+  twin: { idx: 0, label: "Sovrelt Twin", role: "Pre-Launch Verification Suite" },
+  core: { idx: 1, label: "Sovrelt Core", role: "Deterministic Flight Autonomy Middleware" },
+  node: { idx: 2, label: "Sovrelt Node", role: "Low-SWaP Optical Edge Avionics Kit" },
+  cloud: { idx: 3, label: "Sovrelt Cloud", role: "Fleet Orchestration & Orbital SDA Plane" },
+};
+
+const TRACK_LABELS = [
+  "Track 01 // Twin Evaluation",
+  "Track 02 // Shadow-Mode Flight",
+  "Track 03 // Fleet Autonomy",
+];
+
+function resolveTrackIdx(fleetKey, layerKey) {
+  if (fleetKey === "constellation" || layerKey === "cloud") return 2;
+  if (fleetKey === "single" && layerKey === "twin") return 0;
+  return FLEET_NOTES[fleetKey]?.trackIdx ?? 1;
+}
+
 function setupMobileMenu() {
   const toggle = document.getElementById("menuToggle");
   const drawer = document.getElementById("mobileDrawer");
@@ -46,6 +110,135 @@ function setupLiveClocks() {
 
   renderClock();
   return window.setInterval(renderClock, 1000);
+}
+
+function setupMissionConfigurator() {
+  const form = document.getElementById("missionBar");
+  const missionSel = document.getElementById("cfgMission");
+  const fleetSel = document.getElementById("cfgFleet");
+  const layerSel = document.getElementById("cfgLayer");
+  const applyBtn = document.getElementById("cfgApplyBtn");
+  const copyBtn = document.getElementById("copySpecBtn");
+  const banner = document.getElementById("missionProfileBanner");
+
+  const fitTitle = document.getElementById("fitTitle");
+  const fitProduct = document.getElementById("fitProduct");
+  const fitTrack = document.getElementById("fitTrack");
+  const fitSummary = document.getElementById("fitSummary");
+  const fitMetric = document.getElementById("fitMetric");
+
+  const productCards = Array.from(document.querySelectorAll("[data-product-card]"));
+  const trackCards = Array.from(document.querySelectorAll("[data-track-card]"));
+
+  if (!missionSel || !fleetSel || !layerSel || !banner) {
+    return () => {};
+  }
+
+  let copyResetTimer = null;
+  let currentSpecText = "";
+
+  function applySelection(shouldScroll) {
+    const missionKey = MISSION_PROFILES[missionSel.value] ? missionSel.value : "eo";
+    const fleetKey = FLEET_NOTES[fleetSel.value] ? fleetSel.value : "swarm";
+    const layerKey = LAYER_META[layerSel.value] ? layerSel.value : "core";
+
+    const profile = MISSION_PROFILES[missionKey];
+    const fleet = FLEET_NOTES[fleetKey];
+    const layer = LAYER_META[layerKey];
+    const trackIdx = resolveTrackIdx(fleetKey, layerKey);
+    const trackLabel = TRACK_LABELS[trackIdx];
+
+    if (fitTitle) fitTitle.textContent = profile.title;
+    if (fitProduct) fitProduct.textContent = `${layer.label} // ${layer.role}`;
+    if (fitTrack) fitTrack.textContent = trackLabel;
+    if (fitSummary) fitSummary.textContent = `${profile.summary} ${fleet.note}`;
+    if (fitMetric) fitMetric.textContent = profile.metric;
+
+    productCards.forEach((card) => {
+      card.classList.toggle("is-matched", Number(card.getAttribute("data-product-card")) === layer.idx);
+    });
+
+    trackCards.forEach((card) => {
+      card.classList.toggle("is-matched", Number(card.getAttribute("data-track-card")) === trackIdx);
+    });
+
+    currentSpecText = [
+      "SOVRELT MISSION BRIEFING SPEC",
+      `Mission: ${profile.code}`,
+      `Fleet Scale: ${fleet.label}`,
+      `Entry Layer: ${layer.label} (${layer.role})`,
+      `Recommended Track: ${trackLabel}`,
+      `Architecture: ${profile.title}`,
+      `Verified Benchmark: ${profile.metric}`,
+      "Interactive Verification: https://sovrelt.ai/lab/",
+    ].join("\n");
+
+    if (shouldScroll) {
+      const systemsEl = document.getElementById("systems");
+      if (systemsEl) {
+        const reduced =
+          typeof window.matchMedia === "function" &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        systemsEl.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      }
+    }
+  }
+
+  [missionSel, fleetSel, layerSel].forEach((sel) => {
+    sel.addEventListener("change", () => applySelection(false));
+  });
+
+  if (form && form.tagName === "FORM") {
+    form.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      applySelection(true);
+    });
+  } else if (applyBtn) {
+    applyBtn.addEventListener("click", () => applySelection(true));
+  }
+
+  if (copyBtn) {
+    const defaultLabel = copyBtn.textContent;
+    copyBtn.addEventListener("click", async () => {
+      let copied = false;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+          await navigator.clipboard.writeText(currentSpecText);
+          copied = true;
+        } catch {
+          copied = false;
+        }
+      }
+      if (!copied) {
+        try {
+          const area = document.createElement("textarea");
+          area.value = currentSpecText;
+          area.setAttribute("readonly", "");
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.appendChild(area);
+          area.select();
+          copied = document.execCommand("copy");
+          document.body.removeChild(area);
+        } catch {
+          copied = false;
+        }
+      }
+      if (copyResetTimer) window.clearTimeout(copyResetTimer);
+      copyBtn.textContent = copied ? "SPEC COPIED" : "COPY UNAVAILABLE";
+      copyBtn.classList.toggle("is-copied", copied);
+      copyResetTimer = window.setTimeout(() => {
+        copyBtn.textContent = defaultLabel;
+        copyBtn.classList.remove("is-copied");
+      }, 2200);
+    });
+  }
+
+  applySelection(false);
+
+  return () => {
+    if (copyResetTimer) window.clearTimeout(copyResetTimer);
+  };
 }
 
 function setupCapabilitiesShowcase() {
@@ -129,7 +322,7 @@ async function setupAnatomyStack() {
   } catch {
     mountEl.innerHTML = `
       <div class="anatomy-fallback mono">
-        <strong style="color:#F8FAFC;">4-LAYER AUTONOMY STACK</strong>
+        <strong style="color:#FFFFFF;">4-LAYER AUTONOMY STACK</strong>
         <span>01 Sovrelt Twin - Verification</span>
         <span>02 Sovrelt Core - Flight Safety Shield</span>
         <span>03 Sovrelt Node - Edge Optical Intelligence</span>
@@ -201,6 +394,7 @@ function setupOptionalScrollMotion(heroCtrl, anatomyCtrl) {
 
 setupMobileMenu();
 const clockTimer = setupLiveClocks();
+const cleanupConfigurator = setupMissionConfigurator();
 setupCapabilitiesShowcase();
 
 const heroStage = document.getElementById("heroStage");
@@ -215,6 +409,7 @@ window.addEventListener("load", async () => {
 
 window.addEventListener("pagehide", async () => {
   if (clockTimer) window.clearInterval(clockTimer);
+  cleanupConfigurator();
   if (heroCtrl && typeof heroCtrl.destroy === "function") heroCtrl.destroy();
   const anatomyCtrl = await anatomyPromise;
   if (anatomyCtrl && typeof anatomyCtrl.destroy === "function") anatomyCtrl.destroy();

@@ -1,28 +1,28 @@
 /* Sovrelt Flight Stack interactive exploded isometric card & self-contained iso styles */
 
 .anat-card {
-  --anatomy-page: #05080F;
-  --anatomy-card: #0B0F17;
-  --anatomy-paper: #0B0F17;
-  --anatomy-face: #102536;
-  --anatomy-top: #1E293B;
-  --anatomy-shade-0: #0C121D;
-  --anatomy-shade-1: #101826;
-  --anatomy-shade-2: #141E2F;
-  --anatomy-shade-3: #172033;
-  --anatomy-lit-top: #113549;
-  --anatomy-lit-shade: #0C2536;
-  --anatomy-hi: #CBD5E1;
-  --anatomy-mid: #5A6D87;
-  --anatomy-lo: #324259;
-  --anatomy-faint: #202C3F;
-  --anatomy-lit: #06B6D4;
-  --anatomy-text: #CBD5E1;
-  --anatomy-strong: #F8FAFC;
-  --anatomy-muted: #64748B;
-  --anatomy-halo: #020408;
-  --anatomy-halo-opacity: 0.92;
-  --anatomy-dot: #CBD5E1;
+  --anatomy-page: #000000;
+  --anatomy-card: #060608;
+  --anatomy-paper: #060608;
+  --anatomy-face: #0B222E;
+  --anatomy-top: #18181F;
+  --anatomy-shade-0: #08080C;
+  --anatomy-shade-1: #0D0D13;
+  --anatomy-shade-2: #121219;
+  --anatomy-shade-3: #16161F;
+  --anatomy-lit-top: #0B2A38;
+  --anatomy-lit-shade: #071D28;
+  --anatomy-hi: #F4F4F5;
+  --anatomy-mid: #71717A;
+  --anatomy-lo: #3F3F46;
+  --anatomy-faint: #27272A;
+  --anatomy-lit: #22D3EE;
+  --anatomy-text: #D4D4D8;
+  --anatomy-strong: #FFFFFF;
+  --anatomy-muted: #71717A;
+  --anatomy-halo: #000000;
+  --anatomy-halo-opacity: 0.94;
+  --anatomy-dot: #D4D4D8;
   --anatomy-weight: 0.65px;
   --anatomy-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
@@ -32,9 +32,9 @@
   width: 100%;
   max-width: 100%;
   background: var(--anatomy-card);
-  border: 1px solid #1E293B;
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 2px;
-  box-shadow: inset 0 1px 0 0 rgba(248, 250, 252, 0.04), 0 12px 32px -12px rgba(2, 6, 15, 0.85);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.05), 0 16px 40px -16px rgba(0, 0, 0, 0.95);
   color: var(--anatomy-text);
   overflow: hidden;
   box-sizing: border-box;
@@ -52,8 +52,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
-  border-bottom: 1px solid #172033;
-  background: #080C14;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: #040406;
   font-family: var(--anatomy-mono);
   font-size: 11px;
   line-height: 1.2;
@@ -61,13 +61,13 @@
 }
 
 .anat-fig {
-  color: #F8FAFC;
+  color: #FFFFFF;
   font-weight: 500;
   white-space: nowrap;
 }
 
 .anat-readout {
-  color: #06B6D4;
+  color: #22D3EE;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -76,8 +76,9 @@
   position: relative;
   width: 100%;
   padding: 10px 12px 6px;
-  background: radial-gradient(ellipse 68% 54% at 50% 52%, rgba(6, 182, 212, 0.06) 0%, rgba(11, 15, 23, 0) 70%),
-    linear-gradient(180deg, #090D16 0%, #0B0F17 100%);
+  background:
+    radial-gradient(ellipse 68% 54% at 50% 52%, rgba(34, 211, 238, 0.05) 0%, rgba(0, 0, 0, 0) 70%),
+    linear-gradient(180deg, #000000 0%, #000000 100%);
   overflow: hidden;
 }
 
@@ -233,17 +234,17 @@
 
 .anat-layer[data-active="true"] .anat-rim > .iso-edge,
 .anat-layer[data-hovered="true"] .anat-rim > .iso-edge {
-  stroke: var(--anatomy-lit);
+  stroke: #22D3EE;
   stroke-width: 1.05px;
 }
 
 .anat-layer[data-active="true"] .anat-rim > .iso-top,
 .anat-layer[data-hovered="true"] .anat-rim > .iso-top {
-  fill: #202E44;
+  fill: #172530;
 }
 
 .anat-layer:focus-visible .anat-rim > .iso-edge {
-  stroke: #F8FAFC;
+  stroke: #FFFFFF;
   stroke-width: 1.25px;
 }
 
@@ -264,8 +265,8 @@
   justify-content: space-between;
   gap: 12px 16px;
   padding: 12px 16px;
-  border-top: 1px solid #172033;
-  background: #080C14;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #040406;
 }
 
 .anat-slider-wrap {
@@ -289,7 +290,7 @@
   appearance: none;
   width: 100%;
   height: 2px;
-  background: #1E293B;
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 1px;
   outline: none;
   cursor: pointer;
@@ -301,8 +302,8 @@
   width: 12px;
   height: 12px;
   border-radius: 2px;
-  background: #06B6D4;
-  border: 1px solid #F8FAFC;
+  background: #22D3EE;
+  border: 1px solid #FFFFFF;
   cursor: pointer;
   transition: transform 140ms ease;
 }
@@ -315,13 +316,13 @@
   width: 12px;
   height: 12px;
   border-radius: 2px;
-  background: #06B6D4;
-  border: 1px solid #F8FAFC;
+  background: #22D3EE;
+  border: 1px solid #FFFFFF;
   cursor: pointer;
 }
 
 .anat-slider:focus-visible {
-  outline: 1px solid #06B6D4;
+  outline: 1px solid #22D3EE;
   outline-offset: 5px;
 }
 
@@ -332,12 +333,13 @@
   flex-wrap: wrap;
 }
 
-.anat-tab {
+.anat-tab,
+[data-layer-btn] {
   appearance: none;
-  background: #0B0F17;
-  border: 1px solid #1E293B;
+  background: #08080C;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 2px;
-  color: #94A3B8;
+  color: #A1A1AA;
   font-family: var(--anatomy-mono);
   font-size: 10.5px;
   letter-spacing: 0.06em;
@@ -348,20 +350,24 @@
   transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
 }
 
-.anat-tab:hover {
-  color: #F8FAFC;
-  border-color: #334155;
+.anat-tab:hover,
+[data-layer-btn]:hover {
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.30);
 }
 
 .anat-tab[data-active="true"],
-.anat-tab[aria-selected="true"] {
-  color: #F8FAFC;
-  background: rgba(6, 182, 212, 0.14);
-  border-color: #06B6D4;
+.anat-tab[aria-selected="true"],
+[data-layer-btn][data-active="true"],
+[data-layer-btn][aria-selected="true"] {
+  color: #FFFFFF;
+  background: rgba(34, 211, 238, 0.12);
+  border-color: #22D3EE;
 }
 
-.anat-tab:focus-visible {
-  outline: 1px solid #06B6D4;
+.anat-tab:focus-visible,
+[data-layer-btn]:focus-visible {
+  outline: 1px solid #22D3EE;
   outline-offset: 2px;
 }
 
@@ -394,7 +400,8 @@
     gap: 6px;
   }
 
-  .anat-tab {
+  .anat-tab,
+  [data-layer-btn] {
     text-align: center;
     padding: 8px 6px;
   }
@@ -404,6 +411,7 @@
   .anat-layer,
   .anat-layer .anat-rim > .iso-edge,
   .anat-tab,
+  [data-layer-btn],
   .anat-slider::-webkit-slider-thumb {
     transition: none;
   }
