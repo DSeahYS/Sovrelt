@@ -961,6 +961,28 @@ export class GlobeController {
 
     const overlaps = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
+    const canvasW = scene.canvas ? scene.canvas.clientWidth || scene.canvas.width : 0;
+    const canvasH = scene.canvas ? scene.canvas.clientHeight || scene.canvas.height : 0;
+    const edgeMargin = 8;
+
+    const clampOffset = (sx, sy, ox, oy, entry) => {
+      let adjX = ox;
+      let adjY = oy;
+      if (canvasW > entry.width + edgeMargin * 2) {
+        let x0 = sx + adjX;
+        if (entry.hOrigin === "CENTER") x0 -= entry.width / 2;
+        else if (entry.hOrigin === "RIGHT") x0 -= entry.width;
+        if (x0 < edgeMargin) adjX += edgeMargin - x0;
+        else if (x0 + entry.width > canvasW - edgeMargin) adjX -= x0 + entry.width - (canvasW - edgeMargin);
+      }
+      if (canvasH > entry.height + edgeMargin * 2) {
+        const y0 = sy + adjY - entry.height / 2;
+        if (y0 < edgeMargin) adjY += edgeMargin - y0;
+        else if (y0 + entry.height > canvasH - edgeMargin) adjY -= y0 + entry.height - (canvasH - edgeMargin);
+      }
+      return [adjX, adjY];
+    };
+
     for (const entry of ordered) {
       const ent = entry.entity;
       if (!ent || !ent.label || !ent.position) continue;
@@ -969,22 +991,23 @@ export class GlobeController {
       const win = toWindow(scene, pos);
       if (!win || !Number.isFinite(win.x) || !Number.isFinite(win.y)) continue;
 
-      let chosenY = entry.baseY;
-      let chosenBox = makeBox(win.x, win.y, entry.baseX, chosenY, entry);
+      let [chosenX, chosenY] = clampOffset(win.x, win.y, entry.baseX, entry.baseY, entry);
+      let chosenBox = makeBox(win.x, win.y, chosenX, chosenY, entry);
       for (const delta of staggerY) {
-        const candY = entry.baseY + delta;
-        const candBox = makeBox(win.x, win.y, entry.baseX, candY, entry);
+        const [candX, candY] = clampOffset(win.x, win.y, entry.baseX, entry.baseY + delta, entry);
+        const candBox = makeBox(win.x, win.y, candX, candY, entry);
         if (!placed.some((p) => overlaps(candBox, p))) {
+          chosenX = candX;
           chosenY = candY;
           chosenBox = candBox;
           break;
         }
       }
       placed.push(chosenBox);
-      if (Math.abs(chosenY - entry.lastY) > 1 || Math.abs(entry.baseX - entry.lastX) > 1) {
-        entry.lastX = entry.baseX;
+      if (Math.abs(chosenY - entry.lastY) > 1 || Math.abs(chosenX - entry.lastX) > 1) {
+        entry.lastX = chosenX;
         entry.lastY = chosenY;
-        ent.label.pixelOffset = new Cesium.Cartesian2(entry.baseX, chosenY);
+        ent.label.pixelOffset = new Cesium.Cartesian2(chosenX, chosenY);
       }
     }
   }
@@ -2112,12 +2135,13 @@ export class GlobeController {
       ctx.save();
       ctx.font = '600 9px "JetBrains Mono", ui-monospace, monospace';
       const tw = ctx.measureText(sid).width;
-      const bx = p.x + ox - 3;
-      let by = p.y + oy - 8;
+      const bx = Math.max(4, Math.min(w - tw - 10, p.x + ox - 3));
+      let by = Math.max(4, Math.min(h - 15, p.y + oy - 8));
       for (const dy of [0, -14, 14, -28, 28, -42, 42]) {
-        const box = [bx - 2, by + dy - 2, bx + tw + 8, by + dy + 13];
+        const candY = Math.max(4, Math.min(h - 15, by + dy));
+        const box = [bx - 2, candY - 2, bx + tw + 8, candY + 13];
         if (!placedLabels.some((prev) => overlaps(box, prev))) {
-          by = by + dy;
+          by = candY;
           placedLabels.push(box);
           break;
         }
