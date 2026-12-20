@@ -1,4 +1,4 @@
-/* Sovrelt Vantablack Commercial Aerospace Flagship Stylesheet
+/* Sovrelt Vantablack Aerospace Flagship Stylesheet
  * Pure #000000 obsidian system aligned with tokens.css
  */
 
@@ -228,7 +228,8 @@ select {
 .primary-nav {
   display: flex;
   align-items: center;
-  gap: clamp(18px, 2.2vw, 30px);
+  gap: clamp(14px, 1.9vw, 28px);
+  flex-shrink: 0;
 }
 
 .primary-nav a {
@@ -237,11 +238,16 @@ select {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #A1A1AA;
+  white-space: nowrap;
   transition: color 150ms ease;
 }
 
 .primary-nav a:hover {
   color: #FFFFFF;
+}
+
+.primary-nav a.is-active {
+  color: var(--accent-bright);
 }
 
 .header-right {
@@ -255,6 +261,7 @@ select {
   font-size: 0.68rem;
   letter-spacing: 0.1em;
   color: #71717A;
+  white-space: nowrap;
 }
 
 .menu-toggle {
@@ -660,7 +667,114 @@ select {
   margin-top: auto;
 }
 
-/* 03. Commercial Product Suite & Live Fit Banner */
+.proof-value-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.flatsat-pill {
+  padding: 4px 8px;
+  border: 1px solid rgba(34, 211, 238, 0.42);
+  border-radius: 2px;
+  background: var(--badge-nominal-bg);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  color: var(--accent-bright);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.flatsat-pill[hidden] {
+  display: none;
+}
+
+.insure-callout {
+  margin-top: 24px;
+  padding: clamp(20px, 2.6vw, 28px);
+  background: var(--bg-charcoal);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-left: 2px solid var(--accent-bright);
+  border-radius: var(--panel-radius);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 28px;
+}
+
+.insure-main {
+  flex: 1 1 520px;
+  min-width: 0;
+}
+
+.insure-kicker {
+  margin: 0 0 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.64rem;
+  letter-spacing: 0.14em;
+  color: var(--accent-bright);
+  text-transform: uppercase;
+}
+
+.insure-tag {
+  color: var(--fg-muted);
+}
+
+.insure-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.18rem, 1.9vw, 1.48rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--fg-strong);
+  line-height: 1.2;
+}
+
+.insure-desc {
+  margin: 0 0 14px;
+  max-width: 720px;
+  font-size: 0.9rem;
+  line-height: 1.56;
+  color: var(--fg-subtle);
+}
+
+.insure-desc code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  color: var(--fg-strong);
+}
+
+.insure-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.insure-facts span {
+  padding: 4px 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-grid);
+  border-radius: 2px;
+  color: var(--fg-body);
+}
+
+.insure-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* 03. Autonomy Architecture Suite & Live Fit Banner */
 .fit-banner {
   margin-bottom: 28px;
   padding: clamp(22px, 2.8vw, 32px);
@@ -920,6 +1034,68 @@ select {
   justify-content: center;
 }
 
+.anatomy-schematic {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: #060608;
+}
+
+.anatomy-schematic-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: #040406;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.anatomy-schematic-fig {
+  color: #FFFFFF;
+  font-weight: 500;
+}
+
+.anatomy-schematic-flow {
+  color: #22D3EE;
+}
+
+.anatomy-schematic-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  background: radial-gradient(ellipse 68% 54% at 50% 52%, rgba(34, 211, 238, 0.05) 0%, rgba(0, 0, 0, 0) 70%), #000000;
+}
+
+.anatomy-schematic-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.anatomy-schematic-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 10px;
+  padding: 12px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #040406;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: #A1A1AA;
+}
+
+.sch-arrow {
+  color: #71717A;
+}
+
 .anatomy-fallback {
   padding: 40px;
   display: flex;
@@ -1156,7 +1332,7 @@ select {
   animation: dashFlow 1.6s linear infinite;
 }
 
-/* 06. Commercial Engagement Tracks */
+/* 06. Technical Evaluation Tracks */
 .track-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2054,6 +2230,245 @@ select {
   text-align: right;
 }
 
+/* Principal Architect Dossier (/who/) */
+.who-body {
+  background: var(--bg-void);
+}
+
+.who-main {
+  padding-top: var(--nav-height);
+}
+
+.who-hero {
+  padding: clamp(64px, 9vw, 128px) 0 clamp(56px, 7vw, 96px);
+  background:
+    radial-gradient(ellipse 60% 48% at 78% 18%, rgba(34, 211, 238, 0.07) 0%, rgba(0, 0, 0, 0) 68%),
+    var(--bg-void);
+}
+
+.who-title {
+  margin: 0;
+  font-family: var(--font-hero);
+  font-size: clamp(3.6rem, 8.8vw, 7.2rem);
+  font-weight: 800;
+  line-height: 0.88;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+}
+
+.who-title span {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.72);
+}
+
+.who-thesis {
+  margin: 28px 0 0;
+  max-width: 760px;
+  font-size: clamp(1rem, 1.35vw, 1.18rem);
+  line-height: 1.66;
+  color: var(--fg-body);
+}
+
+.who-actions {
+  margin-top: 32px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.who-grid-2x2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.who-card {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(24px, 3vw, 34px);
+  background: #060609;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-top: 2px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--panel-radius);
+}
+
+.who-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.who-card-idx {
+  color: var(--accent-bright);
+  font-weight: 600;
+}
+
+.who-card-tag {
+  color: var(--fg-muted);
+}
+
+.who-card-title {
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: #FFFFFF;
+}
+
+.who-card-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  font-size: 0.78rem;
+  line-height: 1.58;
+  color: var(--fg-body);
+}
+
+.who-card-list li {
+  position: relative;
+  padding-left: 16px;
+}
+
+.who-card-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.72em;
+  width: 6px;
+  height: 1px;
+  background: var(--accent-bright);
+}
+
+.who-artifacts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.who-artifact-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(24px, 3vw, 32px);
+  min-height: 250px;
+  background: #060609;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-top: 2px solid var(--accent-bright);
+  border-radius: var(--panel-radius);
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.who-artifact-card:hover {
+  background: #0D0D14;
+  border-color: rgba(34, 211, 238, 0.48);
+  transform: translateY(-2px);
+}
+
+.who-artifact-kicker {
+  display: block;
+  font-size: 0.64rem;
+  letter-spacing: 0.14em;
+  color: var(--accent-bright);
+  text-transform: uppercase;
+}
+
+.who-artifact-title {
+  margin: 12px 0 10px;
+  font-family: var(--font-display);
+  font-size: 1.38rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: #FFFFFF;
+}
+
+.who-artifact-desc {
+  margin: 0;
+  font-size: 0.91rem;
+  line-height: 1.56;
+  color: var(--fg-subtle);
+}
+
+.who-artifact-foot {
+  margin-top: 24px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  color: #FFFFFF;
+}
+
+.who-governance {
+  padding: clamp(28px, 3.6vw, 44px);
+  background: #060609;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-left: 2px solid var(--accent-bright);
+  border-radius: var(--panel-radius);
+}
+
+.who-governance-head {
+  margin-bottom: 28px;
+}
+
+.who-gov-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.5vw, 2.1rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: #FFFFFF;
+}
+
+.who-governance-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 32px;
+}
+
+.who-gov-item {
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.who-gov-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  color: var(--accent-bright);
+}
+
+.who-gov-text {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.58;
+  color: var(--fg-body);
+}
+
+.who-inline-link {
+  color: var(--accent-bright);
+  border-bottom: 1px solid rgba(34, 211, 238, 0.4);
+}
+
+.who-inline-link:hover {
+  color: #FFFFFF;
+  border-bottom-color: #FFFFFF;
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 1080px) {
   .proof-grid,
@@ -2090,7 +2505,8 @@ select {
     border-bottom: 1px solid var(--border-grid);
   }
 
-  .wave2-grid {
+  .wave2-grid,
+  .who-artifacts-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -2110,7 +2526,9 @@ select {
   }
 
   .product-grid,
-  .portal-grid {
+  .portal-grid,
+  .who-grid-2x2,
+  .who-governance-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -2151,7 +2569,8 @@ select {
     padding: 16px 20px;
   }
 
-  .hero-title {
+  .hero-title,
+  .who-title {
     font-size: clamp(3.4rem, 15vw, 4.8rem);
   }
 

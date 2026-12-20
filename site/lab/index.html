@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Sovrelt Lab | Safety Shield Sandbox &amp; Benchmarks</title>
   <meta name="description" content="Interactive convex safety shield verification sandbox, SHA-256 audit trails, 100-seed Monte Carlo tables, 500-iter SOCP WCET, and Wave 2 GNC benchmarks." />
-  <link rel="canonical" href="https://sovrelt.ai/lab/" />
+  <meta name="sovrelt-wasm" content="pending" />
+  <link rel="canonical" href="https://sovrelt-site.vercel.app/lab/" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://sovrelt.ai/lab/" />
+  <meta property="og:url" content="https://sovrelt-site.vercel.app/lab/" />
   <meta property="og:title" content="Sovrelt Lab | Safety Shield Sandbox &amp; Benchmarks" />
   <meta property="og:description" content="Try to break the convex safety shield live and audit deterministic orbital benchmark tables." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -15,6 +16,829 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../tokens.css" />
   <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .sbx-preset-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .sbx-sub-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+      color: var(--fg-muted);
+      text-transform: uppercase;
+    }
+
+    .sbx-preset-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .sbx-preset-btn {
+      padding: 9px 11px;
+      text-align: left;
+      background: var(--bg-void);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      letter-spacing: 0.04em;
+      color: var(--fg-body);
+      transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+    }
+
+    .sbx-preset-btn:hover {
+      border-color: var(--state-warning);
+      background: rgba(245, 158, 11, 0.08);
+      color: var(--fg-strong);
+    }
+
+    .sbx-preset-btn.is-active {
+      border-color: var(--state-warning);
+      background: rgba(245, 158, 11, 0.14);
+      color: #FFFFFF;
+    }
+
+    .sbx-readout-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--border-grid);
+      border: 1px solid var(--border-grid);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .sbx-readout-cell {
+      background: var(--bg-void);
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .sbx-readout-cell span {
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      letter-spacing: 0.09em;
+      color: var(--fg-muted);
+      text-transform: uppercase;
+    }
+
+    .sbx-readout-cell strong {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--accent-bright);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sbx-actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: auto;
+      padding-top: 6px;
+    }
+
+    .sbx-download-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid var(--accent-primary);
+      border-radius: 2px;
+      color: var(--accent-bright);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .sbx-download-btn:hover {
+      background: var(--accent-primary);
+      color: #000000;
+    }
+
+    .sbx-download-status {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      color: var(--fg-muted);
+    }
+
+    .sbx-download-status.is-error {
+      color: var(--state-violation);
+    }
+
+    .sbx-download-status.is-ok {
+      color: var(--accent-bright);
+    }
+
+    .fdir-panel {
+      border: 1px solid var(--border-grid);
+      border-radius: var(--panel-radius);
+      background: var(--bg-charcoal);
+      overflow: hidden;
+    }
+
+    .fdir-toggle-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border-grid);
+      background: var(--bg-surface);
+    }
+
+    .fdir-tab-btn {
+      appearance: none;
+      flex: 1 1 260px;
+      padding: 13px 16px;
+      background: transparent;
+      border: 0;
+      border-right: 1px solid var(--border-grid);
+      border-bottom: 2px solid transparent;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      color: var(--fg-muted);
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+
+    .fdir-tab-btn:last-child {
+      border-right: 0;
+    }
+
+    .fdir-tab-btn:hover {
+      color: var(--fg-strong);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .fdir-tab-btn.is-active {
+      color: var(--accent-bright);
+      background: rgba(6, 182, 212, 0.08);
+      border-bottom-color: var(--accent-primary);
+    }
+
+    .fdir-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .fdir-delta-banner {
+      padding: 11px 14px;
+      border: 1px solid rgba(6, 182, 212, 0.36);
+      border-radius: 2px;
+      background: rgba(6, 182, 212, 0.07);
+      color: var(--accent-bright);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+    }
+
+    .fdir-compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .fdir-compare-grid.is-single {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fdir-card {
+      border: 1px solid var(--border-grid);
+      border-top: 2px solid var(--border-grid);
+      border-radius: 2px;
+      background: var(--bg-void);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .fdir-card.is-naive {
+      border-top-color: var(--state-violation);
+    }
+
+    .fdir-card.is-consensus {
+      border-top-color: var(--accent-primary);
+    }
+
+    .fdir-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .fdir-card-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.08rem;
+      font-weight: 600;
+      color: var(--fg-strong);
+    }
+
+    .fdir-kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+    }
+
+    .fdir-kv {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 8px 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 2px;
+    }
+
+    .fdir-kv span {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      color: var(--fg-muted);
+      text-transform: uppercase;
+    }
+
+    .fdir-kv strong {
+      font-family: var(--font-mono);
+      font-size: 0.96rem;
+      color: var(--fg-strong);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fdir-modes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 6px;
+    }
+
+    .fdir-mode-chip {
+      padding: 3px 8px;
+      border: 1px solid var(--border-grid);
+      border-radius: 2px;
+      background: var(--bg-surface);
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      color: var(--fg-body);
+    }
+
+    .fdir-mode-chip.is-highlight {
+      border-color: rgba(6, 182, 212, 0.5);
+      color: var(--accent-bright);
+    }
+
+    .fdir-mode-chip.is-warn {
+      border-color: rgba(245, 158, 11, 0.5);
+      color: var(--state-warning);
+    }
+
+    .val-cyan { color: var(--accent-bright) !important; }
+    .val-amber { color: var(--state-warning) !important; }
+    .val-red { color: var(--state-violation) !important; }
+
+    .methodology-drawer {
+      border: 1px solid var(--border-grid);
+      border-radius: var(--panel-radius);
+      background: var(--bg-charcoal);
+      overflow: hidden;
+    }
+
+    .methodology-drawer > summary {
+      padding: 16px 20px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid transparent;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      list-style: none;
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--fg-strong);
+    }
+
+    .methodology-drawer > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .methodology-drawer[open] > summary {
+      border-bottom-color: var(--border-grid);
+    }
+
+    .methodology-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .meth-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .meth-card {
+      padding: 16px;
+      background: var(--bg-void);
+      border: 1px solid var(--border-grid);
+      border-radius: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .meth-card h3 {
+      margin: 0 0 4px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      color: var(--accent-bright);
+      text-transform: uppercase;
+    }
+
+    .meth-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 4px 0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .meth-row:last-child {
+      border-bottom: 0;
+    }
+
+    .meth-row span { color: var(--fg-muted); }
+    .meth-row strong { color: var(--fg-strong); text-align: right; word-break: break-word; }
+
+    .meth-note {
+      margin: 0;
+      padding: 12px 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-left: 2px solid var(--state-warning);
+      border-radius: 2px;
+      font-size: 0.82rem;
+      color: var(--fg-subtle);
+      line-height: 1.5;
+    }
+
+    .lab-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .lab-nav-links::-webkit-scrollbar {
+      display: none;
+    }
+
+    .lab-nav-pill.is-active {
+      border-color: var(--accent-primary);
+      background: rgba(6, 182, 212, 0.12);
+      color: var(--accent-bright);
+    }
+
+    .lab-footer-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .lab-footer-nav a {
+      color: var(--fg-body);
+      transition: color 150ms ease;
+    }
+
+    .lab-footer-nav a:hover,
+    .lab-footer-nav a.is-active {
+      color: var(--accent-bright);
+    }
+
+    .sbx-preset-detail {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-grid);
+      background: var(--bg-void);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sbx-preset-detail[hidden] {
+      display: none;
+    }
+
+    .sbx-detail-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.1em;
+      color: var(--fg-muted);
+      text-transform: uppercase;
+    }
+
+    .sbx-detail-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .sbx-detail-grid.is-two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sbx-detail-card {
+      padding: 12px 14px;
+      border: 1px solid var(--border-grid);
+      border-top: 2px solid var(--border-grid);
+      border-radius: 2px;
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sbx-detail-card.is-nominal { border-top-color: var(--accent-primary); }
+    .sbx-detail-card.is-warning { border-top-color: var(--state-warning); }
+    .sbx-detail-card.is-violation { border-top-color: var(--state-violation); }
+
+    .sbx-detail-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--fg-strong);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .sbx-detail-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      color: var(--fg-body);
+    }
+
+    .sbx-detail-row span { color: var(--fg-muted); }
+    .sbx-detail-row strong { color: var(--fg-strong); font-variant-numeric: tabular-nums; }
+
+    .verifier-panel {
+      border-top: 1px solid var(--border-grid);
+      background: var(--bg-charcoal);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-margin-top: 84px;
+    }
+
+    .verifier-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .verifier-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .verifier-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.12em;
+      color: var(--accent-bright);
+      text-transform: uppercase;
+    }
+
+    .verifier-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--fg-strong);
+    }
+
+    .verifier-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .verifier-btn {
+      padding: 8px 12px;
+      background: var(--bg-void);
+      border: 1px solid var(--border-grid);
+      border-radius: 2px;
+      color: var(--fg-body);
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+    }
+
+    .verifier-btn:hover:not(:disabled) {
+      border-color: var(--accent-bright);
+      color: var(--fg-strong);
+    }
+
+    .verifier-btn.is-primary {
+      border-color: var(--accent-primary);
+      background: rgba(6, 182, 212, 0.12);
+      color: var(--accent-bright);
+    }
+
+    .verifier-btn.is-primary:hover:not(:disabled) {
+      background: var(--accent-primary);
+      color: #000000;
+    }
+
+    .verifier-btn.is-danger {
+      border-color: rgba(239, 68, 68, 0.5);
+      background: rgba(239, 68, 68, 0.08);
+      color: #FCA5A5;
+    }
+
+    .verifier-btn.is-danger:hover:not(:disabled) {
+      border-color: var(--state-violation);
+      background: rgba(239, 68, 68, 0.18);
+      color: #FFFFFF;
+    }
+
+    .verifier-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .verifier-dropzone {
+      padding: 16px 18px;
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      border-radius: 2px;
+      background: var(--bg-void);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--fg-subtle);
+      cursor: pointer;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .verifier-dropzone:hover,
+    .verifier-dropzone.is-dragover {
+      border-color: var(--accent-primary);
+      background: rgba(6, 182, 212, 0.06);
+      color: var(--fg-strong);
+    }
+
+    .verifier-result {
+      padding: 14px 16px;
+      border: 1px solid var(--border-grid);
+      border-left: 3px solid var(--border-grid);
+      border-radius: 2px;
+      background: var(--bg-void);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .verifier-result.is-verified {
+      border-left-color: var(--accent-primary);
+      border-color: rgba(6, 182, 212, 0.35);
+    }
+
+    .verifier-result.is-tampered {
+      border-left-color: var(--state-violation);
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    .verifier-verdict-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .verifier-hash-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 14px;
+    }
+
+    .verifier-hash-box {
+      padding: 8px 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .verifier-hash-box span {
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      letter-spacing: 0.09em;
+      color: var(--fg-muted);
+      text-transform: uppercase;
+    }
+
+    .verifier-hash-box code {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      color: var(--fg-strong);
+      word-break: break-all;
+    }
+
+    .verifier-tamper-note {
+      padding: 8px 10px;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.38);
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: #FCA5A5;
+    }
+
+    .verifier-checks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 6px;
+    }
+
+    .verifier-check-item {
+      padding: 6px 9px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 4px 8px;
+      min-width: 0;
+      color: var(--fg-body);
+    }
+
+    .verifier-check-item > span,
+    .verifier-check-item > strong {
+      overflow-wrap: anywhere;
+    }
+
+    .verifier-check-item.is-pass strong { color: var(--accent-bright); }
+    .verifier-check-item.is-fail { border-color: rgba(239, 68, 68, 0.45); }
+    .verifier-check-item.is-fail strong { color: var(--state-violation); }
+
+    .wasm-panel {
+      border: 1px solid var(--border-grid);
+      border-radius: var(--panel-radius);
+      background: var(--bg-charcoal);
+      overflow: hidden;
+    }
+
+    .wasm-head {
+      padding: 13px 18px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-grid);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .wasm-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 1px;
+      background: var(--border-grid);
+    }
+
+    .wasm-pane {
+      padding: 18px 20px;
+      background: var(--bg-void);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .wasm-sliders {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 16px;
+    }
+
+    .wasm-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .wasm-field-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.06em;
+      color: var(--fg-muted);
+    }
+
+    .wasm-field-head strong {
+      color: var(--fg-strong);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wasm-field input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-primary);
+      cursor: pointer;
+    }
+
+    .wasm-note {
+      margin: 0;
+      padding: 10px 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-left: 2px solid var(--state-warning);
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      line-height: 1.5;
+      color: var(--fg-subtle);
+    }
+
+    @media (max-width: 980px) {
+      .fdir-compare-grid,
+      .meth-grid,
+      .sbx-readout-strip,
+      .sbx-preset-row,
+      .sbx-detail-grid,
+      .sbx-detail-grid.is-two,
+      .verifier-hash-grid,
+      .wasm-grid,
+      .wasm-sliders {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .lab-header {
+        height: auto;
+        min-height: 58px;
+        padding: 8px 0;
+      }
+      .lab-header-inner {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+    }
+  </style>
 </head>
 <body class="lab-body">
   <header class="lab-header">
@@ -24,16 +848,24 @@
         <span class="lab-title-chip">LAB</span>
       </div>
 
+      <nav class="lab-nav-links" aria-label="Primary navigation">
+        <a href="../" class="lab-nav-pill">Systems</a>
+        <a href="./" class="lab-nav-pill is-active" aria-current="page">Lab</a>
+        <a href="../console/" class="lab-nav-pill">Console</a>
+        <a href="../rfc/001/" class="lab-nav-pill">RFC-001</a>
+        <a href="../bench/" class="lab-nav-pill">Bench</a>
+        <a href="../who/" class="lab-nav-pill">Who</a>
+      </nav>
+
       <div class="lab-brand-group">
         <span class="header-coords mono">1.35°N 103.82°E</span>
-        <a href="../console/" class="lab-nav-pill">3D CONSOLE -&gt;</a>
       </div>
     </div>
   </header>
 
   <main class="lab-main">
     <div class="lab-hero-head">
-      <p class="section-eyebrow">TECHNICAL VERIFICATION LAB // SOVRELT.AI</p>
+      <p class="section-eyebrow">TECHNICAL VERIFICATION LAB // SOVRELT</p>
       <h1 class="lab-h1">Try to Break the Shield.</h1>
       <p class="lab-sub">
         Inject nominal cross-cues, conjunction breaches, adversarial burns, or radiation single-event
@@ -51,18 +883,18 @@
 
       <div class="sbx-panel">
         <div class="sbx-arm-bar" role="tablist" aria-label="Autonomy benchmark arms">
-          <button type="button" class="sbx-arm-btn" role="tab" aria-selected="false" data-sbx-arm="A">
+          <button type="button" id="sbxArmTabA" class="sbx-arm-btn" role="tab" aria-selected="false" aria-controls="sbxArmMetrics" tabindex="-1" data-sbx-arm="A">
             ARM A: UNCUED
           </button>
-          <button type="button" class="sbx-arm-btn" role="tab" aria-selected="false" data-sbx-arm="B">
+          <button type="button" id="sbxArmTabB" class="sbx-arm-btn" role="tab" aria-selected="false" aria-controls="sbxArmMetrics" tabindex="-1" data-sbx-arm="B">
             ARM B: GROUND-PASS
           </button>
-          <button type="button" class="sbx-arm-btn is-active" role="tab" aria-selected="true" data-sbx-arm="C">
+          <button type="button" id="sbxArmTabC" class="sbx-arm-btn is-active" role="tab" aria-selected="true" aria-controls="sbxArmMetrics" tabindex="0" data-sbx-arm="C">
             ARM C: DECENTRALIZED
           </button>
         </div>
 
-        <div id="sbxArmMetrics" class="sbx-metrics" aria-live="polite"></div>
+        <div id="sbxArmMetrics" class="sbx-metrics" role="tabpanel" aria-labelledby="sbxArmTabC" aria-live="polite"></div>
 
         <div class="sbx-grid">
           <div class="sbx-left">
@@ -81,6 +913,33 @@
               </button>
             </div>
 
+            <div class="sbx-preset-bar">
+              <div class="sbx-sub-label">
+                <span>ADVERSARIAL &amp; WEATHER PRESETS</span>
+                <span>SEED 42 · ARM C · 6H</span>
+              </div>
+              <div class="sbx-preset-row" role="group" aria-label="Adversarial and space weather presets">
+                <button type="button" class="sbx-preset-btn" data-sbx-preset="ephemeris_bias">
+                  Poisoned Shared Ephemeris
+                </button>
+                <button type="button" class="sbx-preset-btn" data-sbx-preset="star_tracker_blind_90s">
+                  90s Star-Tracker Sun Blinding
+                </button>
+                <button type="button" class="sbx-preset-btn" data-sbx-preset="thruster_loe_40">
+                  40% Thruster Loss
+                </button>
+                <button type="button" class="sbx-preset-btn" data-sbx-preset="solar_storm_g4">
+                  G4 Solar Storm Drag Spike
+                </button>
+                <button type="button" class="sbx-preset-btn" data-sbx-preset="dual_operator_tcas">
+                  Dual-Operator Space TCAS
+                </button>
+                <button type="button" class="sbx-preset-btn" data-sbx-preset="orbital_compute_g4_storm">
+                  Orbital Compute G4 Storm
+                </button>
+              </div>
+            </div>
+
             <div id="sbxDiagramWrap" class="sbx-diagram"></div>
           </div>
 
@@ -93,6 +952,12 @@
             <p id="sbxScenarioDesc" class="sbx-desc">
               Fetching deterministic safety shield scenario records.
             </p>
+
+            <div id="sbxPresetReadout" class="sbx-readout-strip" aria-live="polite">
+              <div class="sbx-readout-cell"><span id="sbxReadoutLblDv">dV / Overhead</span><strong id="sbxReadoutDv">--</strong></div>
+              <div class="sbx-readout-cell"><span id="sbxReadoutLblMode">FDIR / Mode</span><strong id="sbxReadoutMode">--</strong></div>
+              <div class="sbx-readout-cell"><span id="sbxReadoutLblYield">Usable / Viol</span><strong id="sbxReadoutYield">--</strong></div>
+            </div>
 
             <div class="sbx-kv-box">
               <div class="sbx-kv-row">
@@ -110,6 +975,66 @@
             </div>
 
             <div id="sbxCodes" class="sbx-codes"></div>
+
+            <div class="sbx-actions-bar">
+              <button type="button" id="downloadAuditBtn" class="sbx-download-btn">
+                Download SHA-256 Audit Bundle (.json)
+              </button>
+              <span id="auditDownloadStatus" class="sbx-download-status" aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+
+        <div id="sbxPresetDetail" class="sbx-preset-detail" aria-live="polite" hidden></div>
+
+        <div id="verifier" class="verifier-panel" aria-labelledby="verifierHeading">
+          <div class="verifier-head">
+            <div class="verifier-title-group">
+              <span class="verifier-eyebrow">CLIENT-SIDE CRYPTOGRAPHIC AUDIT</span>
+              <h3 id="verifierHeading" class="verifier-title">Insurer Audit Verifier</h3>
+            </div>
+            <div class="verifier-controls">
+              <button type="button" id="verifierLoadBtn" class="verifier-btn is-primary">
+                Load Active Run
+              </button>
+              <button type="button" id="verifierTamperBtn" class="verifier-btn is-danger" disabled>
+                Tamper 1 Byte
+              </button>
+              <button type="button" id="verifierResetBtn" class="verifier-btn" disabled>
+                Reset Unmodified
+              </button>
+            </div>
+          </div>
+
+          <input type="file" id="verifierFileInput" accept=".json,application/json" hidden />
+          <div
+            id="verifierDropzone"
+            class="verifier-dropzone"
+            role="button"
+            tabindex="0"
+            aria-label="Drop a Sovrelt audit bundle JSON file or click to browse"
+          >
+            <span id="verifierDropText">DROP SOVRELT AUDIT BUNDLE (.JSON) HERE OR CLICK TO BROWSE</span>
+            <span class="mono" style="color:var(--fg-muted);">Web Crypto SHA-256 + convex invariant re-check</span>
+          </div>
+
+          <div id="verifierResult" class="verifier-result" aria-live="polite">
+            <div class="verifier-verdict-row">
+              <span id="verifierStatusBadge" class="decision-pill mono">AWAITING BUNDLE</span>
+              <span id="verifierChecksSummary" class="sbx-download-status">No bundle loaded.</span>
+            </div>
+            <div id="verifierTamperNote" class="verifier-tamper-note" hidden></div>
+            <div class="verifier-hash-grid">
+              <div class="verifier-hash-box">
+                <span>Declared payload_sha256</span>
+                <code id="verifierExpectedHash">--</code>
+              </div>
+              <div class="verifier-hash-box">
+                <span>Recomputed SHA-256 (canonical JSON)</span>
+                <code id="verifierComputedHash">--</code>
+              </div>
+            </div>
+            <div id="verifierChecksList" class="verifier-checks"></div>
           </div>
         </div>
 
@@ -119,6 +1044,92 @@
             <span>LATEST FIRST</span>
           </div>
           <div id="sbxAuditFeed" class="sbx-audit-feed" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live C Flight Shield (Emscripten WASM Worker) -->
+    <section class="lab-section" id="wasm-shield" aria-labelledby="wasmHeading">
+      <div class="lab-section-head">
+        <h2 id="wasmHeading" class="lab-h2">Live C Flight Shield (WebAssembly)</h2>
+        <span class="lab-meta mono">QOCOGEN C11 // isolated module Web Worker</span>
+      </div>
+
+      <div class="wasm-panel">
+        <div class="wasm-head">
+          <span class="mono" style="font-size:0.7rem;letter-spacing:0.08em;color:var(--fg-body);">
+            MIN ||dv - dv_prop||_2 s.t. ||dv||_2 &lt;= dv_max, koz_n @ dv &lt;= koz_b
+          </span>
+          <span id="wasmStatusBadge" class="decision-pill mono is-warning">WASM BINARY PENDING CI BUILD</span>
+        </div>
+
+        <div class="wasm-grid">
+          <div class="wasm-pane">
+            <div class="wasm-sliders">
+              <label class="wasm-field" for="wasmDvX">
+                <span class="wasm-field-head"><span>proposed dv_x (m/s)</span><strong id="wasmDvXVal">0.420</strong></span>
+                <input id="wasmDvX" type="range" min="-1.0" max="1.0" step="0.005" value="0.420" />
+              </label>
+              <label class="wasm-field" for="wasmDvY">
+                <span class="wasm-field-head"><span>proposed dv_y (m/s)</span><strong id="wasmDvYVal">-0.180</strong></span>
+                <input id="wasmDvY" type="range" min="-1.0" max="1.0" step="0.005" value="-0.180" />
+              </label>
+              <label class="wasm-field" for="wasmDvZ">
+                <span class="wasm-field-head"><span>proposed dv_z (m/s)</span><strong id="wasmDvZVal">0.050</strong></span>
+                <input id="wasmDvZ" type="range" min="-1.0" max="1.0" step="0.005" value="0.050" />
+              </label>
+              <label class="wasm-field" for="wasmDvMax">
+                <span class="wasm-field-head"><span>dv_max cap (m/s)</span><strong id="wasmDvMaxVal">0.500</strong></span>
+                <input id="wasmDvMax" type="range" min="0.05" max="1.0" step="0.01" value="0.500" />
+              </label>
+              <label class="wasm-field" for="wasmKozB0" style="grid-column: 1 / -1;">
+                <span class="wasm-field-head"><span>KOZ half-space distance (dv_x &lt;= b0, m/s)</span><strong id="wasmKozB0Val">0.250</strong></span>
+                <input id="wasmKozB0" type="range" min="-0.5" max="1.0" step="0.01" value="0.250" />
+              </label>
+            </div>
+
+            <div class="sbx-actions-bar" style="margin-top:4px;padding-top:4px;">
+              <button type="button" id="wasmRunBtn" class="sbx-download-btn" disabled aria-disabled="true">
+                RUN WASM PROJECTION
+              </button>
+              <span id="wasmRunStatus" class="sbx-download-status" aria-live="polite">
+                No WASM binary loaded; inspect verified Python/QOCO presets above.
+              </span>
+            </div>
+          </div>
+
+          <div class="wasm-pane">
+            <div class="sbx-readout-strip">
+              <div class="sbx-readout-cell"><span>Projected dv_safe</span><strong id="wasmOutDv">--</strong></div>
+              <div class="sbx-readout-cell"><span>Solver Status</span><strong id="wasmOutStatus">--</strong></div>
+              <div class="sbx-readout-cell"><span>Solve Time</span><strong id="wasmOutTime">--</strong></div>
+            </div>
+            <p id="wasmProvenanceNote" class="wasm-note">
+              Emscripten artifact <code>site/wasm/sovrelt_shield.wasm</code> + <code>sovrelt_shield.js</code> is gated by <code>meta[name="sovrelt-wasm"]</code> to prevent 404 console errors until Linux CI builds it via <code>bash products/core/codegen/build_wasm.sh</code> (configured in <code>.github/workflows/ci.yml</code>). Zero simulated timing or fallback projections are displayed.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FDIR / Swarm Consensus Interactive Comparison -->
+    <section class="lab-section" id="fdir" aria-labelledby="fdirHeading">
+      <div class="lab-section-head">
+        <h2 id="fdirHeading" class="lab-h2">FDIR / Swarm Consensus</h2>
+        <span id="fdirMetaNote" class="lab-meta mono">seed 42 | arm C | qoco-socp | 6.0 h horizon</span>
+      </div>
+
+      <div class="fdir-panel">
+        <div class="fdir-toggle-bar" role="tablist" aria-label="Swarm consensus fault scenarios">
+          <button type="button" id="fdirTabEphemeris" class="fdir-tab-btn is-active" role="tab" aria-selected="true" aria-controls="fdirPanelBody" tabindex="0" data-fdir-tab="ephemeris">
+            CORRUPTED SHARED REFERENCE
+          </button>
+          <button type="button" id="fdirTabActuator" class="fdir-tab-btn" role="tab" aria-selected="false" aria-controls="fdirPanelBody" tabindex="-1" data-fdir-tab="actuator">
+            SINGLE-NODE ACTUATOR FAULT
+          </button>
+        </div>
+        <div id="fdirPanelBody" class="fdir-body" role="tabpanel" aria-labelledby="fdirTabEphemeris" aria-live="polite">
+          <div class="feed-empty mono">Loading FDIR consensus comparison...</div>
         </div>
       </div>
     </section>
@@ -184,12 +1195,33 @@
 
       <div id="wave2Cards" class="wave2-grid"></div>
     </section>
+
+    <!-- Collapsible Methodology & Propagator Residuals Drawer -->
+    <section class="lab-section" id="methodology" aria-label="Methodology and residuals">
+      <details id="methodologyDrawer" class="methodology-drawer">
+        <summary id="methodologyHeading">
+          <span>Methodology &amp; Residuals</span>
+          <span id="methodologySummaryMeta" class="lab-meta mono">CPU / OS · Solver Tolerances · NOAA SWPC Fixture · 24h/7d Residuals</span>
+        </summary>
+        <div id="methodologyBody" class="methodology-body">
+          <div class="feed-empty mono">Loading methodology and propagator residual artifacts...</div>
+        </div>
+      </details>
+    </section>
   </main>
 
   <footer class="site-footer">
     <div class="container">
       <div class="footer-bar mono" style="border-top: 0; padding-top: 0;">
         <span>SOVRELT // SINGAPORE - ITAR-FREE ORBITAL AUTONOMY</span>
+        <nav class="lab-footer-nav" aria-label="Footer navigation">
+          <a href="../">Systems</a>
+          <a href="./" class="is-active" aria-current="page">Lab</a>
+          <a href="../console/">Console</a>
+          <a href="../rfc/001/">RFC-001</a>
+          <a href="../bench/">Bench</a>
+          <a href="../who/">Who</a>
+        </nav>
         <span id="labFooterUtc">--:--:-- UTC</span>
       </div>
     </div>

@@ -115,6 +115,100 @@ def propagate_j2(spec: SatelliteSpec, t_s: float) -> tuple[Vec3, Vec3]:
     return pos, vel
 
 
+def propagate_j2_with_drift(
+    spec: SatelliteSpec,
+    t_s: float,
+    ballistic_coeff_m2_kg: float = 0.0,
+    atmospheric_density_kg_m3: float = 0.0,
+    drag_cone_multiplier: float = 1.0,
+) -> tuple[Vec3, Vec3]:
+    b_eff = max(0.0, float(ballistic_coeff_m2_kg)) * max(0.0, float(drag_cone_multiplier))
+    rho = max(0.0, float(atmospheric_density_kg_m3))
+    if b_eff == 0.0 or rho == 0.0:
+        return propagate_j2(spec, t_s)
+
+    a0 = spec.sma_km * 1000.0
+    e = spec.ecc
+    inc = math.radians(spec.inc_deg)
+    raan0 = math.radians(spec.raan_deg)
+    argp0 = math.radians(spec.argp_deg)
+    ta0 = math.radians(spec.ta_deg)
+
+    p0 = a0 * (1.0 - e * e)
+    n0 = math.sqrt(MU / (a0**3))
+    cos_i = math.cos(inc)
+    j2_factor = 1.5 * J2 * ((R_E / p0) ** 2) * n0
+    raan_dot = -j2_factor * cos_i
+    argp_dot = 0.5 * j2_factor * (5.0 * cos_i * cos_i - 1.0)
+    m_dot = n0 + 0.5 * j2_factor * math.sqrt(max(0.0, 1.0 - e * e)) * (3.0 * cos_i * cos_i - 1.0)
+
+    # First-order secular drag decay: da/dt = -rho * (Cd*A/m) * sqrt(mu * a).
+    da_dt = -rho * b_eff * math.sqrt(MU * a0)
+    min_sma_m = R_E + 150.0e3
+    t_clamp = max(0.0, (a0 - min_sma_m) / (-da_dt))
+    t_drag = min(t_s, t_clamp)
+    a_t = max(min_sma_m, a0 + da_dt * t_s)
+    delta_m_drag = -0.75 * n0 * (da_dt / a0) * (t_drag * t_drag)
+
+    raan = raan0 + raan_dot * t_s
+    argp = argp0 + argp_dot * t_s
+    m0 = _mean_anomaly_from_true(ta0, e)
+    ecc_anom = _solve_kepler(m0 + m_dot * t_s + delta_m_drag, e)
+
+    cos_e = math.cos(ecc_anom)
+    sin_e = math.sin(ecc_anom)
+    sqrt_1me2 = math.sqrt(max(0.0, 1.0 - e * e))
+    r = a_t * (1.0 - e * cos_e)
+
+    x_pf = a_t * (cos_e - e)
+    y_pf = a_t * sqrt_1me2 * sin_e
+    v_scale = math.sqrt(MU * a_t) / r
+    vx_pf = -v_scale * sin_e
+    vy_pf = v_scale * sqrt_1me2 * cos_e
+
+    c_raan = math.cos(raan)
+    s_raan = math.sin(raan)
+    c_argp = math.cos(argp)
+    s_argp = math.sin(argp)
+    c_inc = math.cos(inc)
+    s_inc = math.sin(inc)
+
+    px = c_raan * c_argp - s_raan * s_argp * c_inc
+    py = s_raan * c_argp + c_raan * s_argp * c_inc
+    pz = s_argp * s_inc
+    qx = -c_raan * s_argp - s_raan * c_argp * c_inc
+    qy = -s_raan * s_argp + c_raan * c_argp * c_inc
+    qz = c_argp * s_inc
+
+    pos = (px * x_pf + qx * y_pf, py * x_pf + qy * y_pf, pz * x_pf + qz * y_pf)
+    vel = (px * vx_pf + qx * vy_pf, py * vx_pf + qy * vy_pf, pz * vx_pf + qz * vy_pf)
+    return pos, vel
+
+
+def oblique_gsd_m(nadir_gsd_m: float, off_nadir_deg: float, alt_km: float = 550.0) -> float:
+    if not (math.isfinite(nadir_gsd_m) and math.isfinite(off_nadir_deg) and math.isfinite(alt_km)):
+        raise ValueError("oblique_gsd_m inputs must be finite.")
+    if nadir_gsd_m < 0.0:
+        raise ValueError("nadir_gsd_m must be non-negative.")
+    if off_nadir_deg < 0.0 or off_nadir_deg >= 60.0:
+        raise ValueError("off_nadir_deg must be in [0, 60).")
+    if alt_km <= 0.0:
+        raise ValueError("alt_km must be positive.")
+    if off_nadir_deg <= 1e-9:
+        return float(nadir_gsd_m)
+
+    h_m = alt_km * 1000.0
+    theta = math.radians(off_nadir_deg)
+    sin_theta = math.sin(theta)
+    sin_incidence = ((R_E + h_m) / R_E) * sin_theta
+    if sin_incidence >= 1.0:
+        raise ValueError("off_nadir_deg exceeds Earth horizon for the given altitude.")
+    incidence = math.asin(sin_incidence)
+    central_angle = incidence - theta
+    slant_m = R_E * math.sin(central_angle) / sin_theta
+    return float(nadir_gsd_m) * (slant_m / h_m) / math.cos(incidence)
+
+
 def eci_to_latlon_alt(pos_eci_m: Vec3, jd: float) -> tuple[float, float, float]:
     theta = gmst_rad(jd)
     cos_t = math.cos(theta)

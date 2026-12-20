@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://sovrelt.ai/sitemap.xml
+Sitemap: https://sovrelt-site.vercel.app/sitemap.xml

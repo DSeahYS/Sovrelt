@@ -4,12 +4,13 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Sovrelt | Sovereign in Orbit</title>
-  <meta name="description" content="ITAR-free autonomous flight software, sub-millisecond safety shields, and edge optical intelligence for commercial and sovereign smallsat constellations." />
-  <link rel="canonical" href="https://sovrelt.ai/" />
+  <meta name="description" content="Fly any AI, bus, or GPU in orbit. Nothing touches a thruster until it clears Sovrelt Core. ITAR-free autonomous flight safety middleware built in Singapore." />
+  <meta name="flatsat-metrics" content="pending" />
+  <link rel="canonical" href="https://sovrelt-site.vercel.app/" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://sovrelt.ai/" />
+  <meta property="og:url" content="https://sovrelt-site.vercel.app/" />
   <meta property="og:title" content="Sovrelt | Sovereign in Orbit" />
-  <meta property="og:description" content="ITAR-free autonomous flight software, sub-millisecond safety shields, and edge optical intelligence for commercial and sovereign smallsat constellations." />
+  <meta property="og:description" content="Fly any AI, bus, or GPU in orbit. Nothing touches a thruster until it clears Sovrelt Core. ITAR-free autonomous flight safety middleware built in Singapore." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -32,10 +33,11 @@
 
       <nav class="primary-nav" aria-label="Primary navigation">
         <a href="#systems">Systems</a>
-        <a href="#capabilities">Capabilities</a>
-        <a href="#stack">Architecture</a>
-        <a href="#deployment">Deployment</a>
-        <a href="#verification">Verification</a>
+        <a href="./lab/">Lab</a>
+        <a href="./console/">Console</a>
+        <a href="./rfc/001/">RFC-001</a>
+        <a href="./bench/">Bench</a>
+        <a href="./who/">Who</a>
       </nav>
 
       <div class="header-right">
@@ -57,12 +59,11 @@
 
     <div class="mobile-drawer" id="mobileDrawer" hidden>
       <a href="#systems">Systems</a>
-      <a href="#capabilities">Capabilities</a>
-      <a href="#stack">Architecture</a>
-      <a href="#deployment">Deployment</a>
-      <a href="#verification">Verification</a>
-      <a href="./lab/">Launch Safety Lab</a>
-      <a href="./console/">3D Replay Console</a>
+      <a href="./lab/">Lab</a>
+      <a href="./console/">Console</a>
+      <a href="./rfc/001/">RFC-001</a>
+      <a href="./bench/">Bench</a>
+      <a href="./who/">Who</a>
       <div class="mobile-drawer-meta mono">
         <span>GS-SG</span>
         <span>1.35°N 103.82°E</span>
@@ -88,14 +89,13 @@
 
       <div class="hero-content">
         <div class="hero-copy">
-          <p class="hero-eyebrow mono">SINGAPORE  //  EQUATORIAL ORBITAL AUTONOMY</p>
+          <p class="hero-eyebrow mono">SINGAPORE  //  AUTONOMOUS FLIGHT SAFETY CHOKE-POINT</p>
           <h1 id="heroHeading" class="hero-title">
             <span class="hero-line-solid">SOVEREIGN</span>
             <span class="hero-line-outline">IN ORBIT.</span>
           </h1>
           <p class="hero-subhead">
-            ITAR-free autonomous flight software, sub-millisecond safety shields, and edge optical
-            intelligence for commercial and sovereign smallsat constellations.
+            Fly any AI, bus, or GPU in orbit. Nothing touches a thruster until it clears Sovrelt Core.
           </p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#systems">EXPLORE SYSTEMS</a>
@@ -110,7 +110,8 @@
             <span class="hero-status-dot" aria-hidden="true"></span>
             GS-SG 1.35°N 103.82°E // 550 KM NEO
           </span>
-          <span class="hero-utc-chip" id="heroLiveUtc">--:--:-- UTC</span>
+          <span class="hero-utc-chip" id="heroLiveUtc">2026-12-20 UTC</span>
+          <script>(function(){var e=document.getElementById("heroLiveUtc");if(!e)return;var d=new Date();e.textContent=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0")+":"+String(d.getUTCSeconds()).padStart(2,"0")+" UTC";})();</script>
         </div>
 
         <form class="mission-dock" id="missionBar" aria-label="Mission architecture configurator">
@@ -121,6 +122,8 @@
                 <option value="eo" selected>Equatorial EO</option>
                 <option value="maritime">Maritime ISR</option>
                 <option value="sda">Conjunction SDA</option>
+                <option value="orbital_compute">Orbital Compute (Thermal-Drag)</option>
+                <option value="tcas">Multi-Operator TCAS (Right-of-Way)</option>
               </select>
             </div>
           </div>
@@ -171,7 +174,10 @@
             <span class="proof-note">vs 25.2% ground-pass baseline</span>
           </article>
           <article class="proof-card">
-            <strong class="proof-value">0.41 ms</strong>
+            <div class="proof-value-row">
+              <strong class="proof-value">0.41 ms</strong>
+              <span class="flatsat-pill mono" id="flatsatTelemetryPill" hidden></span>
+            </div>
             <span class="proof-label">Safety Shield P99 Latency</span>
             <span class="proof-note">qoco-socp convex projection</span>
           </article>
@@ -186,15 +192,39 @@
             <span class="proof-note">6-DOF inertial bias convergence</span>
           </article>
         </div>
+
+        <aside class="insure-callout" aria-labelledby="insureHeading">
+          <div class="insure-main">
+            <p class="insure-kicker mono">
+              <span>INSURABLE AUTONOMY</span>
+              <span class="fit-divider">//</span>
+              <span class="insure-tag">TARGET HYPOTHESIS — NOT A SIGNED POLICY</span>
+            </p>
+            <h3 id="insureHeading" class="insure-title">Deterministic evidence built for space-liability underwriting.</h3>
+            <p class="insure-desc">
+              Static-memory C codegen (0 malloc calls in generated <code>qoco_custom</code> C; ARM FlatSat soak pending),
+              bounded convex safety envelopes, and SHA-256 integrity hashes (demo-seed Ed25519 in sandbox) target how underwriters price orbital autonomy risk.
+            </p>
+            <div class="insure-facts mono">
+              <span>0 MALLOC // QOCO_CUSTOM C</span>
+              <span>ARM FLATSAT SOAK PENDING</span>
+              <span>SHA-256 FLIGHT RECEIPTS</span>
+            </div>
+          </div>
+          <div class="insure-actions">
+            <a class="btn btn-primary" href="./lab/#verifier">Verify Audit Bundle -&gt;</a>
+            <a class="btn btn-secondary" href="./rfc/001/">Read RFC-001 -&gt;</a>
+          </div>
+        </aside>
       </div>
     </section>
 
-    <!-- 03. Commercial Product Suite -->
+    <!-- 03. Autonomy Architecture Suite -->
     <section class="section section-charcoal" id="systems" aria-labelledby="systemsHeading">
       <div class="container">
         <div class="section-head-row">
           <div>
-            <p class="section-eyebrow">02 // COMMERCIAL PRODUCT SUITE</p>
+            <p class="section-eyebrow">02 // AUTONOMY ARCHITECTURE SUITE</p>
             <h2 id="systemsHeading" class="section-heading">Four modular systems from twin to orbit.</h2>
           </div>
           <p class="section-lead">
@@ -228,7 +258,7 @@
             <button type="button" id="copySpecBtn" class="btn btn-secondary fit-copy-btn">
               COPY BRIEFING SPEC
             </button>
-            <a class="btn btn-primary fit-lab-btn" href="./lab/">
+            <a class="btn btn-primary fit-lab-btn" id="fitLabLink" href="./lab/">
               OPEN SAFETY LAB -&gt;
             </a>
           </div>
@@ -360,59 +390,140 @@
 
         <div class="stack-split">
           <div id="anatomyMount" class="anatomy-shell" aria-label="Interactive exploded 4-layer spacecraft autonomy stack">
-            <div class="anatomy-fallback mono">
-              <span>LOADING 4-LAYER ASSEMBLY VIEW...</span>
+            <div class="anatomy-schematic">
+              <div class="anatomy-schematic-bar mono">
+                <span class="anatomy-schematic-fig">FIG 01 // 4-LAYER AUTONOMY STACK</span>
+                <span class="anatomy-schematic-flow">01 TWIN -&gt; 02 CORE -&gt; 03 NODE -&gt; 04 CLOUD</span>
+              </div>
+              <div class="anatomy-schematic-stage">
+                <svg viewBox="0 0 720 560" class="anatomy-schematic-svg" role="img" aria-label="Isometric schematic showing 01 TWIN to 02 CORE to 03 NODE to 04 CLOUD">
+                  <defs>
+                    <marker id="schArr" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+                      <path d="M0,1 L7,4 L0,7 z" fill="#22D3EE" />
+                    </marker>
+                  </defs>
+                  <g stroke="rgba(255,255,255,0.10)" stroke-width="1" stroke-dasharray="3 5">
+                    <line x1="176" y1="142" x2="176" y2="412" />
+                    <line x1="544" y1="142" x2="544" y2="412" />
+                    <line x1="360" y1="62" x2="360" y2="494" />
+                  </g>
+                  <g stroke="#22D3EE" stroke-width="1.2" opacity="0.72" marker-end="url(#schArr)">
+                    <line x1="108" y1="398" x2="108" y2="328" />
+                    <line x1="108" y1="308" x2="108" y2="238" />
+                    <line x1="108" y1="218" x2="108" y2="148" />
+                  </g>
+                  <g class="sch-layer">
+                    <polygon points="360,342 544,412 360,482 176,412" fill="rgba(10,10,14,0.92)" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" />
+                    <polygon points="176,412 360,482 360,498 176,428" fill="rgba(8,8,12,0.96)" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
+                    <polygon points="544,412 360,482 360,498 544,428" fill="rgba(18,18,24,0.96)" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
+                    <polygon points="360,368 476,412 360,456 244,412" fill="none" stroke="rgba(34,211,238,0.34)" stroke-width="1" stroke-dasharray="4 3" />
+                    <line x1="544" y1="412" x2="574" y2="412" stroke="rgba(255,255,255,0.32)" stroke-width="1" />
+                    <text x="582" y="408" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" letter-spacing="1.2">01 TWIN</text>
+                    <text x="582" y="424" fill="#71717A" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="0.8">VERIFICATION</text>
+                  </g>
+                  <g class="sch-layer is-accent">
+                    <polygon points="360,252 544,322 360,392 176,322" fill="rgba(6,182,212,0.10)" stroke="#22D3EE" stroke-width="1.5" />
+                    <polygon points="176,322 360,392 360,408 176,338" fill="rgba(7,29,40,0.92)" stroke="rgba(34,211,238,0.58)" stroke-width="1" />
+                    <polygon points="544,322 360,392 360,408 544,338" fill="rgba(11,42,56,0.92)" stroke="rgba(34,211,238,0.58)" stroke-width="1" />
+                    <polygon points="360,280 468,322 360,364 252,322" fill="none" stroke="#22D3EE" stroke-width="1" />
+                    <circle cx="360" cy="322" r="5" fill="#22D3EE" />
+                    <line x1="544" y1="322" x2="574" y2="322" stroke="#22D3EE" stroke-width="1.1" />
+                    <text x="582" y="318" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" letter-spacing="1.2">02 CORE</text>
+                    <text x="582" y="334" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="0.8">SAFETY SHIELD</text>
+                  </g>
+                  <g class="sch-layer">
+                    <polygon points="360,162 544,232 360,302 176,232" fill="rgba(10,10,14,0.90)" stroke="rgba(255,255,255,0.30)" stroke-width="1.2" />
+                    <polygon points="176,232 360,302 360,318 176,248" fill="rgba(8,8,12,0.94)" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
+                    <polygon points="544,232 360,302 360,318 544,248" fill="rgba(18,18,24,0.94)" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
+                    <circle cx="360" cy="232" r="24" fill="none" stroke="rgba(34,211,238,0.45)" stroke-width="1" stroke-dasharray="3 3" />
+                    <circle cx="360" cy="232" r="3.5" fill="#FFFFFF" />
+                    <line x1="544" y1="232" x2="574" y2="232" stroke="rgba(255,255,255,0.32)" stroke-width="1" />
+                    <text x="582" y="228" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" letter-spacing="1.2">03 NODE</text>
+                    <text x="582" y="244" fill="#71717A" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="0.8">EDGE OPTICAL</text>
+                  </g>
+                  <g class="sch-layer">
+                    <polygon points="360,72 544,142 360,212 176,142" fill="rgba(10,10,14,0.88)" stroke="rgba(255,255,255,0.34)" stroke-width="1.2" />
+                    <polygon points="176,142 360,212 360,228 176,158" fill="rgba(8,8,12,0.92)" stroke="rgba(255,255,255,0.20)" stroke-width="1" />
+                    <polygon points="544,142 360,212 360,228 544,158" fill="rgba(18,18,24,0.92)" stroke="rgba(255,255,255,0.20)" stroke-width="1" />
+                    <ellipse cx="360" cy="142" rx="84" ry="28" fill="none" stroke="rgba(34,211,238,0.42)" stroke-width="1" />
+                    <circle cx="294" cy="130" r="3" fill="#22D3EE" />
+                    <circle cx="426" cy="154" r="3" fill="#FFFFFF" />
+                    <circle cx="360" cy="114" r="3" fill="#22D3EE" />
+                    <line x1="544" y1="142" x2="574" y2="142" stroke="rgba(255,255,255,0.32)" stroke-width="1" />
+                    <text x="582" y="138" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" letter-spacing="1.2">04 CLOUD</text>
+                    <text x="582" y="154" fill="#71717A" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="0.8">FLEET PLANE</text>
+                  </g>
+                  <text x="86" y="276" fill="#71717A" font-family="JetBrains Mono, monospace" font-size="9.5" letter-spacing="1.6" text-anchor="middle" transform="rotate(-90 86 276)">TWIN -&gt; CORE -&gt; NODE -&gt; CLOUD</text>
+                </svg>
+              </div>
+              <div class="anatomy-schematic-legend mono">
+                <span>01 TWIN</span>
+                <span class="sch-arrow">-&gt;</span>
+                <span class="val-cyan">02 CORE</span>
+                <span class="sch-arrow">-&gt;</span>
+                <span>03 NODE</span>
+                <span class="sch-arrow">-&gt;</span>
+                <span>04 CLOUD</span>
+              </div>
             </div>
           </div>
 
           <div class="stack-cards" role="list" aria-label="Sovrelt stack layers">
-            <button type="button" class="stack-card is-active" data-stack-card="0">
-              <div class="stack-card-top">
-                <span class="stack-num">01</span>
-                <span class="stack-tag">Verification</span>
-              </div>
-              <h3 class="stack-title">Sovrelt Twin</h3>
-              <p class="stack-desc">
-                Deterministic ground digital twin simulating equatorial cloud fields, orbital mechanics,
-                conjunction geometry, and radiation fault injection before any flight software deploys.
-              </p>
-            </button>
+            <div role="listitem">
+              <button type="button" class="stack-card is-active" data-stack-card="0" aria-pressed="true">
+                <div class="stack-card-top">
+                  <span class="stack-num">01</span>
+                  <span class="stack-tag">Verification</span>
+                </div>
+                <h3 class="stack-title">Sovrelt Twin</h3>
+                <p class="stack-desc">
+                  Deterministic ground digital twin simulating equatorial cloud fields, orbital mechanics,
+                  conjunction geometry, and radiation fault injection before any flight software deploys.
+                </p>
+              </button>
+            </div>
 
-            <button type="button" class="stack-card" data-stack-card="1">
-              <div class="stack-card-top">
-                <span class="stack-num">02</span>
-                <span class="stack-tag">Flight Core</span>
-              </div>
-              <h3 class="stack-title">Sovrelt Core</h3>
-              <p class="stack-desc">
-                Sole-authority convex safety shield and spacecraft guidance stack delivering bounded MPC
-                planning, CARA collision avoidance, and cryptographic SHA-256 command audit trails.
-              </p>
-            </button>
+            <div role="listitem">
+              <button type="button" class="stack-card" data-stack-card="1" aria-pressed="false">
+                <div class="stack-card-top">
+                  <span class="stack-num">02</span>
+                  <span class="stack-tag">Flight Core</span>
+                </div>
+                <h3 class="stack-title">Sovrelt Core</h3>
+                <p class="stack-desc">
+                  Sole-authority convex safety shield and spacecraft guidance stack delivering bounded MPC
+                  planning, CARA collision avoidance, and cryptographic SHA-256 command audit trails.
+                </p>
+              </button>
+            </div>
 
-            <button type="button" class="stack-card" data-stack-card="2">
-              <div class="stack-card-top">
-                <span class="stack-num">03</span>
-                <span class="stack-tag">Edge Payload</span>
-              </div>
-              <h3 class="stack-title">Sovrelt Node</h3>
-              <p class="stack-desc">
-                Onboard optical edge intelligence pairing cloud-aware filtering with lost-in-space star
-                tracking and low-bandwidth inter-satellite target cues across heterogeneous payloads.
-              </p>
-            </button>
+            <div role="listitem">
+              <button type="button" class="stack-card" data-stack-card="2" aria-pressed="false">
+                <div class="stack-card-top">
+                  <span class="stack-num">03</span>
+                  <span class="stack-tag">Edge Payload</span>
+                </div>
+                <h3 class="stack-title">Sovrelt Node</h3>
+                <p class="stack-desc">
+                  Onboard optical edge intelligence pairing cloud-aware filtering with lost-in-space star
+                  tracking and low-bandwidth inter-satellite target cues across heterogeneous payloads.
+                </p>
+              </button>
+            </div>
 
-            <button type="button" class="stack-card" data-stack-card="3">
-              <div class="stack-card-top">
-                <span class="stack-num">04</span>
-                <span class="stack-tag">Fleet Ground</span>
-              </div>
-              <h3 class="stack-title">Sovrelt Cloud</h3>
-              <p class="stack-desc">
-                Mission orchestration plane providing operator behavioral envelopes, fleet telemetry
-                replay, compliance export, and sovereign multi-constellation tasking oversight.
-              </p>
-            </button>
+            <div role="listitem">
+              <button type="button" class="stack-card" data-stack-card="3" aria-pressed="false">
+                <div class="stack-card-top">
+                  <span class="stack-num">04</span>
+                  <span class="stack-tag">Fleet Ground</span>
+                </div>
+                <h3 class="stack-title">Sovrelt Cloud</h3>
+                <p class="stack-desc">
+                  Mission orchestration plane providing operator behavioral envelopes, fleet telemetry
+                  replay, compliance export, and sovereign multi-constellation tasking oversight.
+                </p>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -434,7 +545,7 @@
 
         <div class="cap-split">
           <div class="cap-list" role="tablist" aria-label="Core autonomy capabilities">
-            <button type="button" class="cap-row is-active" role="tab" aria-selected="true" data-cap-btn="0">
+            <button type="button" id="capTab0" class="cap-row is-active" role="tab" aria-selected="true" aria-controls="capPanel0" tabindex="0" data-cap-btn="0">
               <span class="cap-idx">01</span>
               <span>
                 <span class="cap-title">Deterministic Safety Shield</span>
@@ -446,7 +557,7 @@
               </span>
             </button>
 
-            <button type="button" class="cap-row" role="tab" aria-selected="false" data-cap-btn="1">
+            <button type="button" id="capTab1" class="cap-row" role="tab" aria-selected="false" aria-controls="capPanel1" tabindex="-1" data-cap-btn="1">
               <span class="cap-idx">02</span>
               <span>
                 <span class="cap-title">Equatorial Cross-Cueing</span>
@@ -458,7 +569,7 @@
               </span>
             </button>
 
-            <button type="button" class="cap-row" role="tab" aria-selected="false" data-cap-btn="2">
+            <button type="button" id="capTab2" class="cap-row" role="tab" aria-selected="false" aria-controls="capPanel2" tabindex="-1" data-cap-btn="2">
               <span class="cap-idx">03</span>
               <span>
                 <span class="cap-title">GPS-Denied Optical Autonomy</span>
@@ -479,7 +590,7 @@
 
             <div class="cap-panels">
               <!-- Panel 01: Convex keep-out deflection arc -->
-              <div class="cap-panel is-active" data-cap-panel="0" role="tabpanel">
+              <div id="capPanel0" class="cap-panel is-active" data-cap-panel="0" role="tabpanel" aria-labelledby="capTab0" aria-hidden="false">
                 <svg viewBox="0 0 520 340" class="cap-svg" role="img" aria-label="Convex keep-out deflection diagram">
                   <defs>
                     <marker id="capArrRed" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
@@ -517,7 +628,7 @@
               </div>
 
               <!-- Panel 02: 256-byte SAR-to-Optical cross-cue -->
-              <div class="cap-panel" data-cap-panel="1" role="tabpanel">
+              <div id="capPanel1" class="cap-panel" data-cap-panel="1" role="tabpanel" aria-labelledby="capTab1" aria-hidden="true" inert>
                 <svg viewBox="0 0 520 340" class="cap-svg" role="img" aria-label="256-byte SAR to optical inter-satellite cross-cue diagram">
                   <rect width="520" height="340" fill="#030305" />
                   <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
@@ -556,7 +667,7 @@
               </div>
 
               <!-- Panel 03: Lost-in-space star-field triangle lock -->
-              <div class="cap-panel" data-cap-panel="2" role="tabpanel">
+              <div id="capPanel2" class="cap-panel" data-cap-panel="2" role="tabpanel" aria-labelledby="capTab2" aria-hidden="true" inert>
                 <svg viewBox="0 0 520 340" class="cap-svg" role="img" aria-label="Lost-in-space star-tracker triangle lock diagram">
                   <rect width="520" height="340" fill="#030305" />
                   <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
@@ -602,13 +713,13 @@
       </div>
     </section>
 
-    <!-- 06. Commercial Engagement Tracks -->
+    <!-- 06. Technical Evaluation Tracks -->
     <section class="section" id="deployment" aria-labelledby="deploymentHeading">
       <div class="container">
         <div class="section-head-row">
           <div>
             <p class="section-eyebrow">05 // DEPLOYMENT PATHWAYS</p>
-            <h2 id="deploymentHeading" class="section-heading">Commercial engagement tracks built for flight safety.</h2>
+            <h2 id="deploymentHeading" class="section-heading">Technical evaluation tracks built for flight safety.</h2>
           </div>
           <p class="section-lead">
             Progress from ground envelope qualification to shadow-mode flight verification and
@@ -802,10 +913,12 @@
               Engineered for sovereign and commercial smallsat operators demanding deterministic safety,
               auditable autonomy, and export-independent flight stacks.
             </p>
-            <!-- TODO(post-registration): add public email handle once email routing is active -->
           </div>
           <div class="collab-actions">
-            <a class="btn btn-primary" href="https://github.com/DSeahYS/Sovrelt" target="_blank" rel="noopener noreferrer">
+            <a class="btn btn-primary" href="mailto:daveseahyongsheng@gmail.com?subject=Sovrelt%20Technical%20Briefing">
+              REQUEST TECHNICAL BRIEFING
+            </a>
+            <a class="btn btn-secondary" href="https://github.com/DSeahYS/Sovrelt" target="_blank" rel="noopener noreferrer">
               VIEW GITHUB REPOSITORY
             </a>
             <a class="btn btn-secondary" href="./lab/">LAUNCH SAFETY LAB</a>
@@ -843,6 +956,8 @@
           <ul class="footer-list">
             <li><a href="./lab/">Safety Shield Lab</a></li>
             <li><a href="./lab/#benchmarks">Benchmark Suite</a></li>
+            <li><a href="./rfc/001/">RFC-001 (Sovrelt-ROW)</a></li>
+            <li><a href="./bench/">Sovrelt Bench v0.1</a></li>
             <li><a href="./console/">3D Replay Console</a></li>
             <li><a href="./sitemap.xml">Sitemap</a></li>
           </ul>
@@ -851,9 +966,10 @@
           <h4 class="footer-col-title">Station</h4>
           <ul class="footer-list">
             <li><span>GS-SG 1.35°N 103.82°E</span></li>
-            <li><span id="footerUtcClock">--:--:-- UTC</span></li>
+            <li><span id="footerUtcClock">2026-12-20 UTC</span><script>(function(){var e=document.getElementById("footerUtcClock");if(!e)return;var d=new Date();e.textContent=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0")+":"+String(d.getUTCSeconds()).padStart(2,"0")+" UTC";})();</script></li>
+            <li><a href="./who/">Principal Architect</a></li>
+            <li><a href="mailto:daveseahyongsheng@gmail.com?subject=Sovrelt%20Technical%20Briefing">Technical Briefing</a></li>
             <li><a href="https://github.com/DSeahYS/Sovrelt" target="_blank" rel="noopener noreferrer">github.com/DSeahYS/Sovrelt</a></li>
-            <li><span>sovrelt.ai</span></li>
           </ul>
         </div>
       </div>

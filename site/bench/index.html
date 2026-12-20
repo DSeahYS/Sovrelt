@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sovrelt Bench v0.1 | Orbital Autonomy Leaderboard</title>
+  <meta name="description" content="Reproducible 6-scenario autonomy benchmark comparing Ground-Pass Baseline, Unshielded AI, and Sovrelt Core with Draft 2020-12 external submission schema." />
+  <link rel="canonical" href="https://sovrelt-site.vercel.app/bench/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://sovrelt-site.vercel.app/bench/" />
+  <meta property="og:title" content="Sovrelt Bench v0.1 | Orbital Autonomy Leaderboard" />
+  <meta property="og:description" content="Deterministic benchmark leaderboard across nominal Phase 0, FDIR faults, dual-operator TCAS, and G4 solar storm drag." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../tokens.css" />
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .bench-body {
+      background: var(--bg-void);
+      color: var(--fg-body);
+    }
+
+    .bench-main {
+      padding-top: var(--nav-height);
+      min-width: 0;
+    }
+
+    .bench-hero {
+      padding: clamp(56px, 7vw, 96px) 0 clamp(36px, 5vw, 56px);
+      background:
+        radial-gradient(ellipse 60% 45% at 78% 12%, rgba(6, 182, 212, 0.10), transparent 70%),
+        var(--bg-void);
+    }
+
+    .bench-title {
+      margin: 0;
+      font-family: var(--font-hero);
+      font-size: clamp(3.2rem, 7.2vw, 5.8rem);
+      font-weight: 800;
+      line-height: 0.9;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+      color: #FFFFFF;
+    }
+
+    .bench-title span {
+      color: transparent;
+      -webkit-text-stroke: 1.4px rgba(255, 255, 255, 0.72);
+    }
+
+    .bench-lead {
+      margin: 20px 0 0;
+      max-width: 680px;
+      font-size: clamp(0.96rem, 1.2vw, 1.08rem);
+      line-height: 1.62;
+      color: var(--fg-subtle);
+    }
+
+    .bench-meta-row {
+      margin-top: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      color: var(--fg-subtle);
+      text-transform: uppercase;
+    }
+
+    .bench-meta-pill {
+      padding: 5px 10px;
+      border: 1px solid var(--border-grid);
+      border-radius: 2px;
+      background: var(--bg-surface);
+      color: var(--fg-body);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bench-meta-pill strong {
+      color: var(--accent-bright);
+      font-weight: 600;
+    }
+
+    .bench-summary-strip {
+      margin-top: 32px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--border-grid);
+      border: 1px solid var(--border-grid);
+      border-radius: 2px;
+    }
+
+    .bench-stat-card {
+      background: #000000;
+      padding: clamp(20px, 2.4vw, 28px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .bench-stat-kicker {
+      font-size: 0.64rem;
+      letter-spacing: 0.14em;
+      color: var(--fg-muted);
+      text-transform: uppercase;
+    }
+
+    .bench-stat-value {
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 2.6vw, 2.35rem);
+      font-weight: 600;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: #FFFFFF;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .bench-stat-value.is-cyan {
+      color: var(--accent-bright);
+    }
+
+    .bench-stat-value.is-hash {
+      font-family: var(--font-mono);
+      font-size: clamp(1.05rem, 1.55vw, 1.35rem);
+      letter-spacing: 0.02em;
+    }
+
+    .bench-stat-note {
+      font-size: 0.68rem;
+      color: var(--fg-muted);
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .bench-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 18px 20px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-grid);
+      border-bottom: 0;
+      border-radius: 2px 2px 0 0;
+    }
+
+    .bench-filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bench-filter-label {
+      font-size: 0.64rem;
+      letter-spacing: 0.14em;
+      color: var(--fg-muted);
+      text-transform: uppercase;
+      min-width: 78px;
+    }
+
+    .bench-chip {
+      appearance: none;
+      padding: 6px 10px;
+      background: var(--bg-void);
+      border: 1px solid var(--border-grid);
+      border-radius: 2px;
+      color: var(--fg-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      letter-spacing: 0.04em;
+      transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+    }
+
+    .bench-chip:hover {
+      border-color: rgba(255, 255, 255, 0.34);
+      color: #FFFFFF;
+    }
+
+    .bench-chip.is-active {
+      border-color: var(--accent-primary);
+      background: rgba(6, 182, 212, 0.12);
+      color: var(--accent-bright);
+    }
+
+    .bench-chip-count {
+      margin-left: auto;
+      font-size: 0.68rem;
+      color: var(--fg-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .bench-table-scroll {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-grid);
+      border-radius: 0 0 2px 2px;
+      background: #000000;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .bench-board {
+      width: 100%;
+      min-width: 820px;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    .bench-board thead {
+      background: var(--bg-charcoal);
+      border-bottom: 1px solid var(--border-grid);
+    }
+
+    .bench-board th {
+      padding: 0;
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+      white-space: nowrap;
+      border-right: 1px solid var(--border-subtle);
+    }
+
+    .bench-board th:last-child {
+      border-right: 0;
+    }
+
+    .bench-board th.is-num .sort-btn {
+      justify-content: flex-end;
+    }
+
+    .sort-btn {
+      width: 100%;
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 12px 13px;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      cursor: pointer;
+    }
+
+    .sort-btn:hover {
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .bench-board th[aria-sort="ascending"] .sort-btn,
+    .bench-board th[aria-sort="descending"] .sort-btn {
+      color: var(--accent-bright);
+    }
+
+    .sort-indicator {
+      font-size: 0.7rem;
+      opacity: 0.45;
+    }
+
+    .bench-board th[aria-sort="ascending"] .sort-indicator,
+    .bench-board th[aria-sort="descending"] .sort-indicator {
+      opacity: 1;
+      color: var(--accent-bright);
+    }
+
+    .bench-board tbody tr {
+      border-bottom: 1px solid var(--border-subtle);
+      transition: background-color 120ms ease;
+    }
+
+    .bench-board tbody tr:hover {
+      background: var(--table-row-hover);
+    }
+
+    .bench-board tbody tr.is-sovrelt {
+      background: rgba(6, 182, 212, 0.04);
+    }
+
+    .bench-board tbody tr.is-sovrelt td:first-child {
+      box-shadow: inset 2px 0 0 var(--accent-primary);
+    }
+
+    .bench-board td {
+      padding: 12px 13px;
+      vertical-align: top;
+      color: var(--fg-body);
+    }
+
+    .bench-board td.is-num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .scenario-name {
+      display: block;
+      font-weight: 600;
+      color: #FFFFFF;
+      line-height: 1.3;
+    }
+
+    .row-note {
+      display: block;
+      margin-top: 3px;
+      font-size: 0.72rem;
+      color: var(--fg-muted);
+      line-height: 1.38;
+      max-width: 300px;
+    }
+
+    .stack-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border: 1px solid var(--border-grid);
+      border-radius: 2px;
+      background: var(--bg-surface);
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      color: var(--fg-body);
+    }
+
+    .stack-pill.is-sovrelt {
+      border-color: rgba(6, 182, 212, 0.55);
+      background: var(--badge-nominal-bg);
+      color: var(--accent-bright);
+    }
+
+    .stack-pill.is-unshielded {
+      border-color: rgba(245, 158, 11, 0.42);
+      color: #FCD34D;
+    }
+
+    .origin-tag {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--fg-subtle);
+      white-space: nowrap;
+    }
+
+    .latency-na {
+      color: var(--fg-muted);
+      font-size: 0.72rem;
+    }
+
+    .viol-ok {
+      color: var(--accent-bright);
+      font-weight: 600;
+    }
+
+    .viol-fail {
+      color: #FCA5A5;
+      font-weight: 600;
+    }
+
+    .fp-warn {
+      color: var(--state-warning);
+      font-weight: 600;
+    }
+
+    .bench-empty {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--fg-muted);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .submit-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .submit-card {
+      padding: clamp(22px, 3vw, 32px);
+      background: #060609;
+      border: 1px solid var(--border-grid);
+      border-radius: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .submit-card h3 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+
+    .submit-card p {
+      margin: 0;
+      font-size: 0.92rem;
+      line-height: 1.58;
+      color: var(--fg-subtle);
+    }
+
+    .submit-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.74rem;
+      color: var(--fg-body);
+    }
+
+    .submit-list li {
+      padding-left: 14px;
+      position: relative;
+      line-height: 1.45;
+    }
+
+    .submit-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.56em;
+      width: 5px;
+      height: 5px;
+      background: var(--accent-primary);
+    }
+
+    .submit-actions {
+      margin-top: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding-top: 6px;
+    }
+
+    .copy-status {
+      font-size: 0.68rem;
+      color: var(--fg-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .copy-status.is-ok {
+      color: var(--accent-bright);
+    }
+
+    .copy-status.is-err {
+      color: #FCA5A5;
+    }
+
+    .code-shell {
+      border: 1px solid var(--border-grid);
+      border-radius: 2px;
+      background: #000000;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .code-shell-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 14px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-grid);
+      font-size: 0.66rem;
+      letter-spacing: 0.1em;
+      color: var(--fg-muted);
+      text-transform: uppercase;
+    }
+
+    .code-copy-btn {
+      appearance: none;
+      padding: 5px 10px;
+      background: rgba(6, 182, 212, 0.10);
+      border: 1px solid rgba(6, 182, 212, 0.45);
+      border-radius: 2px;
+      color: var(--accent-bright);
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .code-copy-btn:hover {
+      background: var(--accent-primary);
+      color: #000000;
+    }
+
+    .bench-code-block {
+      margin: 0;
+      padding: 16px;
+      overflow-x: auto;
+      max-width: 100%;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      line-height: 1.55;
+      color: #E4E4E7;
+    }
+
+    @media (max-width: 980px) {
+      .bench-summary-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .submit-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .bench-summary-strip {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .bench-controls {
+        padding: 14px 12px;
+      }
+
+      .bench-filter-label {
+        min-width: 100%;
+      }
+
+      .bench-chip-count {
+        margin-left: 0;
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body class="bench-body">
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <a class="brand-link" href="../index.html" aria-label="Sovrelt home">
+        <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.4" />
+          <ellipse cx="12" cy="12" rx="9.6" ry="3.8" fill="none" stroke="#06B6D4" stroke-width="1.5" transform="rotate(-14 12 12)" />
+          <circle cx="12" cy="12" r="2.2" fill="#FFFFFF" />
+          <circle cx="20.4" cy="10.0" r="1.6" fill="#22D3EE" />
+        </svg>
+        <span class="brand-wordmark">SOVRELT</span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <a href="../index.html#systems">Systems</a>
+        <a href="../lab/">Lab</a>
+        <a href="../console/">Console</a>
+        <a href="../rfc/001/">RFC-001</a>
+        <a href="./" class="is-active" aria-current="page">Bench</a>
+        <a href="../who/">Who</a>
+      </nav>
+
+      <div class="header-right">
+        <span class="header-coords mono">1.35°N 103.82°E</span>
+        <a class="btn-nav" href="../console/">3D CONSOLE</a>
+        <button
+          type="button"
+          class="menu-toggle"
+          id="menuToggle"
+          aria-controls="mobileDrawer"
+          aria-expanded="false"
+          aria-label="Toggle navigation menu"
+        >
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobileDrawer" hidden>
+      <a href="../index.html#systems">Systems</a>
+      <a href="../lab/">Lab</a>
+      <a href="../console/">Console</a>
+      <a href="../rfc/001/">RFC-001</a>
+      <a href="./" class="is-active" aria-current="page">Bench</a>
+      <a href="../who/">Who</a>
+      <div class="mobile-drawer-meta mono">
+        <span>GS-SG</span>
+        <span>1.35°N 103.82°E</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="bench-main">
+    <section class="bench-hero" aria-labelledby="benchHeading">
+      <div class="container">
+        <p class="section-eyebrow">SOVRELT BENCH V0.1 // DETERMINISTIC AUTONOMY LEADERBOARD</p>
+        <h1 id="benchHeading" class="bench-title">SOVRELT <span>BENCH v0.1.</span></h1>
+        <p class="bench-lead">
+          Six clean-room orbital scenarios evaluating Ground-Pass Baseline, Unshielded AI, and
+          Sovrelt Core across tropical cloud cueing, FDIR sensor/actuator faults, dual-operator
+          conjunction negotiation, and G4 geomagnetic storm drag.
+        </p>
+
+        <div id="benchMetaRow" class="bench-meta-row mono" aria-live="polite">
+          <span class="bench-meta-pill">SCHEMA <strong>sovrelt-bench-v0.1</strong></span>
+          <span class="bench-meta-pill">SEED <strong id="metaSeed">--</strong></span>
+          <span class="bench-meta-pill">BACKEND <strong id="metaBackend">--</strong></span>
+          <span class="bench-meta-pill">SOURCE <strong id="metaSource">../data/bench-v0.1.json</strong></span>
+        </div>
+
+        <div class="bench-summary-strip" aria-label="Benchmark summary metrics">
+          <div class="bench-stat-card">
+            <span class="bench-stat-kicker mono">BENCH_HASH_SHA256</span>
+            <span id="statHashPrefix" class="bench-stat-value is-hash is-cyan">--</span>
+            <span id="statHashNote" class="bench-stat-note mono">Loading artifact digest...</span>
+          </div>
+          <div class="bench-stat-card">
+            <span class="bench-stat-kicker mono">SCENARIOS</span>
+            <span id="statScenarioCount" class="bench-stat-value">--</span>
+            <span class="bench-stat-note mono">Phase 0 MC + FDIR + TCAS + G4</span>
+          </div>
+          <div class="bench-stat-card">
+            <span class="bench-stat-kicker mono">STACKS COMPARED</span>
+            <span id="statStackCount" class="bench-stat-value">--</span>
+            <span id="statStackNames" class="bench-stat-note mono">Ground-Pass · Unshielded AI · Sovrelt Core</span>
+          </div>
+          <div class="bench-stat-card">
+            <span class="bench-stat-kicker mono">SOVRELT CORE VIOLATIONS</span>
+            <span id="statCoreViolations" class="bench-stat-value is-cyan">--</span>
+            <span id="statCoreViolNote" class="bench-stat-note mono">Across all 6 benchmark scenarios</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-charcoal" id="leaderboard" aria-labelledby="leaderboardHeading">
+      <div class="container">
+        <div class="section-head-row">
+          <div>
+            <p class="section-eyebrow">01 // COMPARISON MATRIX</p>
+            <h2 id="leaderboardHeading" class="section-heading">Sortable stack comparison.</h2>
+          </div>
+          <p class="section-lead">
+            Filter by scenario or stack and click any column header to sort ascending or descending.
+            Null latencies represent unshielded or baseline configurations without a runtime shield
+            and are reported as <span class="mono">N/A (no shield)</span>.
+          </p>
+        </div>
+
+        <div class="bench-controls">
+          <div class="bench-filter-group" role="group" aria-label="Filter by scenario">
+            <span class="bench-filter-label mono">SCENARIO</span>
+            <div id="scenarioFilterChips" class="bench-filter-group" style="gap:6px;"></div>
+          </div>
+          <div class="bench-filter-group" role="group" aria-label="Filter by stack">
+            <span class="bench-filter-label mono">STACK</span>
+            <div id="stackFilterChips" class="bench-filter-group" style="gap:6px;"></div>
+            <span id="visibleRowCount" class="bench-chip-count mono">-- ROWS</span>
+          </div>
+        </div>
+
+        <div class="bench-table-scroll">
+          <table class="bench-board" id="benchTable">
+            <thead>
+              <tr>
+                <th scope="col" aria-sort="none" data-col="scenario_label">
+                  <button type="button" class="sort-btn" data-sort-key="scenario_label">
+                    <span>Scenario</span><span class="sort-indicator" aria-hidden="true">↕</span>
+                  </button>
+                </th>
+                <th scope="col" aria-sort="none" data-col="stack_label">
+                  <button type="button" class="sort-btn" data-sort-key="stack_label">
+                    <span>Stack</span><span class="sort-indicator" aria-hidden="true">↕</span>
+                  </button>
+                </th>
+                <th scope="col" class="is-num" aria-sort="none" data-col="usable_yield_pct">
+                  <button type="button" class="sort-btn" data-sort-key="usable_yield_pct">
+                    <span>Usable Yield %</span><span class="sort-indicator" aria-hidden="true">↕</span>
+                  </button>
+                </th>
+                <th scope="col" class="is-num" aria-sort="none" data-col="false_positive_abort_rate_pct">
+                  <button type="button" class="sort-btn" data-sort-key="false_positive_abort_rate_pct">
+                    <span>FP Abort %</span><span class="sort-indicator" aria-hidden="true">↕</span>
+                  </button>
+                </th>
+                <th scope="col" class="is-num" aria-sort="none" data-col="invariant_violations">
+                  <button type="button" class="sort-btn" data-sort-key="invariant_violations">
+                    <span>Violations</span><span class="sort-indicator" aria-hidden="true">↕</span>
+                  </button>
+                </th>
+                <th scope="col" class="is-num" aria-sort="none" data-col="dv_overhead_ms">
+                  <button type="button" class="sort-btn" data-sort-key="dv_overhead_ms">
+                    <span>dV Overhead m/s</span><span class="sort-indicator" aria-hidden="true">↕</span>
+                  </button>
+                </th>
+                <th scope="col" class="is-num" aria-sort="none" data-col="p99_shield_latency_ms">
+                  <button type="button" class="sort-btn" data-sort-key="p99_shield_latency_ms">
+                    <span>P99 Latency ms</span><span class="sort-indicator" aria-hidden="true">↕</span>
+                  </button>
+                </th>
+                <th scope="col" aria-sort="none" data-col="data_origin">
+                  <button type="button" class="sort-btn" data-sort-key="data_origin">
+                    <span>Origin</span><span class="sort-indicator" aria-hidden="true">↕</span>
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="benchTableBody">
+              <tr><td colspan="8" class="bench-empty">Loading ../data/bench-v0.1.json...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="submit" aria-labelledby="submitHeading">
+      <div class="container">
+        <div class="section-head-row">
+          <div>
+            <p class="section-eyebrow">02 // EXTERNAL SUBMISSIONS</p>
+            <h2 id="submitHeading" class="section-heading">Submit an independent stack.</h2>
+          </div>
+          <p class="section-lead">
+            University flight-software labs and spacecraft OEMs can reproduce Sovrelt Bench v0.1
+            using the clean-room <span class="mono">products/twin</span> CLI and validate external
+            results against the Draft 2020-12 JSON Schema.
+          </p>
+        </div>
+
+        <div class="submit-grid">
+          <div class="submit-card">
+            <h3>Draft 2020-12 Submission Schema</h3>
+            <p>
+              Every submission must declare provenance tier (<span class="mono">SIMULATION</span>,
+              <span class="mono">HIL_TESTBED</span>, or <span class="mono">ON_ORBIT</span>),
+              export status (<span class="mono">ITAR-FREE</span>, <span class="mono">EAR99</span>,
+              or <span class="mono">RESTRICTED</span>), clean-room flag, and metrics for all 6
+              required scenarios.
+            </p>
+            <ul class="submit-list mono">
+              <li>Schema ID: sovrelt-bench-v0.1-submission</li>
+              <li>Required keys: nominal_phase0_100seed, shared_ephemeris_bias, star_tracker_blind_90s, thruster_loe_40, dual_operator_tcas, orbital_compute_g4_storm</li>
+              <li>Optional artifact_hashes enforce 64-char lowercase SHA-256 hex</li>
+            </ul>
+            <div class="submit-actions">
+              <a
+                id="downloadSchemaBtn"
+                class="btn btn-primary"
+                href="../data/bench-submission-schema.json"
+                download="bench-v0.1-submission.schema.json"
+              >
+                DOWNLOAD SCHEMA (.JSON)
+              </a>
+              <span id="schemaDownloadStatus" class="copy-status mono" aria-live="polite"></span>
+            </div>
+          </div>
+
+          <div class="submit-card">
+            <h3>Reproduce &amp; Validate via CLI</h3>
+            <p>
+              Run the clean-room twin benchmarks locally, record your stack's outputs in the
+              submission JSON template, and verify schema compliance before opening a review
+              thread.
+            </p>
+            <div class="code-shell">
+              <div class="code-shell-head mono">
+                <span>POWERSHELL / PYTHON · PRODUCTS/TWIN</span>
+                <button type="button" id="copyCliBtn" class="code-copy-btn">COPY SNIPPET</button>
+              </div>
+              <pre class="bench-code-block"><code id="cliSnippet">cd products/twin
+$env:PYTHONPATH = "src"
+
+python -m sovrelt_twin.cli benchmark --seeds 100 --hours 6.0 --out bench-phase0.json
+python -m sovrelt_twin.cli bench-solvers --iters 500 --seed 42 --out solver-wcet.json
+python -m sovrelt_twin.cli bench-gnc --iters 100 --horizon 12 --seed 42 --out gnc-mpc-wcet.json
+
+python -c "import json, jsonschema; s=json.load(open('../../site/data/bench-submission-schema.json')); d=json.load(open('my-submission.json')); jsonschema.Draft202012Validator(s).validate(d); print('VALID')"</code></pre>
+            </div>
+            <span id="copyCliStatus" class="copy-status mono" aria-live="polite"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h4 class="footer-col-title">Systems</h4>
+          <ul class="footer-list">
+            <li><a href="../index.html#systems">01 Sovrelt Twin</a></li>
+            <li><a href="../index.html#systems">02 Sovrelt Core</a></li>
+            <li><a href="../index.html#systems">03 Sovrelt Node</a></li>
+            <li><a href="../index.html#systems">04 Sovrelt Cloud</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="footer-col-title">Protocol &amp; Bench</h4>
+          <ul class="footer-list">
+            <li><a href="../rfc/001/">RFC-001 Wire Protocol</a></li>
+            <li><a href="./">Sovrelt Bench v0.1</a></li>
+            <li><a href="../data/bench-v0.1.json">bench-v0.1.json</a></li>
+            <li><a href="../data/bench-submission-schema.json">Submission Schema</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="footer-col-title">Verification</h4>
+          <ul class="footer-list">
+            <li><a href="../lab/">Safety Shield Lab</a></li>
+            <li><a href="../console/">3D Replay Console</a></li>
+            <li><a href="../who/">Principal Architect</a></li>
+            <li><a href="../sitemap.xml">Sitemap</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="footer-col-title">Station</h4>
+          <ul class="footer-list">
+            <li><span>GS-SG 1.35°N 103.82°E</span></li>
+            <li><span id="footerUtcClock">2026-12-20 UTC</span><script>(function(){var e=document.getElementById("footerUtcClock");if(!e)return;function u(){var d=new Date();e.textContent=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0")+":"+String(d.getUTCSeconds()).padStart(2,"0")+" UTC";}u();window.setInterval(u,1000);})();</script></li>
+            <li><a href="mailto:daveseahyongsheng@gmail.com?subject=Sovrelt%20Bench%20v0.1%20Submission">Submit Benchmark</a></li>
+            <li><a href="https://github.com/DSeahYS/Sovrelt" target="_blank" rel="noopener noreferrer">github.com/DSeahYS/Sovrelt</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <p class="footer-watermark" aria-hidden="true">SOVRELT</p>
+
+      <div class="footer-bar mono">
+        <span>SOVRELT // SINGAPORE</span>
+        <span>ITAR-FREE ORBITAL AUTONOMY</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById("menuToggle");
+      var drawer = document.getElementById("mobileDrawer");
+      if (!toggle || !drawer) return;
+      function setOpen(open) {
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        drawer.hidden = !open;
+      }
+      toggle.addEventListener("click", function () {
+        setOpen(toggle.getAttribute("aria-expanded") !== "true");
+      });
+      drawer.querySelectorAll("a").forEach(function (link) {
+        link.addEventListener("click", function () { setOpen(false); });
+      });
+      window.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && !drawer.hidden) setOpen(false);
+      });
+    })();
+  </script>
+  <script type="module" src="./bench.js"></script>
+</body>
+</html>

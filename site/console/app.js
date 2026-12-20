@@ -10,6 +10,21 @@ const STATIC_BUNDLE_PATHS = {
   B: "../data/bundle-armB.json",
   C: "../data/bundle-armC.json",
   C_FAULTS: "../data/bundle-armC-faults.json",
+  FDIR_BIAS_NAIVE: "../data/bundle-fdir-ephemeris-bias-naive.json",
+  FDIR_BIAS_CONSENSUS: "../data/bundle-fdir-ephemeris-bias-consensus.json",
+  FDIR_ACTUATOR_FAULT: "../data/bundle-fdir-actuator-fault.json",
+};
+
+const FDIR_REPLAY_MAP = {
+  bias_naive: STATIC_BUNDLE_PATHS.FDIR_BIAS_NAIVE,
+  bias_consensus: STATIC_BUNDLE_PATHS.FDIR_BIAS_CONSENSUS,
+  actuator_fault: STATIC_BUNDLE_PATHS.FDIR_ACTUATOR_FAULT,
+};
+
+const TCAS_SCENARIO_PATHS = {
+  tcas_cooperative: "../data/bundle-tcas-dual-op.json",
+  tcas_silent: "../data/bundle-tcas-dual-op-silent.json",
+  tcas_spoofed: "../data/bundle-tcas-dual-op-spoofed.json",
 };
 
 const DEFAULT_ENVELOPE = {
@@ -21,10 +36,14 @@ const DEFAULT_ENVELOPE = {
 };
 
 const state = {
+  scenario: "swarm",
   arm: "C",
   seed: 42,
   hours: 6.0,
   faults: new Set(),
+  fdirReplay: "nominal",
+  referenceFrame: "FIXED",
+  relativeTargetId: "OPT-1",
   bundle: null,
   benchmark: null,
   t_s: 0,
@@ -57,7 +76,24 @@ const dom = {
   hudEvents: document.getElementById("hudEvents"),
   hudWaste: document.getElementById("hudWaste"),
   hudCues: document.getElementById("hudCues"),
+  hudFdir: document.getElementById("hudFdir"),
   rendererBadge: document.getElementById("rendererBadge"),
+  frameFixedBtn: document.getElementById("frameFixedBtn"),
+  frameRicBtn: document.getElementById("frameRicBtn"),
+  relativeTargetSelect: document.getElementById("relativeTargetSelect"),
+  scenarioSelect: document.getElementById("scenarioSelect"),
+  scenarioTag: document.getElementById("scenarioTag"),
+  envelopePanel: document.getElementById("envelopePanel"),
+  fdirReplayPanel: document.getElementById("fdirReplayPanel"),
+  fdirReplaySelect: document.getElementById("fdirReplaySelect"),
+  fdirReplayTag: document.getElementById("fdirReplayTag"),
+  fdirReplayMetrics: document.getElementById("fdirReplayMetrics"),
+  tcasHandshakePanel: document.getElementById("tcasHandshakePanel"),
+  tcasPeerModeTag: document.getElementById("tcasPeerModeTag"),
+  tcasSummaryStrip: document.getElementById("tcasSummaryStrip"),
+  tcasPacketList: document.getElementById("tcasPacketList"),
+  tcasReceiptRow: document.getElementById("tcasReceiptRow"),
+  fleetPanelTag: document.getElementById("fleetPanelTag"),
   toggleDimBtn: document.getElementById("toggleDimBtn"),
   toggleCloudsBtn: document.getElementById("toggleCloudsBtn"),
   exportCzmlBtn: document.getElementById("exportCzmlBtn"),
@@ -83,6 +119,15 @@ const dom = {
   nextCaptureBtn: document.getElementById("nextCaptureBtn"),
   nextFaultBtn: document.getElementById("nextFaultBtn"),
 };
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
 
 function formatElapsed(t_s) {
   const total = Math.max(0, Math.round(t_s));
@@ -149,13 +194,262 @@ function envelopeModified(env) {
   );
 }
 
+function isTcasScenario(scenario = state.scenario) {
+  return Boolean(TCAS_SCENARIO_PATHS[scenario]);
+}
+
+function syncFrameButtons() {
+  const isFixed = state.referenceFrame === "FIXED";
+  if (dom.frameFixedBtn) {
+    dom.frameFixedBtn.classList.toggle("active", isFixed);
+    dom.frameFixedBtn.setAttribute("aria-pressed", isFixed ? "true" : "false");
+  }
+  if (dom.frameRicBtn) {
+    dom.frameRicBtn.classList.toggle("active", !isFixed);
+    dom.frameRicBtn.setAttribute("aria-pressed", !isFixed ? "true" : "false");
+  }
+}
+
+function syncRelativeTargetOptions(bundle) {
+  if (!dom.relativeTargetSelect || !bundle || !Array.isArray(bundle.sat_specs)) return;
+  const frag = document.createDocumentFragment();
+  for (const spec of bundle.sat_specs) {
+    const opt = document.createElement("option");
+    opt.value = spec.sat_id;
+    opt.textContent = spec.sat_id;
+    frag.appendChild(opt);
+  }
+  dom.relativeTargetSelect.replaceChildren(frag);
+  if (bundle.sat_specs.some((s) => s.sat_id === state.relativeTargetId)) {
+    dom.relativeTargetSelect.value = state.relativeTargetId;
+  } else if (bundle.sat_specs.length) {
+    state.relativeTargetId = bundle.sat_specs[0].sat_id;
+    dom.relativeTargetSelect.value = state.relativeTargetId;
+  }
+}
+
+function syncScenarioUi(bundle) {
+  const tcas = Boolean(bundle && bundle.tcas_meta);
+  if (dom.scenarioTag) {
+    dom.scenarioTag.textContent = tcas ? "TCAS · 2 OP" : "SWARM · 5 SC";
+  }
+  if (dom.fleetPanelTag) {
+    const count = bundle && Array.isArray(bundle.sat_specs) ? bundle.sat_specs.length : tcas ? 2 : 5;
+    dom.fleetPanelTag.textContent = tcas ? `${count} OP · 550 KM` : `${count} SC · 550 KM`;
+  }
+  if (dom.fdirReplayPanel) {
+    dom.fdirReplayPanel.classList.toggle("hidden", tcas);
+  }
+  if (dom.fdirReplaySelect) {
+    dom.fdirReplaySelect.disabled = tcas;
+  }
+  if (dom.tcasHandshakePanel) {
+    dom.tcasHandshakePanel.classList.toggle("hidden", !tcas);
+  }
+  if (dom.envelopePanel) {
+    dom.envelopePanel.open = !tcas;
+  }
+  if (tcas) {
+    renderTcasHandshakePanel(bundle);
+  }
+}
+
+function packetBadgeStatus(pkt) {
+  if (pkt.diagnostic_code === "PEER_TIMEOUT_NO_PACKET" || pkt.phase === "TIMEOUT") {
+    return "PEER_TIMEOUT";
+  }
+  if (pkt.verify_error_code === "INVALID_SIGNATURE" || pkt.signature_valid === false) {
+    return "INVALID_SIGNATURE";
+  }
+  if (pkt.decode_verified && pkt.signature_valid && pkt.crc_valid) {
+    return "VERIFIED";
+  }
+  return "REJECTED";
+}
+
+function renderTcasHandshakePanel(bundle) {
+  if (!dom.tcasPacketList || !dom.tcasSummaryStrip || !dom.tcasReceiptRow) return;
+  const meta = bundle.tcas_meta || {};
+  const peerMode = String(meta.peer_mode || "cooperative").toUpperCase();
+  if (dom.tcasPeerModeTag) {
+    dom.tcasPeerModeTag.textContent = `${peerMode} · RFC-001`;
+  }
+  const postMiss = Number(meta.post_miss_m || 0);
+  const dvA = Number(meta.dv_a_norm_ms || 0);
+  const dvB = Number(meta.dv_b_norm_ms || 0);
+  const clearance = Number(meta.min_tca_caz_clearance_m || 0);
+  dom.tcasSummaryStrip.innerHTML = `
+    <div class="tcas-kv"><span>POST-MISS</span><b class="val-cyan">${escapeHtml(`${Math.round(postMiss)} m`)}</b></div>
+    <div class="tcas-kv"><span>dV A / B</span><b>${escapeHtml(`${dvA.toFixed(2)}/${dvB.toFixed(2)}`)}</b></div>
+    <div class="tcas-kv"><span>TUBE CLR</span><b class="val-cyan">${escapeHtml(`${Math.round(clearance)} m`)}</b></div>
+  `;
+
+  const packets = Array.isArray(bundle.wire_packets) ? bundle.wire_packets : [];
+  if (!packets.length) {
+    dom.tcasPacketList.innerHTML = `<div class="audit-empty">No RFC-001 wire packets recorded.</div>`;
+  } else {
+    const frag = document.createDocumentFragment();
+    packets.forEach((pkt, idx) => {
+      const status = packetBadgeStatus(pkt);
+      const row = document.createElement("div");
+      row.className = "tcas-pkt-row";
+      row.setAttribute("role", "button");
+      row.tabIndex = 0;
+      row.dataset.pktTs = String(pkt.t_s ?? 0);
+      row.dataset.pktIdx = String(idx);
+      const sigPrefix = pkt.ed25519_sig_hex
+        ? `${String(pkt.ed25519_sig_hex).slice(0, 12)}…`
+        : "NONE";
+      const crcText = pkt.crc16 ? String(pkt.crc16) : "NONE";
+      const sizeText = `${Number(pkt.byte_size ?? 0)} B`;
+      const reasonLine =
+        pkt.reason || pkt.verify_error_message || (pkt.peer_residual_m
+          ? `residual ${Math.round(Number(pkt.peer_residual_m))}m > ${Math.round(Number(pkt.residual_threshold_m || 250))}m`
+          : "");
+      const reasonCls = status === "PEER_TIMEOUT" ? "tcas-pkt-reason warn" : "tcas-pkt-reason";
+      const extraResidual =
+        pkt.peer_residual_m && pkt.reason && !String(pkt.reason).includes("residual")
+          ? ` | res ${Math.round(Number(pkt.peer_residual_m))}m`
+          : "";
+      row.innerHTML = `
+        <div class="tcas-pkt-top">
+          <span class="tcas-pkt-t">${escapeHtml(formatElapsed(pkt.t_s ?? 0).slice(2))}</span>
+          <span class="tcas-pkt-phase" title="${escapeHtml(pkt.step || pkt.phase || "")}">${escapeHtml(pkt.step || pkt.phase || "PKT")}</span>
+          <span class="tcas-pkt-badge ${escapeHtml(status)}">${escapeHtml(status)}</span>
+        </div>
+        <div class="tcas-pkt-meta">
+          <span><b>${escapeHtml(pkt.sender || "--")}</b></span>
+          <span>${escapeHtml(sizeText)}</span>
+          <span>CRC <b>${escapeHtml(crcText)}</b></span>
+          <span title="${escapeHtml(pkt.ed25519_sig_hex || "")}">SIG <b>${escapeHtml(sigPrefix)}</b></span>
+        </div>
+        ${reasonLine ? `<div class="${reasonCls}">${escapeHtml(`${reasonLine}${extraResidual}`)}</div>` : ""}
+      `;
+      const activateRow = () => {
+        seekTo(Number(pkt.t_s ?? 0));
+      };
+      row.addEventListener("click", activateRow);
+      row.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " " || e.code === "Space") {
+          e.preventDefault();
+          e.stopPropagation();
+          activateRow();
+        }
+      });
+      frag.appendChild(row);
+    });
+    dom.tcasPacketList.replaceChildren(frag);
+  }
+
+  const receipt = bundle.dual_signed_receipt;
+  if (receipt && receipt.digest_sha256_hex) {
+    const fullDigest = String(receipt.digest_sha256_hex);
+    dom.tcasReceiptRow.className = "tcas-receipt-row verified";
+    dom.tcasReceiptRow.title = fullDigest;
+    dom.tcasReceiptRow.textContent = `RECEIPT SHA-256: ${fullDigest.slice(0, 16)}…`;
+  } else {
+    dom.tcasReceiptRow.className = "tcas-receipt-row unilateral";
+    dom.tcasReceiptRow.title = "";
+    dom.tcasReceiptRow.textContent = "NO DUAL-SIGNED RECEIPT (UNILATERAL FALLBACK)";
+  }
+  syncTcasHandshakeHighlight();
+}
+
+function syncTcasHandshakeHighlight() {
+  if (!dom.tcasPacketList || !state.bundle || !state.bundle.tcas_meta) return;
+  const rows = dom.tcasPacketList.querySelectorAll(".tcas-pkt-row");
+  let activeIdx = -1;
+  rows.forEach((row, idx) => {
+    const ts = Number(row.dataset.pktTs || 0);
+    if (ts <= state.t_s + 0.5) activeIdx = idx;
+  });
+  rows.forEach((row, idx) => {
+    const ts = Number(row.dataset.pktTs || 0);
+    row.classList.toggle("is-pending", ts > state.t_s + 0.5);
+    row.classList.toggle("current", idx === activeIdx);
+  });
+}
+
 function resolveStaticBundlePath() {
+  if (isTcasScenario()) {
+    return TCAS_SCENARIO_PATHS[state.scenario];
+  }
+  if (state.fdirReplay && state.fdirReplay !== "nominal" && FDIR_REPLAY_MAP[state.fdirReplay]) {
+    return FDIR_REPLAY_MAP[state.fdirReplay];
+  }
   if (state.arm === "C") {
     const hasFaultBundle =
       state.faults.has("ADVERSARIAL_PROPOSAL") || state.faults.has("SEU_WATCHDOG");
     return hasFaultBundle ? STATIC_BUNDLE_PATHS.C_FAULTS : STATIC_BUNDLE_PATHS.C;
   }
   return STATIC_BUNDLE_PATHS[state.arm] || STATIC_BUNDLE_PATHS.C;
+}
+
+function updateFdirHud(bundle) {
+  if (bundle && bundle.tcas_meta) {
+    const meta = bundle.tcas_meta;
+    const fdirMode = String(meta.fdir_mode || "NOMINAL");
+    const peerMode = String(meta.peer_mode || "cooperative");
+    let hudText = "COOPERATIVE";
+    let cls = "hud-fdir-chip";
+    if (peerMode === "silent") {
+      hudText = "SILENT · UNILATERAL";
+      cls = "hud-fdir-chip warn";
+    } else if (peerMode === "spoofed") {
+      hudText = "SPOOFED · REJECTED";
+      cls = "hud-fdir-chip alert";
+    } else if (fdirMode !== "NOMINAL") {
+      hudText = fdirMode;
+      cls = "hud-fdir-chip warn";
+    }
+    if (dom.hudFdir) {
+      dom.hudFdir.textContent = hudText;
+      dom.hudFdir.className = cls;
+    }
+    return;
+  }
+  const rep = (bundle && bundle.report) || {};
+  const bogus = Number(rep.bogus_avoidance_burns || 0);
+  const dvOh = Number(rep.delta_v_overhead_ms || 0);
+  const tti = rep.time_to_isolate_s;
+  const modes = rep.fdir_mode_counts || {};
+  const activeMode =
+    Object.keys(modes).find((m) => m !== "NOMINAL") || "NOMINAL";
+
+  let hudText = "NOMINAL";
+  let cls = "hud-fdir-chip";
+  let tagText = "NOMINAL";
+  if (bogus > 0) {
+    hudText = `NAIVE · ${bogus} BOGUS`;
+    cls = "hud-fdir-chip alert";
+    tagText = "CONSENSUS OFF";
+  } else if (activeMode === "GLOBAL_BIAS_DECOUPLED") {
+    hudText = "DECOUPLED · 0 BOGUS";
+    tagText = "BIAS DECOUPLED";
+  } else if (activeMode === "LOCAL_ISOLATED") {
+    const ttiStr = tti !== null && tti !== undefined ? `${Number(tti).toFixed(1)}s` : "--";
+    hudText = `ISOLATED · TTI ${ttiStr}`;
+    cls = "hud-fdir-chip warn";
+    tagText = "LOCAL ISOLATED";
+  }
+
+  if (dom.hudFdir) {
+    dom.hudFdir.textContent = hudText;
+    dom.hudFdir.className = cls;
+  }
+  if (dom.fdirReplayTag) {
+    dom.fdirReplayTag.textContent = tagText;
+  }
+  if (dom.fdirReplayMetrics) {
+    const bogusCls = bogus > 0 ? "alert" : "ok";
+    const ohCls = dvOh > 0 ? "alert" : "ok";
+    const ttiText = tti !== null && tti !== undefined ? `${Number(tti).toFixed(1)}s` : "--";
+    dom.fdirReplayMetrics.innerHTML = `
+      <span>BOGUS: <b class="${bogusCls}">${escapeHtml(bogus)}</b></span>
+      <span>dV OH: <b class="${ohCls}">${dvOh.toFixed(2)}</b></span>
+      <span>TTI: <b>${escapeHtml(ttiText)}</b></span>
+    `;
+  }
 }
 
 function staticReplayNoticeMessage({ envChanged = false } = {}) {
@@ -204,6 +498,13 @@ const globe = new GlobeController(dom.globeContainer, {
 
 function pickInterestingStartT(bundle) {
   const duration = bundle.timeline.length ? bundle.timeline[bundle.timeline.length - 1].t_s : 21600;
+  if (bundle && bundle.tcas_meta) {
+    const tca = Number(bundle.tcas_meta.post_burn_tca_s || bundle.tcas_meta.tca_s || 1800);
+    return Math.min(duration, tca);
+  }
+  const bundleFaults = Array.isArray(bundle.faults) ? bundle.faults : [];
+  if (bundleFaults.includes("SHARED_EPHEMERIS_BIAS")) return Math.min(duration, 3240);
+  if (bundleFaults.includes("THRUSTER_LOE_40PCT")) return Math.min(duration, 7560);
   const flagged = (bundle.verdicts || []).find(
     (v) => v.decision === "REJECTED" || v.violated_codes.includes("WATCHDOG_SEU_SAFE_HOLD")
   );
@@ -291,6 +592,8 @@ function renderSatCards(frameIdx) {
     const isScout = spec.role !== "OPTICAL_IMAGER";
     const card = document.createElement("div");
     card.className = "sat-card";
+    card.setAttribute("role", "button");
+    card.tabIndex = 0;
     if (spec.sat_id === state.selectedSatId) card.classList.add("selected");
     if (st.mode === "SAFE_HOLD" || st.seu_active) card.classList.add("safe-hold");
 
@@ -308,10 +611,10 @@ function renderSatCards(frameIdx) {
     card.innerHTML = `
       <div class="sat-top">
         <div class="sat-id-wrap">
-          <span class="sat-id mono">${spec.sat_id}</span>
-          <span class="role-chip ${isScout ? "scout" : ""}">${isScout ? spec.role.replace("_SCOUT", "") : "OPTICAL"}</span>
+          <span class="sat-id mono">${escapeHtml(spec.sat_id)}</span>
+          <span class="role-chip ${isScout ? "scout" : ""}">${escapeHtml(isScout ? spec.role.replace("_SCOUT", "") : "OPTICAL")}</span>
         </div>
-        <span class="mode-badge mono ${st.mode}">${st.mode}</span>
+        <span class="mode-badge mono ${escapeHtml(st.mode)}">${escapeHtml(st.mode)}</span>
       </div>
       <div class="soc-row mono">
         <span style="color:#64748B">SOC</span>
@@ -323,14 +626,22 @@ function renderSatCards(frameIdx) {
         <div class="sat-metric"><span>OFF-NADIR</span><b>${st.off_nadir_deg.toFixed(1)}°</b></div>
         <div class="sat-metric"><span>SUN ANG</span><b class="${sunClass}">${st.in_eclipse ? "ECL" : `${st.sun_angle_deg.toFixed(0)}°`}</b></div>
         <div class="sat-metric"><span>TEMP</span><b>${st.temp_c.toFixed(1)}°C</b></div>
-        <div class="sat-metric"><span>MIN CONJ</span><b class="${conjClass}">${conjStr}</b></div>
+        <div class="sat-metric"><span>MIN CONJ</span><b class="${conjClass}">${escapeHtml(conjStr)}</b></div>
         <div class="sat-metric"><span>POS</span><b>${st.lat_deg.toFixed(1)}°,${st.lon_deg.toFixed(0)}°</b></div>
       </div>
     `;
-    card.addEventListener("click", () => {
+    const activateCard = () => {
       state.selectedSatId = spec.sat_id;
       globe.focusSatellite(spec.sat_id);
       renderSatCards(currentFrameIndex(state.t_s));
+    };
+    card.addEventListener("click", activateCard);
+    card.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " " || e.code === "Space") {
+        e.preventDefault();
+        e.stopPropagation();
+        activateCard();
+      }
     });
     frag.appendChild(card);
   }
@@ -355,7 +666,7 @@ function renderAuditStream() {
   }
 
   if (!rows.length) {
-    dom.auditList.innerHTML = `<div class="audit-empty">No verdicts match filter "${state.auditFilter}".</div>`;
+    dom.auditList.innerHTML = `<div class="audit-empty">No verdicts match filter "${escapeHtml(state.auditFilter)}".</div>`;
     return;
   }
 
@@ -366,28 +677,38 @@ function renderAuditStream() {
   for (const v of display) {
     const row = document.createElement("div");
     row.className = "audit-row";
+    row.setAttribute("role", "button");
+    row.tabIndex = 0;
     if (Math.abs(v.t_s - state.t_s) <= 30) row.classList.add("current");
 
     const codesHtml = v.violated_codes
       .map((c) => {
         const severe = c === "WATCHDOG_SEU_SAFE_HOLD" || c === "CONJUNCTION_CORRIDOR" || c === "SUN_KEEPOUT_CONE";
-        return `<span class="code-pill ${severe ? "severe" : ""}">${c}</span>`;
+        return `<span class="code-pill ${severe ? "severe" : ""}">${escapeHtml(c)}</span>`;
       })
       .join("");
 
     row.innerHTML = `
       <div class="audit-row-top">
         <span class="audit-t">${formatElapsed(v.t_s).slice(2)}</span>
-        <span class="audit-sat">${v.sat_id}</span>
-        <span class="dec-badge ${v.decision}">${v.decision}</span>
-        <span class="audit-hash">${v.audit_hash_sha256.slice(0, 10)}</span>
+        <span class="audit-sat">${escapeHtml(v.sat_id)}</span>
+        <span class="dec-badge ${escapeHtml(v.decision)}">${escapeHtml(v.decision)}</span>
+        <span class="audit-hash">${escapeHtml(String(v.audit_hash_sha256 || "").slice(0, 10))}</span>
       </div>
       ${codesHtml ? `<div class="audit-codes">${codesHtml}</div>` : ""}
     `;
-    row.addEventListener("click", () => {
+    const activateAudit = () => {
       state.selectedSatId = v.sat_id;
       seekTo(v.t_s);
       globe.focusSatellite(v.sat_id);
+    };
+    row.addEventListener("click", activateAudit);
+    row.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " " || e.code === "Space") {
+        e.preventDefault();
+        e.stopPropagation();
+        activateAudit();
+      }
     });
     frag.appendChild(row);
   }
@@ -404,11 +725,11 @@ function renderBenchmarkSummary() {
       const short = arm.arm_id.replace("_UNCUED", "").replace("_GROUND_PASS", " (GS)").replace("_DECENTRALIZED", " (ISL)");
       return `
         <tr class="${cls}">
-          <td>${short}</td>
+          <td>${escapeHtml(short)}</td>
           <td>${(100 * arm.mean_usable_imagery_ratio).toFixed(1)}%</td>
           <td>${arm.mean_unique_events_captured.toFixed(1)}</td>
           <td>${arm.mean_wasted_downlink_mb.toFixed(0)}</td>
-          <td>${arm.total_invariant_violations}</td>
+          <td>${escapeHtml(arm.total_invariant_violations)}</td>
         </tr>
       `;
     })
@@ -444,7 +765,12 @@ function updateHudAndTime(force = false) {
     const frame = bundle.timeline[fIdx];
     const cloudPct = bundle.cloud_grid ? Math.round(bundle.cloud_grid.mean_t0 * 100) : 70;
     const capEv = bundle.events.filter((e) => e.status === "CAPTURED").length;
-    dom.hudArm.textContent = state.arm;
+    if (bundle.tcas_meta) {
+      const pm = String(bundle.tcas_meta.peer_mode || "coop").toUpperCase();
+      dom.hudArm.textContent = `TCAS-${pm.slice(0, 6)}`;
+    } else {
+      dom.hudArm.textContent = state.arm;
+    }
     dom.hudCloud.textContent = `~${cloudPct}%`;
     dom.hudEvents.textContent = `${frame.fleet.usable_captures}/${capEv || bundle.report.unique_events_captured}`;
     dom.hudWaste.textContent = `${frame.fleet.wasted_downlink_mb.toFixed(1)} MB`;
@@ -458,6 +784,7 @@ function updateHudAndTime(force = false) {
     renderAuditStream();
   }
 
+  syncTcasHandshakeHighlight();
   globe.setTime(state.t_s);
   renderTelemetryCharts(
     dom.chartEnvelope,
@@ -488,9 +815,68 @@ async function fetchBenchmark() {
   }
 }
 
-async function runSimulation({ useEnvelopeInputs = true } = {}) {
-  state.seed = Math.max(0, parseInt(dom.seedInput.value, 10) || 0);
+function syncToggleControls() {
+  if (dom.scenarioSelect) dom.scenarioSelect.value = state.scenario;
+  if (dom.fdirReplaySelect) dom.fdirReplaySelect.value = state.fdirReplay;
   dom.seedInput.value = String(state.seed);
+  document.querySelectorAll(".seg-btn").forEach((b) => {
+    const active = b.dataset.arm === state.arm;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+  document.querySelectorAll(".fault-btn").forEach((b) => {
+    const active = state.faults.has(b.dataset.fault);
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+}
+
+function resolveStaticBundlePathFor(scenario, arm, faults, fdirReplay) {
+  if (isTcasScenario(scenario)) {
+    return TCAS_SCENARIO_PATHS[scenario];
+  }
+  if (fdirReplay && fdirReplay !== "nominal" && FDIR_REPLAY_MAP[fdirReplay]) {
+    return FDIR_REPLAY_MAP[fdirReplay];
+  }
+  if (arm === "C") {
+    const hasFaultBundle =
+      faults.has("ADVERSARIAL_PROPOSAL") || faults.has("SEU_WATCHDOG");
+    return hasFaultBundle ? STATIC_BUNDLE_PATHS.C_FAULTS : STATIC_BUNDLE_PATHS.C;
+  }
+  return STATIC_BUNDLE_PATHS[arm] || STATIC_BUNDLE_PATHS.C;
+}
+
+function staticReplayNoticeMessageFor({ envChanged = false, arm, faults, seed } = {}) {
+  const notes = [];
+  if (faults.has("GROUND_BLACKOUT") || faults.has("OPTICAL_DROPOUT")) {
+    notes.push("GROUND_BLACKOUT and OPTICAL_DROPOUT require live re-simulation");
+  }
+  if (
+    arm !== "C" &&
+    (faults.has("ADVERSARIAL_PROPOSAL") || faults.has("SEU_WATCHDOG"))
+  ) {
+    notes.push("Pre-exported fault bundle is available on ARM C only");
+  }
+  if (seed !== 42) {
+    notes.push("Pre-exported static traces use seed 42");
+  }
+  if (envChanged) {
+    notes.push("Custom behavioral envelope overrides require live re-simulation");
+  }
+  if (!notes.length) return "";
+  return `STATIC REPLAY: ${notes.join(" | ")}. Start a local Twin server and append ?live=1 to re-run.`;
+}
+
+async function runSimulation({
+  useEnvelopeInputs = true,
+  nextScenario = state.scenario,
+  nextArm = state.arm,
+  nextFaults = state.faults,
+  nextFdirReplay = state.fdirReplay,
+  resetToFixed = false,
+} = {}) {
+  const nextSeed = Math.max(0, parseInt(dom.seedInput.value, 10) || 0);
+  const faultsCopy = new Set(nextFaults);
   dom.runSimBtn.disabled = true;
   dom.applyEnvBtn.disabled = true;
   dom.loadingOverlay.classList.remove("hidden");
@@ -498,23 +884,50 @@ async function runSimulation({ useEnvelopeInputs = true } = {}) {
 
   try {
     let bundle;
-    if (!USE_LIVE_API) {
+    let noticeText = "";
+    if (isTcasScenario(nextScenario)) {
+      const tcasUrl = TCAS_SCENARIO_PATHS[nextScenario];
+      const res = await fetch(tcasUrl);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} loading ${tcasUrl}`);
+      }
+      bundle = await res.json();
+      const peerMode = String((bundle.tcas_meta && bundle.tcas_meta.peer_mode) || "cooperative").toUpperCase();
+      const keyOrigin = String(bundle.key_origin || (bundle.tcas_meta && bundle.tcas_meta.key_origin) || "deterministic-demo-seed");
+      noticeText = `STATIC REPLAY: RFC-001 256B TCAS (${peerMode} · ${keyOrigin} keys · GS-SG blackout).`;
+    } else if (!USE_LIVE_API) {
       const envChanged = useEnvelopeInputs && envelopeModified(getEnvelopePayload());
-      showNotice(staticReplayNoticeMessage({ envChanged }));
-      const staticUrl = resolveStaticBundlePath();
+      noticeText = staticReplayNoticeMessageFor({
+        envChanged,
+        arm: nextArm,
+        faults: faultsCopy,
+        seed: nextSeed,
+      });
+      const staticUrl = resolveStaticBundlePathFor(nextScenario, nextArm, faultsCopy, nextFdirReplay);
       const res = await fetch(staticUrl);
       if (!res.ok) {
         throw new Error(`HTTP ${res.status} loading ${staticUrl}`);
       }
       bundle = await res.json();
     } else {
-      showNotice("");
       const payload = {
-        seed: state.seed,
-        arm: state.arm,
+        seed: nextSeed,
+        arm: nextArm,
         hours: state.hours,
-        faults: Array.from(state.faults),
+        faults: Array.from(faultsCopy),
       };
+      if (nextFdirReplay === "bias_consensus" || nextFdirReplay === "bias_naive") {
+        if (!payload.faults.includes("SHARED_EPHEMERIS_BIAS")) {
+          payload.faults.push("SHARED_EPHEMERIS_BIAS");
+        }
+        if (nextFdirReplay === "bias_naive") {
+          noticeText = "LIVE API runs with Swarm Consensus enabled; use static replay mode to compare naive per-craft shields.";
+        }
+      } else if (nextFdirReplay === "actuator_fault") {
+        if (!payload.faults.includes("THRUSTER_LOE_40PCT")) {
+          payload.faults.push("THRUSTER_LOE_40PCT");
+        }
+      }
       if (useEnvelopeInputs) {
         payload.envelope = getEnvelopePayload();
       }
@@ -529,19 +942,52 @@ async function runSimulation({ useEnvelopeInputs = true } = {}) {
       }
       bundle = await res.json();
     }
+
+    state.scenario = nextScenario;
+    state.arm = nextArm;
+    state.faults = faultsCopy;
+    state.fdirReplay = nextFdirReplay;
+    state.seed = nextSeed;
+    syncToggleControls();
+    showNotice(noticeText);
+
+    if (resetToFixed && !bundle.tcas_meta) {
+      state.referenceFrame = "FIXED";
+      state.relativeTargetId = "OPT-1";
+      syncFrameButtons();
+      globe.setReferenceFrame("FIXED", "OPT-1");
+    }
+
     state.bundle = bundle;
     state.playing = false;
     dom.playPauseBtn.textContent = "PLAY";
     dom.playPauseBtn.classList.remove("playing");
     dom.envIdTag.textContent = bundle.envelope.envelope_id;
+    updateFdirHud(bundle);
+    syncScenarioUi(bundle);
 
     renderScrubberTicks(bundle);
     await globe.loadBundle(bundle);
+    if (bundle.tcas_meta) {
+      state.referenceFrame = "RIC";
+      state.relativeTargetId = bundle.sat_specs.some((s) => s.sat_id === "OP-A/EO-01")
+        ? "OP-A/EO-01"
+        : globe.relativeTargetId;
+      syncRelativeTargetOptions(bundle);
+      syncFrameButtons();
+      globe.setReferenceFrame("RIC", state.relativeTargetId);
+    } else {
+      state.relativeTargetId = globe.relativeTargetId;
+      syncRelativeTargetOptions(bundle);
+    }
     state.t_s = pickInterestingStartT(bundle);
-    globe.centerOnConstellation(state.t_s, { instant: true });
+    if (state.referenceFrame !== "RIC") {
+      globe.centerOnConstellation(state.t_s, { instant: true });
+    }
     state.lastFrameIdx = -1;
     updateHudAndTime(true);
   } catch (err) {
+    syncToggleControls();
     showError(`Simulation request failed: ${err.message || err}`);
   } finally {
     dom.runSimBtn.disabled = false;
@@ -558,28 +1004,83 @@ function togglePlay() {
 }
 
 function bindEvents() {
+  if (dom.scenarioSelect) {
+    dom.scenarioSelect.addEventListener("change", () => {
+      const next = dom.scenarioSelect.value || "swarm";
+      runSimulation({
+        useEnvelopeInputs: false,
+        nextScenario: next,
+        resetToFixed: next === "swarm",
+      });
+    });
+  }
+
   document.querySelectorAll(".seg-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.arm = btn.dataset.arm;
-      runSimulation();
+      const wasTcas = isTcasScenario();
+      const nextArm = btn.dataset.arm;
+      const nextFdirReplay = nextArm !== "C" ? "nominal" : state.fdirReplay;
+      runSimulation({
+        nextScenario: wasTcas ? "swarm" : state.scenario,
+        nextArm,
+        nextFdirReplay,
+        resetToFixed: wasTcas,
+      });
     });
   });
 
   document.querySelectorAll(".fault-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
+      const wasTcas = isTcasScenario();
       const fault = btn.dataset.fault;
-      if (state.faults.has(fault)) {
-        state.faults.delete(fault);
-        btn.classList.remove("active");
-      } else {
-        state.faults.add(fault);
-        btn.classList.add("active");
-      }
-      runSimulation();
+      const nextFaults = new Set(state.faults);
+      if (nextFaults.has(fault)) nextFaults.delete(fault);
+      else nextFaults.add(fault);
+      runSimulation({
+        nextScenario: wasTcas ? "swarm" : state.scenario,
+        nextFaults,
+        nextFdirReplay: "nominal",
+        resetToFixed: wasTcas,
+      });
     });
   });
+
+  if (dom.fdirReplaySelect) {
+    dom.fdirReplaySelect.addEventListener("change", () => {
+      const nextFdirReplay = dom.fdirReplaySelect.value || "nominal";
+      runSimulation({
+        useEnvelopeInputs: false,
+        nextArm: nextFdirReplay !== "nominal" ? "C" : state.arm,
+        nextFdirReplay,
+      });
+    });
+  }
+
+  if (dom.frameFixedBtn) {
+    dom.frameFixedBtn.addEventListener("click", () => {
+      state.referenceFrame = "FIXED";
+      syncFrameButtons();
+      globe.setReferenceFrame("FIXED", state.relativeTargetId);
+    });
+  }
+
+  if (dom.frameRicBtn) {
+    dom.frameRicBtn.addEventListener("click", () => {
+      state.referenceFrame = "RIC";
+      state.relativeTargetId = (dom.relativeTargetSelect && dom.relativeTargetSelect.value) || "OPT-1";
+      syncFrameButtons();
+      globe.setReferenceFrame("RIC", state.relativeTargetId);
+    });
+  }
+
+  if (dom.relativeTargetSelect) {
+    dom.relativeTargetSelect.addEventListener("change", () => {
+      state.relativeTargetId = dom.relativeTargetSelect.value || "OPT-1";
+      if (state.referenceFrame === "RIC") {
+        globe.setReferenceFrame("RIC", state.relativeTargetId);
+      }
+    });
+  }
 
   dom.runSimBtn.addEventListener("click", () => runSimulation());
   dom.applyEnvBtn.addEventListener("click", () => runSimulation({ useEnvelopeInputs: true }));
@@ -598,8 +1099,11 @@ function bindEvents() {
 
   document.querySelectorAll(".speed-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".speed-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
+      document.querySelectorAll(".speed-btn").forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-pressed", active ? "true" : "false");
+      });
       state.speed = Number(btn.dataset.speed) || 60;
     });
   });
@@ -632,8 +1136,11 @@ function bindEvents() {
 
   document.querySelectorAll(".filter-pill").forEach((pill) => {
     pill.addEventListener("click", () => {
-      document.querySelectorAll(".filter-pill").forEach((p) => p.classList.remove("active"));
-      pill.classList.add("active");
+      document.querySelectorAll(".filter-pill").forEach((p) => {
+        const active = p === pill;
+        p.classList.toggle("active", active);
+        p.setAttribute("aria-pressed", active ? "true" : "false");
+      });
       state.auditFilter = pill.dataset.filter;
       renderAuditStream();
     });
@@ -641,8 +1148,11 @@ function bindEvents() {
 
   document.querySelectorAll(".view-btn[data-view]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".view-btn[data-view]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
+      document.querySelectorAll(".view-btn[data-view]").forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-pressed", active ? "true" : "false");
+      });
       globe.setViewPreset(btn.dataset.view);
     });
   });
@@ -655,6 +1165,7 @@ function bindEvents() {
   dom.toggleCloudsBtn.addEventListener("click", () => {
     state.cloudsVisible = !state.cloudsVisible;
     dom.toggleCloudsBtn.classList.toggle("active", state.cloudsVisible);
+    dom.toggleCloudsBtn.setAttribute("aria-pressed", state.cloudsVisible ? "true" : "false");
     globe.setCloudsVisible(state.cloudsVisible);
   });
 
@@ -664,7 +1175,9 @@ function bindEvents() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `sovrelt-seed${state.seed}-arm${state.arm}.czml`;
+    a.download = isTcasScenario()
+      ? `sovrelt-${state.scenario}.czml`
+      : `sovrelt-seed${state.seed}-arm${state.arm}.czml`;
     document.body.appendChild(a);
     a.click();
     a.remove();

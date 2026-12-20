@@ -1,12 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://sovrelt.ai/</loc>
+    <loc>https://sovrelt-site.vercel.app/</loc>
   </url>
   <url>
-    <loc>https://sovrelt.ai/lab/</loc>
+    <loc>https://sovrelt-site.vercel.app/who/</loc>
   </url>
   <url>
-    <loc>https://sovrelt.ai/console/</loc>
+    <loc>https://sovrelt-site.vercel.app/lab/</loc>
+  </url>
+  <url>
+    <loc>https://sovrelt-site.vercel.app/console/</loc>
+  </url>
+  <url>
+    <loc>https://sovrelt-site.vercel.app/rfc/001/</loc>
+  </url>
+  <url>
+    <loc>https://sovrelt-site.vercel.app/bench/</loc>
   </url>
 </urlset>

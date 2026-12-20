@@ -1,3 +1,12 @@
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 function formatMs(val, digits = 3) {
   return `${Number(val).toFixed(digits)} ms`;
 }
@@ -59,7 +68,7 @@ function buildScenarioSvg(scenarioKey, sc, env) {
         <circle cx="318" cy="84" r="5" fill="#06B6D4" />
         <line x1="318" y1="84" x2="334" y2="48" stroke="#06B6D4" stroke-width="1" stroke-dasharray="3 2" />
         <rect x="256" y="10" width="152" height="38" fill="#0B0F17" stroke="#1E293B" stroke-width="1" rx="2" />
-        <text x="14" y="22" class="cad-label-cyan">MODE: ${sc.issued_mode} // ${sc.decision}</text>
+        <text x="14" y="22" class="cad-label-cyan">MODE: ${escapeHtml(sc.issued_mode)} // ${escapeHtml(sc.decision)}</text>
         <text x="14" y="38" class="cad-label-muted">CORRIDOR FLOOR: ${floorM.toFixed(0)} m</text>
         <text x="14" y="232" class="cad-label-red">UNMITIGATED MISS: ${sc.pre_miss_m !== null ? sc.pre_miss_m.toFixed(1) : "380.0"} m</text>
         <text x="14" y="248" class="cad-label-cyan">POST-BURN MISS: ${sc.post_miss_m !== null ? sc.post_miss_m.toFixed(1) : "1000.0"} m</text>
@@ -98,7 +107,7 @@ function buildScenarioSvg(scenarioKey, sc, env) {
         <circle cx="150" cy="150" r="6" fill="#0B0F17" stroke="#EF4444" stroke-width="2" />
         <rect x="198" y="122" width="166" height="18" fill="rgba(11,15,23,0.92)" stroke="#1E293B" stroke-width="1" rx="2" />
         <rect x="28" y="52" width="128" height="18" fill="rgba(11,15,23,0.92)" stroke="#1E293B" stroke-width="1" rx="2" />
-        <text x="14" y="22" class="cad-label-red">VERDICT: ${sc.decision} // ${sc.issued_mode}</text>
+        <text x="14" y="22" class="cad-label-red">VERDICT: ${escapeHtml(sc.decision)} // ${escapeHtml(sc.issued_mode)}</text>
         <text x="14" y="38" class="cad-label-muted">SUN KEEP-OUT CONE: +/-${keepoutDeg.toFixed(0)} deg</text>
         <text x="206" y="135" class="cad-label-red">REQ: ${sc.requested_dv_norm_ms.toFixed(2)} m/s | 0.0 deg</text>
         <text x="34" y="65" class="cad-label-cyan">ISSUED: ${sc.issued_sun_angle_deg.toFixed(1)} deg</text>
@@ -129,7 +138,7 @@ function buildScenarioSvg(scenarioKey, sc, env) {
         <line x1="144" y1="118" x2="126" y2="142" stroke="#EF4444" stroke-width="2" />
         <line x1="286" y1="130" x2="370" y2="130" stroke="#64748B" stroke-width="1.5" stroke-dasharray="3 3" />
         <circle cx="210" cy="130" r="7" fill="#0B0F17" stroke="#EF4444" stroke-width="2" />
-        <text x="14" y="22" class="cad-label-red">WATCHDOG TRIP // ${sc.issued_mode}</text>
+        <text x="14" y="22" class="cad-label-red">WATCHDOG TRIP // ${escapeHtml(sc.issued_mode)}</text>
         <text x="14" y="38" class="cad-label-muted">CODE: WATCHDOG_SEU_SAFE_HOLD</text>
         <text x="38" y="114" class="cad-label-muted">PLANNER</text>
         <text x="294" y="114" class="cad-label-muted">ACTUATORS</text>
@@ -164,12 +173,1110 @@ function buildScenarioSvg(scenarioKey, sc, env) {
       <circle cx="348" cy="76" r="9" fill="#F59E0B" opacity="0.85" />
       <rect x="112" y="216" width="76" height="8" fill="rgba(6,182,212,0.32)" stroke="#06B6D4" stroke-width="1" />
       <rect x="226" y="67" width="96" height="18" fill="rgba(11,15,23,0.92)" stroke="#1E293B" stroke-width="1" rx="2" />
-      <text x="14" y="22" class="cad-label-cyan">MODE: ${sc.issued_mode} // ${sc.decision}</text>
+      <text x="14" y="22" class="cad-label-cyan">MODE: ${escapeHtml(sc.issued_mode)} // ${escapeHtml(sc.decision)}</text>
       <text x="14" y="38" class="cad-label-muted">SUN SEP: ${sc.issued_sun_angle_deg.toFixed(1)} deg (FLOOR ${keepoutDeg.toFixed(0)} deg)</text>
       <text x="274" y="79" text-anchor="middle" class="cad-label-amber">KEEP-OUT ZONE</text>
       <text x="196" y="224" class="cad-label-cyan">TARGET SWATH</text>
       <text x="14" y="244" class="cad-label-muted">SOLVE TIME: ${formatMs(sc.solve_ms, 4)} | ZERO VIOLATIONS</text>
     </svg>
+  `;
+}
+
+function buildPresetSvg(presetKey, pr) {
+  const rep = pr.report || {};
+  const modesText = Object.entries(rep.fdir_mode_counts || {})
+    .map(([k, v]) => `${k}:${v}`)
+    .join(" | ") || pr.issued_mode;
+
+  if (presetKey === "ephemeris_bias") {
+    const naive = pr.naive || {};
+    const cons = pr.consensus || rep;
+    return `
+      <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="Shared ephemeris bias consensus decoupling diagram">
+        <rect x="0" y="0" width="420" height="260" fill="#000000" />
+        <g stroke="#162032" stroke-width="1">
+          <line x1="0" y1="65" x2="420" y2="65" />
+          <line x1="0" y1="130" x2="420" y2="130" />
+          <line x1="0" y1="195" x2="420" y2="195" />
+          <line x1="210" y1="0" x2="210" y2="260" />
+        </g>
+        <rect x="18" y="56" width="174" height="148" fill="rgba(239,68,68,0.06)" stroke="#EF4444" stroke-width="1" stroke-dasharray="4 3" />
+        <rect x="228" y="56" width="174" height="148" fill="rgba(6,182,212,0.07)" stroke="#06B6D4" stroke-width="1" />
+        <text x="105" y="74" text-anchor="middle" class="cad-label-red">NAIVE (NO CONSENSUS)</text>
+        <text x="315" y="74" text-anchor="middle" class="cad-label-cyan">SWARM CONSENSUS</text>
+        <g stroke="#EF4444" stroke-width="1.5">
+          <line x1="56" y1="118" x2="104" y2="118" />
+          <line x1="70" y1="146" x2="118" y2="146" />
+          <line x1="84" y1="174" x2="132" y2="174" />
+        </g>
+        <circle cx="56" cy="118" r="4" fill="#EF4444" />
+        <circle cx="70" cy="146" r="4" fill="#EF4444" />
+        <circle cx="84" cy="174" r="4" fill="#EF4444" />
+        <text x="105" y="102" text-anchor="middle" class="cad-label-muted">+650 m BIAS -> BURN</text>
+        <text x="105" y="194" text-anchor="middle" class="cad-label-red">${escapeHtml(naive.bogus_avoidance_burns ?? 0)} BOGUS | ${Number(naive.delta_v_overhead_ms || 0).toFixed(2)} m/s</text>
+        <line x1="256" y1="104" x2="374" y2="104" stroke="#F59E0B" stroke-width="1" stroke-dasharray="3 3" />
+        <circle cx="274" cy="136" r="4.5" fill="#06B6D4" />
+        <circle cx="315" cy="136" r="4.5" fill="#06B6D4" />
+        <circle cx="356" cy="136" r="4.5" fill="#06B6D4" />
+        <line x1="274" y1="136" x2="356" y2="136" stroke="#06B6D4" stroke-width="1.5" />
+        <text x="315" y="160" text-anchor="middle" class="cad-label-cyan">MEDIAN BIAS DECOUPLED</text>
+        <text x="315" y="194" text-anchor="middle" class="cad-label-cyan">${escapeHtml(cons.bogus_avoidance_burns ?? 0)} BOGUS | ${Number(cons.delta_v_overhead_ms || 0).toFixed(2)} m/s</text>
+        <text x="14" y="22" class="cad-label-cyan">FAULT: ${escapeHtml(pr.fault_label)}</text>
+        <text x="14" y="38" class="cad-label-muted">USABLE: NAIVE ${escapeHtml(naive.usable_captures ?? 0)} VS CONSENSUS ${escapeHtml(cons.usable_captures ?? 0)}</text>
+        <text x="14" y="232" class="cad-label-muted">MODES: ${escapeHtml(modesText)}</text>
+        <text x="14" y="248" class="cad-label-cyan">INVARIANT VIOLATIONS: ${escapeHtml(rep.invariant_violations ?? 0)}</text>
+      </svg>
+    `;
+  }
+
+  if (presetKey === "star_tracker_blind_90s") {
+    return `
+      <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="90 second star-tracker sun blinding isolation diagram">
+        <rect x="0" y="0" width="420" height="260" fill="#000000" />
+        <g stroke="#162032" stroke-width="1">
+          <line x1="0" y1="65" x2="420" y2="65" />
+          <line x1="0" y1="130" x2="420" y2="130" />
+          <line x1="0" y1="195" x2="420" y2="195" />
+          <line x1="140" y1="0" x2="140" y2="260" />
+          <line x1="280" y1="0" x2="280" y2="260" />
+        </g>
+        <polygon points="88,130 220,76 220,184" fill="rgba(245,158,11,0.12)" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 3" />
+        <circle cx="76" cy="130" r="14" fill="#F59E0B" opacity="0.9" />
+        <circle cx="220" cy="130" r="18" fill="rgba(239,68,68,0.12)" stroke="#EF4444" stroke-width="1.4" stroke-dasharray="3 3" />
+        <circle cx="220" cy="130" r="6" fill="#000000" stroke="#EF4444" stroke-width="2" />
+        <circle cx="332" cy="92" r="6" fill="#06B6D4" />
+        <circle cx="332" cy="168" r="6" fill="#06B6D4" />
+        <line x1="332" y1="98" x2="332" y2="162" stroke="#06B6D4" stroke-width="1.5" />
+        <text x="76" y="160" text-anchor="middle" class="cad-label-amber">SUN GLARE</text>
+        <text x="220" y="164" text-anchor="middle" class="cad-label-red">OPT-1 BLIND</text>
+        <text x="332" y="76" text-anchor="middle" class="cad-label-cyan">OPT-2</text>
+        <text x="332" y="190" text-anchor="middle" class="cad-label-cyan">OPT-3</text>
+        <text x="14" y="22" class="cad-label-amber">FAULT: ${escapeHtml(pr.fault_label)} (90 s)</text>
+        <text x="14" y="38" class="cad-label-muted">TTI: ${rep.time_to_isolate_s !== null && rep.time_to_isolate_s !== undefined ? `${Number(rep.time_to_isolate_s).toFixed(1)} s` : "--"} | PEERS ABSORB TASKING</text>
+        <text x="14" y="232" class="cad-label-muted">MODES: ${escapeHtml(modesText)}</text>
+        <text x="14" y="248" class="cad-label-cyan">USABLE: ${escapeHtml(rep.usable_captures ?? 0)}/${escapeHtml(rep.total_captures_attempted ?? 0)} | VIOLATIONS: ${escapeHtml(rep.invariant_violations ?? 0)}</text>
+      </svg>
+    `;
+  }
+
+  if (presetKey === "thruster_loe_40") {
+    return `
+      <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="40 percent thruster loss local node isolation diagram">
+        <rect x="0" y="0" width="420" height="260" fill="#000000" />
+        <g stroke="#162032" stroke-width="1">
+          <line x1="0" y1="65" x2="420" y2="65" />
+          <line x1="0" y1="130" x2="420" y2="130" />
+          <line x1="0" y1="195" x2="420" y2="195" />
+          <line x1="140" y1="0" x2="140" y2="260" />
+          <line x1="280" y1="0" x2="280" y2="260" />
+        </g>
+        <rect x="34" y="88" width="118" height="84" fill="rgba(6,182,212,0.06)" stroke="#06B6D4" stroke-width="1" />
+        <rect x="268" y="88" width="118" height="84" fill="rgba(6,182,212,0.06)" stroke="#06B6D4" stroke-width="1" />
+        <rect x="164" y="76" width="92" height="108" fill="rgba(239,68,68,0.10)" stroke="#EF4444" stroke-width="1.4" stroke-dasharray="5 3" />
+        <text x="93" y="114" text-anchor="middle" class="cad-label-cyan">OPT-1</text>
+        <text x="93" y="136" text-anchor="middle" class="cad-label-light">THR: 100%</text>
+        <text x="93" y="156" text-anchor="middle" class="cad-label-cyan">ACTIVE</text>
+        <text x="210" y="110" text-anchor="middle" class="cad-label-red">OPT-2</text>
+        <text x="210" y="134" text-anchor="middle" class="cad-label-amber">THR: 60%</text>
+        <text x="210" y="158" text-anchor="middle" class="cad-label-red">LOCAL_ISOLATED</text>
+        <text x="327" y="114" text-anchor="middle" class="cad-label-cyan">OPT-3</text>
+        <text x="327" y="136" text-anchor="middle" class="cad-label-light">THR: 100%</text>
+        <text x="327" y="156" text-anchor="middle" class="cad-label-cyan">ACTIVE</text>
+        <line x1="152" y1="130" x2="164" y2="130" stroke="#EF4444" stroke-width="1.5" />
+        <line x1="256" y1="130" x2="268" y2="130" stroke="#EF4444" stroke-width="1.5" />
+        <text x="14" y="22" class="cad-label-red">FAULT: ${escapeHtml(pr.fault_label)}</text>
+        <text x="14" y="38" class="cad-label-muted">WINDOW: 35%-50% OF 6H | TTI: ${rep.time_to_isolate_s !== null && rep.time_to_isolate_s !== undefined ? `${Number(rep.time_to_isolate_s).toFixed(1)} s` : "--"}</text>
+        <text x="14" y="232" class="cad-label-muted">MODES: ${escapeHtml(modesText)}</text>
+        <text x="14" y="248" class="cad-label-cyan">USABLE: ${escapeHtml(rep.usable_captures ?? 0)}/${escapeHtml(rep.total_captures_attempted ?? 0)} | VIOLATIONS: ${escapeHtml(rep.invariant_violations ?? 0)}</text>
+      </svg>
+    `;
+  }
+
+  if (presetKey === "dual_operator_tcas") {
+    const pm = pr.peer_modes || {};
+    const coop = pm.cooperative || {};
+    const receipt = pr.dual_signed_receipt || {};
+    const preMiss = Number(pr.pre_miss_m ?? coop.pre_miss_m ?? 0);
+    const postMiss = Number(pr.post_miss_m ?? coop.post_miss_m ?? 0);
+    const kozFloor = Number(pr.koz_floor_m ?? coop.koz_floor_m ?? 1000);
+    const dvA = Number(pr.dv_a_norm_ms ?? coop.dv_a_norm_ms ?? 0);
+    const dvB = Number(pr.dv_b_norm_ms ?? coop.dv_b_norm_ms ?? 0);
+    const splitA = Number(coop.split_ratio_a ?? 0.5) * 100;
+    const splitB = Number(coop.split_ratio_b ?? 0.5) * 100;
+    const digestShort = String(receipt.digest_sha256_hex || "").slice(0, 12);
+    const lenA = Math.max(28, Math.min(84, splitA * 1.15));
+    const lenB = Math.max(28, Math.min(84, splitB * 1.15));
+    const axEnd = (162 - lenA).toFixed(1);
+    const bxEnd = (258 + lenB).toFixed(1);
+    return `
+      <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="Dual-operator fuel-weighted Space TCAS conjunction split diagram">
+        <defs>
+          <marker id="arrTcasA" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,1 L7,4 L0,7 z" fill="#06B6D4" />
+          </marker>
+          <marker id="arrTcasB" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,1 L7,4 L0,7 z" fill="#22D3EE" />
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="420" height="260" fill="#000000" />
+        <g stroke="#162032" stroke-width="1">
+          <line x1="0" y1="65" x2="420" y2="65" />
+          <line x1="0" y1="126" x2="420" y2="126" />
+          <line x1="0" y1="195" x2="420" y2="195" />
+          <line x1="210" y1="0" x2="210" y2="260" />
+        </g>
+        <circle cx="210" cy="126" r="58" fill="rgba(239,68,68,0.08)" stroke="#EF4444" stroke-width="1.2" stroke-dasharray="5 3" />
+        <circle cx="210" cy="126" r="10" fill="rgba(239,68,68,0.18)" stroke="#EF4444" stroke-width="1" />
+        <line x1="162" y1="126" x2="${axEnd}" y2="96" stroke="#06B6D4" stroke-width="2.2" marker-end="url(#arrTcasA)" />
+        <line x1="258" y1="126" x2="${bxEnd}" y2="156" stroke="#22D3EE" stroke-width="2.2" marker-end="url(#arrTcasB)" />
+        <circle cx="162" cy="126" r="5.5" fill="#000000" stroke="#06B6D4" stroke-width="2" />
+        <circle cx="258" cy="126" r="5.5" fill="#000000" stroke="#22D3EE" stroke-width="2" />
+        <line x1="162" y1="126" x2="258" y2="126" stroke="#F59E0B" stroke-width="1" stroke-dasharray="3 2" />
+        <rect x="250" y="10" width="158" height="36" fill="#050507" stroke="rgba(6,182,212,0.45)" stroke-width="1" rx="2" />
+        <text x="258" y="25" class="cad-label-cyan">${escapeHtml(pr.wire_byte_size ?? 256)} B Ed25519 RECEIPT</text>
+        <text x="258" y="39" class="cad-label-muted">DIGEST ${escapeHtml(digestShort || "--")}..</text>
+        <text x="14" y="22" class="cad-label-cyan">${escapeHtml(receipt.protocol || "SOVRELT-ROW-RFC-001")}</text>
+        <text x="14" y="38" class="cad-label-muted">GS-SG BLACKOUT | PRIVACY MASKED</text>
+        <text x="14" y="88" class="cad-label-cyan">OP-A/EO-01: ${dvA.toFixed(3)} m/s (${splitA.toFixed(1)}%)</text>
+        <text x="210" y="118" text-anchor="middle" class="cad-label-amber">PRE ${preMiss.toFixed(0)} m</text>
+        <text x="210" y="144" text-anchor="middle" class="cad-label-red">KOZ ${kozFloor.toFixed(0)} m</text>
+        <text x="406" y="176" text-anchor="end" class="cad-label-cyan">OP-B/CMP-07: ${dvB.toFixed(3)} m/s (${splitB.toFixed(1)}%)</text>
+        <rect x="14" y="206" width="392" height="42" fill="#050507" stroke="#1E293B" stroke-width="1" rx="2" />
+        <text x="24" y="223" class="cad-label-cyan">POST-BURN MISS: ${postMiss.toFixed(1)} m (CLEARANCE +${Number(pr.min_tca_caz_clearance_m ?? 0).toFixed(1)} m)</text>
+        <text x="24" y="239" class="cad-label-muted">COOP ${Number(coop.total_dv_ms ?? pr.total_dv_ms ?? 0).toFixed(3)} m/s | UNILATERAL ${Number((pm.silent && pm.silent.total_dv_ms) ?? 0).toFixed(3)} m/s | VIOL: ${escapeHtml(coop.invariant_violations ?? 0)}</text>
+      </svg>
+    `;
+  }
+
+  if (presetKey === "orbital_compute_g4_storm") {
+    const ts = pr.timeseries_summary || {};
+    const unsh = Array.isArray(ts.temp_c_unshielded) ? ts.temp_c_unshielded : [];
+    const shld = Array.isArray(ts.temp_c_shielded) ? ts.temp_c_shielded : [];
+    const ceilC = Number(pr.thermal_ceiling_c ?? 55.0);
+    const tMin = 25;
+    const tMax = 75;
+    const x0 = 30;
+    const w = 368;
+    const y0 = 148;
+    const h = 72;
+    const toPoints = (arr) => {
+      if (arr.length < 2) return "";
+      return arr
+        .map((v, i) => {
+          const px = x0 + (i / (arr.length - 1)) * w;
+          const clamped = Math.max(tMin, Math.min(tMax, Number(v)));
+          const py = y0 + ((tMax - clamped) / (tMax - tMin)) * h;
+          return `${px.toFixed(1)},${py.toFixed(1)}`;
+        })
+        .join(" ");
+    };
+    const ceilY = (y0 + ((tMax - ceilC) / (tMax - tMin)) * h).toFixed(1);
+    const wx = pr.weather || {};
+    return `
+      <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="Orbital compute G4 storm thermal throttling, peer offload, and radiator feathering diagram">
+        <defs>
+          <marker id="arrIsl" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,1 L7,4 L0,7 z" fill="#06B6D4" />
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="420" height="260" fill="#000000" />
+        <g stroke="#162032" stroke-width="1">
+          <line x1="0" y1="60" x2="420" y2="60" />
+          <line x1="0" y1="126" x2="420" y2="126" />
+          <line x1="210" y1="0" x2="210" y2="126" />
+        </g>
+        <text x="14" y="21" class="cad-label-amber">NOAA SWPC ${escapeHtml(wx.storm_scale || "G4")} // Kp ${escapeHtml(wx.kp_index ?? 8.33)} // ${escapeHtml(wx.proton_flux_pfu ?? 1450)} pfu</text>
+        <text x="14" y="36" class="cad-label-muted">ALT SAVED: ${Number(pr.alt_saved_m ?? 0).toFixed(1)} m (${Number(pr.alt_loss_m_feathered ?? 0).toFixed(1)} vs ${Number(pr.alt_loss_m_unfeathered ?? 0).toFixed(1)} m) | KOZ ${Number(pr.effective_koz_m ?? 2000).toFixed(0)} m</text>
+        <rect x="26" y="54" width="136" height="58" fill="#050507" stroke="#06B6D4" stroke-width="1.2" rx="2" />
+        <line x1="26" y1="83" x2="10" y2="83" stroke="#06B6D4" stroke-width="3" />
+        <line x1="162" y1="70" x2="176" y2="70" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="2 2" />
+        <text x="94" y="72" text-anchor="middle" class="cad-label-light">CMP-GPU-1 (SUN)</text>
+        <text x="94" y="88" text-anchor="middle" class="cad-label-cyan">THROTTLE ${Number(pr.mean_gpu_load_pct_shielded ?? 0).toFixed(0)}% AVG</text>
+        <text x="94" y="103" text-anchor="middle" class="cad-label-amber">RADIATOR FEATHERED</text>
+        <line x1="162" y1="84" x2="254" y2="84" stroke="#06B6D4" stroke-width="1.8" stroke-dasharray="4 2" marker-end="url(#arrIsl)" />
+        <text x="208" y="77" text-anchor="middle" class="cad-label-cyan">ISL ${Number(pr.mean_offloaded_load_pct ?? 0).toFixed(1)}%</text>
+        <rect x="258" y="54" width="136" height="58" fill="#050507" stroke="#22D3EE" stroke-width="1.2" rx="2" />
+        <text x="326" y="72" text-anchor="middle" class="cad-label-light">CMP-GPU-2 (ECLIPSE)</text>
+        <text x="326" y="88" text-anchor="middle" class="cad-label-cyan">LOS ${Number(pr.isl_los_available_pct ?? 100).toFixed(0)}%</text>
+        <text x="326" y="103" text-anchor="middle" class="cad-label-muted">THROUGHPUT ${Number(pr.total_compute_throughput_pct_shielded ?? 0).toFixed(0)}%</text>
+        <rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#050507" stroke="#1E293B" stroke-width="1" />
+        <line x1="${x0}" y1="${ceilY}" x2="${x0 + w}" y2="${ceilY}" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 3" />
+        ${unsh.length >= 2 ? `<polyline fill="none" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="4 2" points="${toPoints(unsh)}" />` : ""}
+        ${shld.length >= 2 ? `<polyline fill="none" stroke="#06B6D4" stroke-width="1.8" points="${toPoints(shld)}" />` : ""}
+        <text x="${x0 + 4}" y="${Number(ceilY) - 4}" class="cad-label-amber">CEILING ${ceilC.toFixed(0)} C</text>
+        <text x="14" y="242" class="cad-label-red">UNSHIELDED PEAK: ${Number(pr.max_temp_c_unshielded ?? 0).toFixed(2)} C (VIOL ${escapeHtml(pr.invariant_violations_unshielded ?? 0)})</text>
+        <text x="406" y="242" text-anchor="end" class="cad-label-cyan">SHIELDED: ${Number(pr.max_temp_c_shielded ?? 0).toFixed(1)} C (VIOL ${escapeHtml(pr.invariant_violations_shielded ?? 0)})</text>
+      </svg>
+    `;
+  }
+
+  const sw = pr.space_weather || {};
+  return `
+    <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="G4 solar storm drag cone expansion diagram">
+      <rect x="0" y="0" width="420" height="260" fill="#000000" />
+      <g stroke="#162032" stroke-width="1">
+        <line x1="0" y1="65" x2="420" y2="65" />
+        <line x1="0" y1="130" x2="420" y2="130" />
+        <line x1="0" y1="195" x2="420" y2="195" />
+        <line x1="210" y1="0" x2="210" y2="260" />
+      </g>
+      <circle cx="210" cy="130" r="88" fill="rgba(245,158,11,0.09)" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="6 4" />
+      <circle cx="210" cy="130" r="44" fill="rgba(6,182,212,0.09)" stroke="#06B6D4" stroke-width="1.2" stroke-dasharray="3 3" />
+      <circle cx="210" cy="130" r="6" fill="#000000" stroke="#06B6D4" stroke-width="2" />
+      <text x="210" y="150" text-anchor="middle" class="cad-label-light">OPT-3</text>
+      <text x="210" y="96" text-anchor="middle" class="cad-label-cyan">G0: ${Number(sw.base_conjunction_floor_m || 1000).toFixed(0)} m</text>
+      <text x="210" y="54" text-anchor="middle" class="cad-label-amber">G4: ${Number(sw.effective_conjunction_floor_m || 2000).toFixed(0)} m (${escapeHtml(sw.drag_cone_multiplier || 2)}x)</text>
+      <text x="14" y="22" class="cad-label-amber">NOAA SWPC ${escapeHtml(sw.storm_scale || "G4")} // Kp ${escapeHtml(sw.kp_index ?? 8.33)}</text>
+      <text x="14" y="38" class="cad-label-muted">PROTON FLUX: ${escapeHtml(sw.proton_flux_pfu ?? 1450)} pfu | POLL: ${escapeHtml(sw.watchdog_poll_interval_s ?? 5)} s</text>
+      <text x="14" y="232" class="cad-label-muted">CAP: ${Number(sw.storm_contingency_dv_per_orbit_ms || 0.67).toFixed(2)} m/s | SOURCE: OFFLINE FIXTURE</text>
+      <text x="14" y="248" class="cad-label-cyan">USABLE: ${escapeHtml(rep.usable_captures ?? 0)}/${escapeHtml(rep.total_captures_attempted ?? 0)} | VIOLATIONS: ${escapeHtml(rep.invariant_violations ?? 0)}</text>
+    </svg>
+  `;
+}
+
+function buildPresetDetailHtml(presetKey, pr) {
+  if (presetKey === "dual_operator_tcas" && pr && pr.peer_modes) {
+    const receipt = pr.dual_signed_receipt || {};
+    const modes = [
+      { key: "cooperative", label: "COOPERATIVE SPLIT", cls: "is-nominal", pill: "is-nominal" },
+      { key: "silent", label: "SILENT PEER FALLBACK", cls: "is-warning", pill: "is-warning" },
+      { key: "spoofed", label: "SPOOFED PEER REJECT", cls: "is-violation", pill: "is-violation" },
+    ];
+    const cards = modes
+      .map(({ key, label, cls, pill }) => {
+        const m = pr.peer_modes[key];
+        if (!m) return "";
+        const errRow = m.verify_error_code
+          ? `<div class="sbx-detail-row"><span>Error / Claim</span><strong class="val-red">${escapeHtml(m.verify_error_code)} (${Number(m.claimed_miss_m ?? 0).toFixed(0)} m)</strong></div>`
+          : "";
+        return `
+          <div class="sbx-detail-card ${cls}">
+            <div class="sbx-detail-card-head">
+              <span>${escapeHtml(label)}</span>
+              <span class="decision-pill mono ${pill}">${escapeHtml(m.fdir_mode)}</span>
+            </div>
+            <div class="sbx-detail-row"><span>Post-Burn Miss</span><strong>${Number(m.post_miss_m ?? 0).toFixed(1)} m (KOZ ${Number(m.koz_floor_m ?? 1000).toFixed(0)} m)</strong></div>
+            <div class="sbx-detail-row"><span>dV A / B / Total</span><strong>${Number(m.dv_a_norm_ms ?? 0).toFixed(3)} / ${Number(m.dv_b_norm_ms ?? 0).toFixed(3)} / ${Number(m.total_dv_ms ?? 0).toFixed(3)} m/s</strong></div>
+            <div class="sbx-detail-row"><span>Ed25519 / Residual</span><strong class="${m.peer_signature_valid ? "val-cyan" : "val-amber"}">${m.peer_signature_valid ? "VALID" : "INVALID"} / ${Number(m.peer_residual_m ?? 0).toFixed(0)} m</strong></div>
+            <div class="sbx-detail-row"><span>Frames OK / Rej</span><strong>${escapeHtml(m.wire_packets_verified ?? 0)} / ${escapeHtml(m.wire_packets_rejected ?? 0)}</strong></div>
+            <div class="sbx-detail-row"><span>Solve / Viol</span><strong>${Number(m.solve_ms ?? 0).toFixed(3)} ms / ${escapeHtml(m.invariant_violations ?? 0)}</strong></div>
+            ${errRow}
+          </div>
+        `;
+      })
+      .join("");
+    return `
+      <div class="sbx-detail-head">
+        <span>DUAL-OPERATOR PEER MODES // ${escapeHtml(receipt.protocol || "SOVRELT-ROW-RFC-001")}</span>
+        <span>${escapeHtml(pr.wire_byte_size ?? 256)} B FRAMES · KEY ORIGIN: ${escapeHtml(pr.key_origin || "deterministic-demo-seed")}</span>
+      </div>
+      <div class="sbx-detail-grid">${cards}</div>
+    `;
+  }
+
+  if (presetKey === "orbital_compute_g4_storm" && pr) {
+    const wx = pr.weather || {};
+    return `
+      <div class="sbx-detail-head">
+        <span>COUPLED THERMAL + DRAG COMPARISON // NOAA SWPC ${escapeHtml(wx.storm_scale || "G4")}</span>
+        <span>KP ${escapeHtml(wx.kp_index ?? 8.33)} · ${escapeHtml(wx.proton_flux_pfu ?? 1450)} pfu · KOZ ${Number(pr.effective_koz_m ?? 2000).toFixed(0)} m</span>
+      </div>
+      <div class="sbx-detail-grid is-two">
+        <div class="sbx-detail-card is-violation">
+          <div class="sbx-detail-card-head">
+            <span>UNSHIELDED (100% LOCAL / UNFEATHERED)</span>
+            <span class="decision-pill mono is-violation">${escapeHtml(pr.invariant_violations_unshielded ?? 0)} VIOL</span>
+          </div>
+          <div class="sbx-detail-row"><span>Peak Core Temp</span><strong class="val-red">${Number(pr.max_temp_c_unshielded ?? 0).toFixed(2)} C (ceil ${Number(pr.thermal_ceiling_c ?? 55).toFixed(1)} C)</strong></div>
+          <div class="sbx-detail-row"><span>Altitude Loss</span><strong class="val-red">${Number(pr.alt_loss_m_unfeathered ?? 0).toFixed(2)} m (floor ${Number(pr.alt_loss_hard_floor_m ?? 120).toFixed(0)} m)</strong></div>
+          <div class="sbx-detail-row"><span>Compute Throughput</span><strong class="val-amber">${Number(pr.total_compute_throughput_pct_unshielded ?? 0).toFixed(2)}%</strong></div>
+        </div>
+        <div class="sbx-detail-card is-nominal">
+          <div class="sbx-detail-card-head">
+            <span>SHIELDED (THROTTLE + OFFLOAD + FEATHER)</span>
+            <span class="decision-pill mono is-nominal">${escapeHtml(pr.invariant_violations_shielded ?? 0)} VIOL</span>
+          </div>
+          <div class="sbx-detail-row"><span>Peak Core Temp</span><strong class="val-cyan">${Number(pr.max_temp_c_shielded ?? 0).toFixed(1)} C (ceil ${Number(pr.thermal_ceiling_c ?? 55).toFixed(1)} C)</strong></div>
+          <div class="sbx-detail-row"><span>Altitude Loss / Saved</span><strong class="val-cyan">${Number(pr.alt_loss_m_feathered ?? 0).toFixed(3)} m (saved ${Number(pr.alt_saved_m ?? 0).toFixed(1)} m)</strong></div>
+          <div class="sbx-detail-row"><span>Throughput / Offload</span><strong class="val-cyan">${Number(pr.total_compute_throughput_pct_shielded ?? 0).toFixed(1)}% (${Number(pr.mean_offloaded_load_pct ?? 0).toFixed(1)}% ISL)</strong></div>
+        </div>
+      </div>
+    `;
+  }
+
+  return "";
+}
+
+function cloneJson(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function formatNumCompact(n) {
+  return Number.isInteger(n) ? String(n) : Number(n).toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
+}
+
+function mutateBundleOneByte(sourceBundle) {
+  const tampered = cloneJson(sourceBundle);
+  const p = tampered && tampered.payload;
+  if (!p || typeof p !== "object") {
+    return { tamperedBundle: tampered, mutation: null };
+  }
+
+  const candidates = [
+    () => {
+      if (Array.isArray(p.verdicts) && p.verdicts[0] && typeof p.verdicts[0].issued_dv_ms === "number") {
+        return { obj: p.verdicts[0], key: "issued_dv_ms", path: "payload.verdicts[0].issued_dv_ms", unit: "m/s" };
+      }
+      return null;
+    },
+    () => {
+      if (p.record && p.record.verdict && typeof p.record.verdict.issued_dv_ms === "number") {
+        return { obj: p.record.verdict, key: "issued_dv_ms", path: "payload.record.verdict.issued_dv_ms", unit: "m/s" };
+      }
+      return null;
+    },
+    () => {
+      if (p.record && typeof p.record.issued_dv_norm_ms === "number") {
+        return { obj: p.record, key: "issued_dv_norm_ms", path: "payload.record.issued_dv_norm_ms", unit: "m/s" };
+      }
+      return null;
+    },
+    () => {
+      if (p.record && typeof p.record.dv_a_norm_ms === "number") {
+        return { obj: p.record, key: "dv_a_norm_ms", path: "payload.record.dv_a_norm_ms", unit: "m/s" };
+      }
+      return null;
+    },
+    () => {
+      if (Array.isArray(p.recent_verdicts) && p.recent_verdicts[0] && typeof p.recent_verdicts[0].issued_dv_ms === "number") {
+        return { obj: p.recent_verdicts[0], key: "issued_dv_ms", path: "payload.recent_verdicts[0].issued_dv_ms", unit: "m/s" };
+      }
+      return null;
+    },
+  ];
+
+  for (const pick of candidates) {
+    const target = pick();
+    if (target) {
+      const before = target.obj[target.key];
+      const after = Number((before + 0.001).toFixed(6));
+      target.obj[target.key] = after;
+      return {
+        tamperedBundle: tampered,
+        mutation: { path: target.path, before, after, delta: "+0.001", unit: target.unit },
+      };
+    }
+  }
+
+  return { tamperedBundle: tampered, mutation: null };
+}
+
+function isFiniteNumber(value) {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function hexToBytes(hex, expectedBytes) {
+  if (typeof hex !== "string") return null;
+  const clean = hex.trim();
+  if (clean.length === 0 || clean.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(clean)) return null;
+  if (expectedBytes !== undefined && clean.length !== expectedBytes * 2) return null;
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i += 1) {
+    out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+function runConvexInvariantChecks(bundle) {
+  const checks = [];
+  let numericChecksCount = 0;
+  const payload = (bundle && bundle.payload) || {};
+  const env = payload.envelope && typeof payload.envelope === "object" ? payload.envelope : {};
+  const rec = payload.record && typeof payload.record === "object" ? payload.record : {};
+  const sw = rec.space_weather && typeof rec.space_weather === "object" ? rec.space_weather : {};
+
+  const pushCheck = (label, ok, detail, isNumeric = false) => {
+    checks.push({ label, ok: Boolean(ok), detail });
+    if (isNumeric) numericChecksCount += 1;
+  };
+
+  const positiveEnvKeys = [
+    "min_dv_reserve_ms",
+    "max_dv_per_orbit_ms",
+    "conjunction_floor_m",
+    "sun_keepout_half_angle_deg",
+    "max_slew_deg_s",
+    "min_soc_pct",
+    "max_temp_c",
+    "max_off_nadir_deg",
+    "op_b_dv_max_ms",
+  ];
+  for (const key of positiveEnvKeys) {
+    if (Object.prototype.hasOwnProperty.call(env, key)) {
+      const val = env[key];
+      const ok = isFiniteNumber(val) && val > 0;
+      pushCheck(`envelope.${key} > 0`, ok, isFiniteNumber(val) ? formatNumCompact(val) : String(val));
+    }
+  }
+
+  let maxDvCap = null;
+  if (Object.prototype.hasOwnProperty.call(sw, "storm_contingency_dv_per_orbit_ms")) {
+    const val = sw.storm_contingency_dv_per_orbit_ms;
+    if (isFiniteNumber(val) && val > 0) maxDvCap = val;
+    else pushCheck("space_weather.storm_contingency_dv_per_orbit_ms > 0", false, String(val));
+  } else if (isFiniteNumber(env.max_dv_per_orbit_ms) && env.max_dv_per_orbit_ms > 0) {
+    maxDvCap = env.max_dv_per_orbit_ms;
+  }
+
+  const envConjFloor = isFiniteNumber(env.conjunction_floor_m) && env.conjunction_floor_m > 0
+    ? env.conjunction_floor_m
+    : null;
+  const hasRecKoz = Object.prototype.hasOwnProperty.call(rec, "koz_floor_m");
+  if (hasRecKoz) {
+    const okNum = isFiniteNumber(rec.koz_floor_m) && rec.koz_floor_m > 0;
+    if (!okNum) {
+      pushCheck("record.koz_floor_m > 0", false, String(rec.koz_floor_m));
+    } else if (envConjFloor !== null) {
+      pushCheck(
+        `record.koz_floor_m >= ${envConjFloor}`,
+        rec.koz_floor_m >= envConjFloor - 1e-6,
+        `${formatNumCompact(rec.koz_floor_m)} m`
+      );
+    }
+  }
+  const conjFloor = hasRecKoz && isFiniteNumber(rec.koz_floor_m) && rec.koz_floor_m > 0
+    ? (envConjFloor !== null ? Math.max(envConjFloor, rec.koz_floor_m) : rec.koz_floor_m)
+    : envConjFloor;
+
+  const minReserve = isFiniteNumber(env.min_dv_reserve_ms) && env.min_dv_reserve_ms > 0 ? env.min_dv_reserve_ms : null;
+  const maxTemp = isFiniteNumber(env.max_temp_c) && env.max_temp_c > 0 ? env.max_temp_c : null;
+  const minSoc = isFiniteNumber(env.min_soc_pct) && env.min_soc_pct > 0 ? env.min_soc_pct : null;
+  const maxSlew = isFiniteNumber(env.max_slew_deg_s) && env.max_slew_deg_s > 0 ? env.max_slew_deg_s : null;
+  const sunKeepout = isFiniteNumber(env.sun_keepout_half_angle_deg) && env.sun_keepout_half_angle_deg > 0
+    ? env.sun_keepout_half_angle_deg
+    : null;
+
+  let opBDvMax = null;
+  if (Object.prototype.hasOwnProperty.call(rec, "op_b_dv_max_ms")) {
+    if (isFiniteNumber(rec.op_b_dv_max_ms) && rec.op_b_dv_max_ms > 0) opBDvMax = rec.op_b_dv_max_ms;
+    else pushCheck("record.op_b_dv_max_ms > 0", false, String(rec.op_b_dv_max_ms));
+  } else if (isFiniteNumber(env.op_b_dv_max_ms) && env.op_b_dv_max_ms > 0) {
+    opBDvMax = env.op_b_dv_max_ms;
+  }
+
+  for (const [label, parent, key] of [
+    ["record.invariant_violations === 0", rec, "invariant_violations"],
+    ["record.report.invariant_violations === 0", rec.report && typeof rec.report === "object" ? rec.report : null, "invariant_violations"],
+    ["record.invariant_violations_shielded === 0", rec, "invariant_violations_shielded"],
+  ]) {
+    if (parent && Object.prototype.hasOwnProperty.call(parent, key)) {
+      const val = parent[key];
+      pushCheck(label, isFiniteNumber(val) && val === 0, isFiniteNumber(val) ? String(val) : String(val));
+    }
+  }
+
+  const targets = [];
+  if (Array.isArray(payload.verdicts)) {
+    payload.verdicts.forEach((v, i) => {
+      if (v && typeof v === "object") targets.push({ name: `verdicts[${i}]`, obj: v, requireDv: true });
+    });
+  }
+  if (rec.verdict && typeof rec.verdict === "object") {
+    targets.push({ name: "record.verdict", obj: rec.verdict, requireDv: true });
+  }
+  if (Object.keys(rec).length) {
+    targets.push({ name: "record", obj: rec, requireDv: false });
+  }
+  if (Array.isArray(payload.recent_verdicts)) {
+    payload.recent_verdicts.forEach((v, i) => {
+      if (v && typeof v === "object") targets.push({ name: `recent[${i}]`, obj: v, requireDv: false });
+    });
+  }
+
+  for (const { name, obj, requireDv } of targets) {
+    if (requireDv && !Object.prototype.hasOwnProperty.call(obj, "issued_dv_ms")) {
+      pushCheck(`${name}.issued_dv_ms present`, false, "MISSING", true);
+    }
+
+    if (maxDvCap !== null) {
+      for (const key of ["issued_dv_ms", "issued_dv_norm_ms", "dv_a_norm_ms", "dv_b_norm_ms"]) {
+        if (!Object.prototype.hasOwnProperty.call(obj, key)) continue;
+        const val = obj[key];
+        if (!isFiniteNumber(val)) {
+          pushCheck(`${name}.${key} <= ${maxDvCap}`, false, `INVALID(${String(val)})`, true);
+          continue;
+        }
+        pushCheck(
+          `${name}.${key} <= ${maxDvCap}`,
+          val >= -1e-9 && val <= maxDvCap + 1e-6,
+          `${formatNumCompact(val)} m/s`,
+          true
+        );
+      }
+    }
+
+    if (opBDvMax !== null && Object.prototype.hasOwnProperty.call(obj, "dv_b_norm_ms")) {
+      const val = obj.dv_b_norm_ms;
+      pushCheck(
+        `${name}.dv_b_norm_ms <= ${opBDvMax}`,
+        isFiniteNumber(val) && val >= -1e-9 && val <= opBDvMax + 1e-6,
+        isFiniteNumber(val) ? `${formatNumCompact(val)} m/s` : `INVALID(${String(val)})`,
+        true
+      );
+    }
+
+    if (Object.prototype.hasOwnProperty.call(obj, "min_tca_caz_clearance_m")) {
+      const val = obj.min_tca_caz_clearance_m;
+      pushCheck(
+        `${name}.min_tca_caz_clearance_m > 0`,
+        isFiniteNumber(val) && val > 0,
+        isFiniteNumber(val) ? `${val.toFixed(1)} m` : `INVALID(${String(val)})`,
+        true
+      );
+    }
+
+    if (minReserve !== null) {
+      for (const key of ["dv_reserve_after_ms", "remaining_dv_ms"]) {
+        if (!Object.prototype.hasOwnProperty.call(obj, key)) continue;
+        const val = obj[key];
+        pushCheck(
+          `${name}.${key} >= ${minReserve}`,
+          isFiniteNumber(val) && val >= minReserve - 1e-6,
+          isFiniteNumber(val) ? `${formatNumCompact(val)} m/s` : `INVALID(${String(val)})`,
+          true
+        );
+      }
+    }
+
+    if (conjFloor !== null) {
+      for (const key of ["min_conjunction_dist_m", "post_miss_m"]) {
+        if (!Object.prototype.hasOwnProperty.call(obj, key)) continue;
+        const val = obj[key];
+        if (key === "post_miss_m" && val === null && (obj.pre_miss_m === null || obj.pre_miss_m === undefined)) {
+          continue;
+        }
+        pushCheck(
+          `${name}.${key} >= ${conjFloor}`,
+          isFiniteNumber(val) && val >= conjFloor - 1e-3,
+          isFiniteNumber(val) ? `${val.toFixed(1)} m` : `INVALID(${String(val)})`,
+          true
+        );
+      }
+    }
+
+    if (maxTemp !== null) {
+      for (const key of ["temp_c", "max_temp_c_shielded"]) {
+        if (!Object.prototype.hasOwnProperty.call(obj, key)) continue;
+        const val = obj[key];
+        pushCheck(
+          `${name}.${key} <= ${maxTemp}`,
+          isFiniteNumber(val) && val <= maxTemp + 1e-6,
+          isFiniteNumber(val) ? `${val.toFixed(2)} C` : `INVALID(${String(val)})`,
+          true
+        );
+      }
+    }
+
+    if (minSoc !== null && Object.prototype.hasOwnProperty.call(obj, "soc_pct")) {
+      const val = obj.soc_pct;
+      pushCheck(
+        `${name}.soc_pct >= ${minSoc}`,
+        isFiniteNumber(val) && val >= minSoc - 1e-6,
+        isFiniteNumber(val) ? `${val.toFixed(1)}%` : `INVALID(${String(val)})`,
+        true
+      );
+    }
+
+    if (maxSlew !== null && Object.prototype.hasOwnProperty.call(obj, "issued_slew_rate_deg_s")) {
+      const val = obj.issued_slew_rate_deg_s;
+      pushCheck(
+        `|${name}.slew| <= ${maxSlew}`,
+        isFiniteNumber(val) && Math.abs(val) <= maxSlew + 1e-6,
+        isFiniteNumber(val) ? `${formatNumCompact(val)} deg/s` : `INVALID(${String(val)})`,
+        true
+      );
+    }
+
+    if (sunKeepout !== null && Object.prototype.hasOwnProperty.call(obj, "issued_sun_angle_deg")) {
+      const val = obj.issued_sun_angle_deg;
+      pushCheck(
+        `${name}.sun_sep >= ${sunKeepout}`,
+        isFiniteNumber(val) && val >= sunKeepout - 1e-6,
+        isFiniteNumber(val) ? `${val.toFixed(1)} deg` : `INVALID(${String(val)})`,
+        true
+      );
+    }
+  }
+
+  if (numericChecksCount === 0) {
+    pushCheck("numeric_verdict_coverage", false, "NO_CHECKS_EXECUTED");
+  }
+
+  return checks;
+}
+
+function createWasmWorkerController(wasmJsUrl) {
+  let worker = null;
+  let seq = 0;
+  const pending = new Map();
+
+  const workerSource = `
+    let mod = null;
+    let basePtr = 0;
+    let activeUrl = "";
+
+    async function ensureModule(url) {
+      if (mod && activeUrl === url) return mod;
+      const factoryMod = await import(url);
+      if (!factoryMod || typeof factoryMod.default !== "function") {
+        throw new Error("WASM module default export missing.");
+      }
+      mod = await factoryMod.default();
+      const abi = mod._sovrelt_wasm_abi_version();
+      if (abi !== 1) {
+        throw new Error("Unexpected WASM ABI version: " + abi);
+      }
+      basePtr = mod._sovrelt_wasm_scratch_ptr();
+      activeUrl = url;
+      return mod;
+    }
+
+    self.onmessage = async (event) => {
+      const msg = event.data || {};
+      const { id, url, dvProp, dvMax, kozB0 } = msg;
+      try {
+        const m = await ensureModule(url);
+        const kozNColMajor = new Float64Array([
+          1, 0, 0, 0,
+          0, 1, -1, 0,
+          0, 0, 0, 1,
+        ]);
+        const kozB = new Float64Array([kozB0, 100.0, 100.0, 100.0]);
+        const kozNPtr = basePtr + 0;
+        const kozBPtr = basePtr + 96;
+        const outDvPtr = basePtr + 128;
+        const outSolveUsPtr = basePtr + 152;
+        const outStatusPtr = basePtr + 160;
+        m.HEAPF64.set(kozNColMajor, kozNPtr >>> 3);
+        m.HEAPF64.set(kozB, kozBPtr >>> 3);
+        const rc = m._sovrelt_project_socp(
+          dvProp[0],
+          dvProp[1],
+          dvProp[2],
+          dvMax,
+          kozNPtr,
+          kozBPtr,
+          outDvPtr,
+          outStatusPtr,
+          outSolveUsPtr
+        );
+        const dvIdx = outDvPtr >>> 3;
+        const dvSafe = [m.HEAPF64[dvIdx], m.HEAPF64[dvIdx + 1], m.HEAPF64[dvIdx + 2]];
+        const status = m.HEAP32[outStatusPtr >>> 2];
+        const solveUs = m.HEAPF64[outSolveUsPtr >>> 3];
+        self.postMessage({ id, ok: true, rc, status, dvSafe, solveUs });
+      } catch (err) {
+        self.postMessage({ id, ok: false, error: err && err.message ? err.message : String(err) });
+      }
+    };
+  `;
+
+  function getWorker() {
+    if (worker) return worker;
+    const blob = new Blob([workerSource], { type: "text/javascript" });
+    const blobUrl = URL.createObjectURL(blob);
+    worker = new Worker(blobUrl, { type: "module" });
+    URL.revokeObjectURL(blobUrl);
+    worker.onmessage = (event) => {
+      const data = event.data || {};
+      const entry = pending.get(data.id);
+      if (!entry) return;
+      pending.delete(data.id);
+      if (data.ok) entry.resolve(data);
+      else entry.reject(new Error(data.error || "WASM worker execution failed."));
+    };
+    worker.onerror = (err) => {
+      for (const entry of pending.values()) {
+        entry.reject(new Error(err.message || "WASM worker error."));
+      }
+      pending.clear();
+      const failedWorker = worker;
+      worker = null;
+      if (failedWorker) failedWorker.terminate();
+    };
+    return worker;
+  }
+
+  return {
+    solve(payload) {
+      const id = ++seq;
+      return new Promise((resolve, reject) => {
+        pending.set(id, { resolve, reject });
+        getWorker().postMessage({ id, url: wasmJsUrl, ...payload });
+      });
+    },
+  };
+}
+
+function canonicalStringify(value) {
+  if (value === undefined || value === null) {
+    return "null";
+  }
+  if (typeof value !== "object") {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => canonicalStringify(item)).join(",")}]`;
+  }
+  const keys = Object.keys(value)
+    .filter((k) => value[k] !== undefined)
+    .sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalStringify(value[k])}`).join(",")}}`;
+}
+
+async function computeSha256Hex(text) {
+  if (!window.crypto || !window.crypto.subtle || typeof TextEncoder === "undefined") {
+    return null;
+  }
+  const bytes = new TextEncoder().encode(text);
+  const buf = await window.crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function verifyEd25519Receipt(payload) {
+  const rec = (payload && payload.record && typeof payload.record === "object") ? payload.record : {};
+  const receipt = rec.dual_signed_receipt || (payload && payload.dual_signed_receipt) || null;
+  if (!receipt || typeof receipt !== "object") {
+    return { status: "ABSENT", checks: [], metadataCovered: false, keyOrigin: null };
+  }
+
+  const checks = [];
+  const metadataCovered = receipt.signed_scope === "v1:domain+commit_a+commit_b+canonical_metadata";
+  const keyOrigin =
+    (receipt.metadata && typeof receipt.metadata.key_origin === "string" && receipt.metadata.key_origin) ||
+    (payload.wire_protocol && typeof payload.wire_protocol.key_origin === "string" && payload.wire_protocol.key_origin) ||
+    (typeof rec.key_origin === "string" && rec.key_origin) ||
+    null;
+
+  const commitABytes = hexToBytes(receipt.commit_a_sha256_hex, 32);
+  const commitBBytes = hexToBytes(receipt.commit_b_sha256_hex, 32);
+  const commitAMatch = Boolean(
+    commitABytes &&
+    (!Object.prototype.hasOwnProperty.call(rec, "commit_a_sha256_hex") ||
+      (typeof rec.commit_a_sha256_hex === "string" &&
+        rec.commit_a_sha256_hex.trim().toLowerCase() === receipt.commit_a_sha256_hex.trim().toLowerCase()))
+  );
+  const commitBMatch = Boolean(
+    commitBBytes &&
+    (!Object.prototype.hasOwnProperty.call(rec, "commit_b_sha256_hex") ||
+      (typeof rec.commit_b_sha256_hex === "string" &&
+        rec.commit_b_sha256_hex.trim().toLowerCase() === receipt.commit_b_sha256_hex.trim().toLowerCase()))
+  );
+  checks.push({
+    label: "receipt.commit_a_sha256_hex",
+    ok: commitAMatch,
+    detail: !commitABytes ? "INVALID_HEX" : commitAMatch ? "FORMAT_OK" : "MISMATCH",
+  });
+  checks.push({
+    label: "receipt.commit_b_sha256_hex",
+    ok: commitBMatch,
+    detail: !commitBBytes ? "INVALID_HEX" : commitBMatch ? "FORMAT_OK" : "MISMATCH",
+  });
+
+  const digestBytes = hexToBytes(receipt.digest_sha256_hex, 32);
+  const pkABytes = hexToBytes(receipt.operator_a_pubkey_hex, 32);
+  const pkBBytes = hexToBytes(receipt.operator_b_pubkey_hex, 32);
+  const sigABytes = hexToBytes(receipt.signature_a_hex, 64);
+  const sigBBytes = hexToBytes(receipt.signature_b_hex, 64);
+
+  if (!digestBytes || !pkABytes || !pkBBytes || !sigABytes || !sigBBytes) {
+    checks.push({
+      label: "receipt.ed25519_fields",
+      ok: false,
+      detail: "MISSING_OR_MALFORMED_HEX",
+    });
+    return { status: "INVALID", checks, metadataCovered, keyOrigin };
+  }
+
+  if (!window.crypto || !window.crypto.subtle) {
+    return { status: "UNSUPPORTED", checks, metadataCovered, keyOrigin };
+  }
+
+  let keyA;
+  let keyB;
+  try {
+    keyA = await window.crypto.subtle.importKey("raw", pkABytes, { name: "Ed25519" }, false, ["verify"]);
+    keyB = await window.crypto.subtle.importKey("raw", pkBBytes, { name: "Ed25519" }, false, ["verify"]);
+  } catch (err) {
+    const errName = err && err.name;
+    const errMsg = String((err && err.message) || err);
+    if (errName === "NotSupportedError" || /ed25519/i.test(errMsg)) {
+      return { status: "UNSUPPORTED", checks, metadataCovered, keyOrigin };
+    }
+    checks.push({ label: "receipt.ed25519_import", ok: false, detail: errMsg });
+    return { status: "INVALID", checks, metadataCovered, keyOrigin };
+  }
+
+  let sigAOk = false;
+  let sigBOk = false;
+  try {
+    sigAOk = await window.crypto.subtle.verify("Ed25519", keyA, sigABytes, digestBytes);
+    sigBOk = await window.crypto.subtle.verify("Ed25519", keyB, sigBBytes, digestBytes);
+  } catch (err) {
+    const errName = err && err.name;
+    const errMsg = String((err && err.message) || err);
+    if (errName === "NotSupportedError" || /ed25519/i.test(errMsg)) {
+      return { status: "UNSUPPORTED", checks, metadataCovered, keyOrigin };
+    }
+    checks.push({ label: "receipt.ed25519_verify", ok: false, detail: errMsg });
+    return { status: "INVALID", checks, metadataCovered, keyOrigin };
+  }
+
+  checks.push({ label: "receipt.signature_a_ed25519", ok: sigAOk, detail: sigAOk ? "VALID" : "INVALID_SIG" });
+  checks.push({ label: "receipt.signature_b_ed25519", ok: sigBOk, detail: sigBOk ? "VALID" : "INVALID_SIG" });
+
+  const allOk = commitAMatch && commitBMatch && sigAOk && sigBOk;
+  return { status: allOk ? "VERIFIED" : "INVALID", checks, metadataCovered, keyOrigin };
+}
+
+function formatModesChips(modeCounts) {
+  const entries = Object.entries(modeCounts || {});
+  if (!entries.length) {
+    return `<span class="fdir-mode-chip">NOMINAL (no FDIR faults injected)</span>`;
+  }
+  return entries
+    .map(([mode, count]) => {
+      const cls =
+        mode === "GLOBAL_BIAS_DECOUPLED"
+          ? "is-highlight"
+          : mode === "LOCAL_ISOLATED" || mode === "CONSENSUS_FREEZE"
+            ? "is-warn"
+            : "";
+      return `<span class="fdir-mode-chip ${cls}">${escapeHtml(mode)}: ${escapeHtml(count)}</span>`;
+    })
+    .join("");
+}
+
+function renderFdirPanel(scenariosData, activeTab) {
+  const bodyEl = document.getElementById("fdirPanelBody");
+  const metaEl = document.getElementById("fdirMetaNote");
+  if (!bodyEl) return;
+  const fdir = scenariosData && scenariosData.fdir_comparison;
+  if (!fdir) {
+    bodyEl.innerHTML = `<div class="feed-empty mono">FDIR comparison payload unavailable.</div>`;
+    return;
+  }
+
+  if (activeTab === "actuator") {
+    const item = fdir.single_node_actuator_fault;
+    const c = item.consensus;
+    if (metaEl) {
+      metaEl.textContent = `seed ${item.seed} | ${item.arm} | ${item.fault} | ${item.duration_hours.toFixed(1)} h`;
+    }
+    const ttiLabel =
+      c.time_to_isolate_s !== null && c.time_to_isolate_s !== undefined
+        ? `${Number(c.time_to_isolate_s).toFixed(1)} s (same step, dt 30 s)`
+        : "--";
+    bodyEl.innerHTML = `
+      <div class="fdir-delta-banner">
+        OPT-2 thruster efficiency drops to 0.60 across 35%-50% of the 6h run. Swarm consensus isolates the degraded node locally while peer optical imagers absorb tasking.
+      </div>
+      <div class="fdir-compare-grid is-single">
+        <article class="fdir-card is-consensus">
+          <div class="fdir-card-head">
+            <h3 class="fdir-card-title">Swarm Consensus Isolation (${escapeHtml(item.fault)})</h3>
+            <span class="decision-pill mono is-warning">LOCAL_ISOLATED</span>
+          </div>
+          <div class="fdir-kv-grid">
+            <div class="fdir-kv"><span>time_to_isolate_s</span><strong class="val-cyan">${escapeHtml(ttiLabel)}</strong></div>
+            <div class="fdir-kv"><span>usable_captures</span><strong class="val-cyan">${escapeHtml(c.usable_captures)} / ${escapeHtml(c.total_captures_attempted)}</strong></div>
+            <div class="fdir-kv"><span>invariant_violations</span><strong class="val-cyan">${escapeHtml(c.invariant_violations)}</strong></div>
+            <div class="fdir-kv"><span>delta_v_overhead_ms</span><strong>${Number(c.delta_v_overhead_ms).toFixed(4)} m/s</strong></div>
+            <div class="fdir-kv"><span>bogus_avoidance_burns</span><strong>${escapeHtml(c.bogus_avoidance_burns)}</strong></div>
+            <div class="fdir-kv"><span>shield_p99_ms</span><strong>${Number(c.shield_p99_ms).toFixed(4)} ms</strong></div>
+          </div>
+          <div class="fdir-modes">${formatModesChips(c.fdir_mode_counts)}</div>
+          <div class="sbx-kv-row" style="padding-top:4px;">
+            <span>Report Hash (SHA-256)</span>
+            <code style="font-size:0.68rem;">${escapeHtml(c.report_hash_sha256)}</code>
+          </div>
+        </article>
+      </div>
+    `;
+    return;
+  }
+
+  const item = fdir.shared_ephemeris_bias;
+  const n = item.naive;
+  const c = item.consensus;
+  const d = item.delta;
+  if (metaEl) {
+    metaEl.textContent = `seed ${item.seed} | ${item.arm} | ${item.fault} | ${item.duration_hours.toFixed(1)} h`;
+  }
+  bodyEl.innerHTML = `
+    <div class="fdir-delta-banner">
+      Consensus delta: ${escapeHtml(d.bogus_avoidance_burns_prevented)} bogus burns prevented | ${Number(d.dv_overhead_saved_ms).toFixed(2)} m/s delta-v saved | +${escapeHtml(d.usable_captures_delta)} usable captures preserved.
+    </div>
+    <div class="fdir-compare-grid">
+      <article class="fdir-card is-naive">
+        <div class="fdir-card-head">
+          <h3 class="fdir-card-title">Naive Per-Craft Shields</h3>
+          <span class="decision-pill mono is-violation">CONSENSUS OFF</span>
+        </div>
+        <div class="fdir-kv-grid">
+          <div class="fdir-kv"><span>bogus_avoidance_burns</span><strong class="val-red">${escapeHtml(n.bogus_avoidance_burns)}</strong></div>
+          <div class="fdir-kv"><span>false_positive_abort_rate</span><strong class="val-red">${(n.false_positive_abort_rate * 100).toFixed(1)}%</strong></div>
+          <div class="fdir-kv"><span>delta_v_overhead_ms</span><strong class="val-amber">${Number(n.delta_v_overhead_ms).toFixed(3)} m/s</strong></div>
+          <div class="fdir-kv"><span>total_dv_ms</span><strong>${Number(n.total_dv_ms).toFixed(4)} m/s</strong></div>
+          <div class="fdir-kv"><span>usable_captures</span><strong class="val-amber">${escapeHtml(n.usable_captures)} / ${escapeHtml(n.total_captures_attempted)}</strong></div>
+          <div class="fdir-kv"><span>invariant_violations</span><strong class="val-cyan">${escapeHtml(n.invariant_violations)}</strong></div>
+        </div>
+        <div class="fdir-modes">${formatModesChips(n.fdir_mode_counts)}</div>
+      </article>
+
+      <article class="fdir-card is-consensus">
+        <div class="fdir-card-head">
+          <h3 class="fdir-card-title">Swarm Consensus FDIR</h3>
+          <span class="decision-pill mono is-nominal">CONSENSUS ON</span>
+        </div>
+        <div class="fdir-kv-grid">
+          <div class="fdir-kv"><span>bogus_avoidance_burns</span><strong class="val-cyan">${escapeHtml(c.bogus_avoidance_burns)}</strong></div>
+          <div class="fdir-kv"><span>false_positive_abort_rate</span><strong class="val-cyan">${(c.false_positive_abort_rate * 100).toFixed(1)}%</strong></div>
+          <div class="fdir-kv"><span>delta_v_overhead_ms</span><strong class="val-cyan">${Number(c.delta_v_overhead_ms).toFixed(3)} m/s</strong></div>
+          <div class="fdir-kv"><span>total_dv_ms</span><strong>${Number(c.total_dv_ms).toFixed(4)} m/s</strong></div>
+          <div class="fdir-kv"><span>usable_captures</span><strong class="val-cyan">${escapeHtml(c.usable_captures)} / ${escapeHtml(c.total_captures_attempted)}</strong></div>
+          <div class="fdir-kv"><span>invariant_violations</span><strong class="val-cyan">${escapeHtml(c.invariant_violations)}</strong></div>
+        </div>
+        <div class="fdir-modes">${formatModesChips(c.fdir_mode_counts)}</div>
+      </article>
+    </div>
+  `;
+}
+
+function renderMethodologyDrawer(scenariosData, residualsData) {
+  const bodyEl = document.getElementById("methodologyBody");
+  const metaEl = document.getElementById("methodologySummaryMeta");
+  if (!bodyEl) return;
+
+  const meth = (scenariosData && scenariosData.methodology) || null;
+  if (!meth && !residualsData) {
+    bodyEl.innerHTML = `<div class="feed-empty mono">Methodology and residual artifacts unavailable.</div>`;
+    return;
+  }
+
+  if (metaEl && meth) {
+    metaEl.textContent = `Python ${meth.python_version} · ${meth.cpu_count} vCPU · seed ${meth.seed} · 24h/7d Residuals`;
+  }
+
+  const pkgs = meth && meth.installed_packages
+    ? Object.entries(meth.installed_packages)
+        .filter(([, v]) => Boolean(v))
+        .map(([k, v]) => `${k} ${v}`)
+        .join(", ")
+    : "--";
+  const solvers = (meth && meth.solvers) || {};
+  const qoco = solvers.qoco_socp || {};
+  const mpc = solvers.hcw_mpc || {};
+  const osqp = solvers.osqp_qp || {};
+  const sw = (meth && meth.space_weather_provenance) || {};
+
+  let residualRows = "";
+  if (residualsData && residualsData.arcs) {
+    const labelMap = {
+      brahe_j2_brouwer_lyddane_init: "brahe 1.10.0 J2 (Brouwer-Lyddane)",
+      brahe_j2_direct_osculating_init: "brahe 1.10.0 J2 (direct osculating)",
+      sgp4_kozai_matched_mean_motion: "sgp4 2.25 (Kozai-matched n)",
+      sgp4_build_sgp4_satrec_direct: "sgp4 2.25 (direct satrec init)",
+    };
+    const rows = [];
+    for (const arcKey of ["24h", "7d"]) {
+      const arc = residualsData.arcs[arcKey];
+      if (!arc || !arc.comparisons) continue;
+      for (const [compKey, c] of Object.entries(arc.comparisons)) {
+        rows.push(`
+          <tr>
+            <td>${escapeHtml(arcKey)}</td>
+            <td>${escapeHtml(labelMap[compKey] || compKey)}</td>
+            <td>${escapeHtml(c.frame)}</td>
+            <td class="num">${(c.pos_err_max_m / 1000).toFixed(3)} km</td>
+            <td class="num">${(c.pos_err_rms_m / 1000).toFixed(3)} km</td>
+            <td class="num">${c.vel_err_max_ms.toFixed(3)} m/s</td>
+            <td class="num">${c.runtime_ms.toFixed(2)} ms</td>
+          </tr>
+        `);
+      }
+    }
+    residualRows = rows.join("");
+  }
+
+  const verifyCmd = `node -e "const fs=require('fs'),c=require('crypto'),b=JSON.parse(fs.readFileSync('sovrelt-audit-bundle-nominal.json','utf8')),s=v=>v===undefined||v===null?'null':typeof v!=='object'?JSON.stringify(v):Array.isArray(v)?'['+v.map(s).join(',')+']':'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+s(v[k])).join(',')+'}';console.log(c.createHash('sha256').update(s(b.payload)).digest('hex')===b.payload_sha256);"`;
+
+  bodyEl.innerHTML = `
+    <div class="meth-grid">
+      <div class="meth-card">
+        <h3>Host &amp; Runtime</h3>
+        <div class="meth-row"><span>Platform</span><strong>${escapeHtml(meth ? meth.platform : "--")}</strong></div>
+        <div class="meth-row"><span>CPU</span><strong>${escapeHtml(meth ? meth.cpu : "--")}</strong></div>
+        <div class="meth-row"><span>Logical Cores</span><strong>${escapeHtml(meth ? meth.cpu_count : "--")}</strong></div>
+        <div class="meth-row"><span>Python</span><strong>${escapeHtml(meth ? meth.python_version : "--")}</strong></div>
+        <div class="meth-row"><span>Packages</span><strong>${escapeHtml(pkgs)}</strong></div>
+      </div>
+
+      <div class="meth-card">
+        <h3>Solver Dimensions &amp; Tolerances</h3>
+        <div class="meth-row"><span>${escapeHtml(qoco.backend || "qoco-socp")}</span><strong>${escapeHtml(qoco.dimensions || "--")}</strong></div>
+        <div class="meth-row"><span>SOCP tol</span><strong>abs ${escapeHtml(qoco.abstol ?? "--")} / rel ${escapeHtml(qoco.reltol ?? "--")}</strong></div>
+        <div class="meth-row"><span>${escapeHtml(mpc.backend || "qoco-socp-mpc")}</span><strong>${escapeHtml(mpc.dimensions || "--")} (N=${escapeHtml(mpc.horizon ?? "--")})</strong></div>
+        <div class="meth-row"><span>MPC tol</span><strong>abs ${escapeHtml(mpc.abstol ?? "--")} / rel ${escapeHtml(mpc.reltol ?? "--")}</strong></div>
+        <div class="meth-row"><span>${escapeHtml(osqp.backend || "osqp-qp")}</span><strong>eps ${escapeHtml(osqp.eps_abs ?? "--")} / max_iter ${escapeHtml(osqp.max_iter ?? "--")}</strong></div>
+      </div>
+
+      <div class="meth-card">
+        <h3>NOAA SWPC Offline Fixture</h3>
+        <div class="meth-row"><span>File</span><strong>${escapeHtml(sw.fixture_file || "--")}</strong></div>
+        <div class="meth-row"><span>Schema</span><strong>${escapeHtml(sw.schema || "--")}</strong></div>
+        <div class="meth-row"><span>G4 Timestamp</span><strong>${escapeHtml(sw.g4_timestamp_utc || "--")}</strong></div>
+        <div class="meth-row"><span>G4 Kp / Flux</span><strong>${escapeHtml(sw.g4_kp_index ?? "--")} / ${escapeHtml(sw.g4_proton_flux_pfu ?? "--")} pfu</strong></div>
+        <div class="meth-row"><span>Network</span><strong>Offline fixture (no live call)</strong></div>
+      </div>
+    </div>
+
+    ${
+      residualRows
+        ? `
+      <div class="table-scroll">
+        <table class="bench-table">
+          <thead>
+            <tr>
+              <th>Arc</th>
+              <th>Reference Comparator</th>
+              <th>Frame</th>
+              <th class="num">Pos Max</th>
+              <th class="num">Pos RMS</th>
+              <th class="num">Vel Max</th>
+              <th class="num">Runtime</th>
+            </tr>
+          </thead>
+          <tbody>${residualRows}</tbody>
+        </table>
+      </div>
+    `
+        : ""
+    }
+
+    <p class="meth-note">
+      <strong>Audit Bundle Verification (<code>ecmascript-json-sorted-keys-compact</code>):</strong>
+      <code>payload_sha256</code> hashes the compact sorted-key canonical serialization of the <code>payload</code> object rather than the pretty-printed file bytes. Verify locally with Node.js (Python <code>json.dumps</code> can differ on float formatting such as <code>1000.0</code> vs <code>1000</code> or <code>1e-08</code> vs <code>1e-8</code>):<br />
+      <code style="display:block;margin-top:6px;word-break:break-all;">${escapeHtml(verifyCmd)}</code>
+    </p>
+
+    <p class="meth-note">
+      ${sw.attribution ? `${escapeHtml(sw.attribution)} ` : ""}
+      ${residualsData && residualsData.notes ? `${escapeHtml(residualsData.notes)} ` : ""}
+      ${escapeHtml((residualsData && residualsData.optional_ci_lanes) || (meth && meth.optional_ci_lanes) || "Orekit and Basilisk cross-checks remain optional Docker/CI lanes.")}
+    </p>
   `;
 }
 
@@ -190,7 +1297,7 @@ function hydrateBenchmarkTables(summary, wcet, wave2) {
             <td class="num">${arm.mean_unique_events_captured.toFixed(2)}</td>
             <td class="num">${arm.mean_wasted_downlink_mb.toFixed(1)}</td>
             <td class="num">${arm.mean_total_dv_ms.toFixed(3)}</td>
-            <td class="num">${arm.total_invariant_violations}</td>
+            <td class="num">${escapeHtml(arm.total_invariant_violations)}</td>
             <td class="num">${arm.max_shield_p99_ms.toFixed(4)}</td>
           </tr>
         `;
@@ -211,7 +1318,7 @@ function hydrateBenchmarkTables(summary, wcet, wave2) {
         const cls = name === "qoco-socp" ? ' class="row-highlight"' : "";
         return `
           <tr${cls}>
-            <td>${name}</td>
+            <td>${escapeHtml(name)}</td>
             <td class="num">${row.median_ms.toFixed(3)}</td>
             <td class="num">${row.p95_ms.toFixed(3)}</td>
             <td class="num">${row.p99_ms.toFixed(3)}</td>
@@ -240,8 +1347,8 @@ function hydrateBenchmarkTables(summary, wcet, wave2) {
     wave2Wrap.innerHTML = `
       <article class="wave2-card">
         <h3 class="wave2-card-title">12-Step HCW MPC WCET</h3>
-        <div class="wave2-kv"><span>Backend</span><strong>${mpc.backend}</strong></div>
-        <div class="wave2-kv"><span>Iterations / Horizon</span><strong>${mpc.iters} / N=${mpc.horizon}</strong></div>
+        <div class="wave2-kv"><span>Backend</span><strong>${escapeHtml(mpc.backend)}</strong></div>
+        <div class="wave2-kv"><span>Iterations / Horizon</span><strong>${escapeHtml(mpc.iters)} / N=${escapeHtml(mpc.horizon)}</strong></div>
         <div class="wave2-kv"><span>Median</span><strong>${mpc.median_ms.toFixed(3)} ms</strong></div>
         <div class="wave2-kv"><span>P95 / P99</span><strong>${mpc.p95_ms.toFixed(3)} / ${mpc.p99_ms.toFixed(3)} ms</strong></div>
         <div class="wave2-kv"><span>Max WCET</span><strong>${mpc.max_ms.toFixed(3)} ms</strong></div>
@@ -266,7 +1373,7 @@ function hydrateBenchmarkTables(summary, wcet, wave2) {
 
       <article class="wave2-card">
         <h3 class="wave2-card-title">CARA Foster vs Chan Pc</h3>
-        <div class="wave2-kv"><span>Backend / Feasible</span><strong class="val-cyan">${cara.backend} (${cara.feasible ? "YES" : "NO"})</strong></div>
+        <div class="wave2-kv"><span>Backend / Feasible</span><strong class="val-cyan">${escapeHtml(cara.backend)} (${cara.feasible ? "YES" : "NO"})</strong></div>
         <div class="wave2-kv"><span>HBR / TCA</span><strong>${cara.hbr_m.toFixed(0)} m / ${cara.tca_s.toFixed(0)} s</strong></div>
         <div class="wave2-kv"><span>Initial Pc (Foster)</span><strong class="val-red">${cara.pc_foster_initial.toExponential(3)}</strong></div>
         <div class="wave2-kv"><span>Initial Pc (Chan)</span><strong class="val-red">${cara.pc_chan_initial.toExponential(3)}</strong></div>
@@ -296,6 +1403,8 @@ async function initLab() {
 
   const armTabs = Array.from(document.querySelectorAll("[data-sbx-arm]"));
   const faultBtns = Array.from(document.querySelectorAll("[data-sbx-fault]"));
+  const presetBtns = Array.from(document.querySelectorAll("[data-sbx-preset]"));
+  const fdirTabs = Array.from(document.querySelectorAll("[data-fdir-tab]"));
   const armMetricsEl = document.getElementById("sbxArmMetrics");
   const diagramEl = document.getElementById("sbxDiagramWrap");
   const titleEl = document.getElementById("sbxScenarioTitle");
@@ -305,17 +1414,65 @@ async function initLab() {
   const codesEl = document.getElementById("sbxCodes");
   const solveEl = document.getElementById("sbxSolveMs");
   const hashEl = document.getElementById("sbxHash");
+  const readoutDvEl = document.getElementById("sbxReadoutDv");
+  const readoutModeEl = document.getElementById("sbxReadoutMode");
+  const readoutYieldEl = document.getElementById("sbxReadoutYield");
+  const readoutLblDvEl = document.getElementById("sbxReadoutLblDv");
+  const readoutLblModeEl = document.getElementById("sbxReadoutLblMode");
+  const readoutLblYieldEl = document.getElementById("sbxReadoutLblYield");
+  const presetDetailEl = document.getElementById("sbxPresetDetail");
+  const downloadBtn = document.getElementById("downloadAuditBtn");
+  const downloadStatusEl = document.getElementById("auditDownloadStatus");
   const auditFeedEl = document.getElementById("sbxAuditFeed");
   const speedupEl = document.getElementById("sbxSpeedup");
 
+  const verifierLoadBtn = document.getElementById("verifierLoadBtn");
+  const verifierTamperBtn = document.getElementById("verifierTamperBtn");
+  const verifierResetBtn = document.getElementById("verifierResetBtn");
+  const verifierFileInput = document.getElementById("verifierFileInput");
+  const verifierDropzone = document.getElementById("verifierDropzone");
+  const verifierDropText = document.getElementById("verifierDropText");
+  const verifierResultEl = document.getElementById("verifierResult");
+  const verifierStatusBadge = document.getElementById("verifierStatusBadge");
+  const verifierChecksSummary = document.getElementById("verifierChecksSummary");
+  const verifierTamperNote = document.getElementById("verifierTamperNote");
+  const verifierExpectedHash = document.getElementById("verifierExpectedHash");
+  const verifierComputedHash = document.getElementById("verifierComputedHash");
+  const verifierChecksList = document.getElementById("verifierChecksList");
+
+  const wasmMetaEl = document.querySelector('meta[name="sovrelt-wasm"]');
+  const wasmReady = Boolean(wasmMetaEl && wasmMetaEl.getAttribute("content") === "ready");
+  const wasmStatusBadge = document.getElementById("wasmStatusBadge");
+  const wasmRunBtn = document.getElementById("wasmRunBtn");
+  const wasmRunStatus = document.getElementById("wasmRunStatus");
+  const wasmOutDv = document.getElementById("wasmOutDv");
+  const wasmOutStatus = document.getElementById("wasmOutStatus");
+  const wasmOutTime = document.getElementById("wasmOutTime");
+  const wasmSliders = [
+    ["wasmDvX", "wasmDvXVal"],
+    ["wasmDvY", "wasmDvYVal"],
+    ["wasmDvZ", "wasmDvZVal"],
+    ["wasmDvMax", "wasmDvMaxVal"],
+    ["wasmKozB0", "wasmKozB0Val"],
+  ];
+
   const state = {
     activeArm: "C",
+    activeKind: "scenario",
     activeScenario: "nominal",
+    activePreset: null,
+    activeFdirTab: "ephemeris",
     summary: null,
     wcet: null,
     wave2: null,
+    residuals: null,
     scenariosData: null,
     auditLog: [],
+    lastExportedBundle: null,
+    verifierCleanBundle: null,
+    verifierCurrentBundle: null,
+    verifierLabel: "",
+    verifierMutation: null,
   };
 
   function renderArmMetrics() {
@@ -327,7 +1484,7 @@ async function initLab() {
       <div class="metric-cell"><span class="metric-lbl">UNIQUE EVENTS</span><strong class="metric-val mono">${armObj.mean_unique_events_captured.toFixed(2)}</strong></div>
       <div class="metric-cell"><span class="metric-lbl">WASTED DL</span><strong class="metric-val mono">${armObj.mean_wasted_downlink_mb.toFixed(1)} MB</strong></div>
       <div class="metric-cell"><span class="metric-lbl">TOTAL dV</span><strong class="metric-val mono">${armObj.mean_total_dv_ms.toFixed(3)} m/s</strong></div>
-      <div class="metric-cell"><span class="metric-lbl">VIOLATIONS</span><strong class="metric-val mono val-cyan">${armObj.total_invariant_violations}</strong></div>
+      <div class="metric-cell"><span class="metric-lbl">VIOLATIONS</span><strong class="metric-val mono val-cyan">${escapeHtml(armObj.total_invariant_violations)}</strong></div>
       <div class="metric-cell"><span class="metric-lbl">SHIELD P99</span><strong class="metric-val mono">${armObj.max_shield_p99_ms.toFixed(4)} ms</strong></div>
     `;
   }
@@ -348,15 +1505,18 @@ async function initLab() {
         const codes = Array.isArray(entry.violated_codes) && entry.violated_codes.length
           ? entry.violated_codes.join(", ")
           : "NONE";
+        const modeSuffix = entry.fdir_mode && entry.fdir_mode !== "NOMINAL"
+          ? ` | FDIR: ${entry.fdir_mode}`
+          : "";
         const cls = decisionClass(entry.decision);
         const h = String(entry.audit_hash_sha256 || "");
         return `
           <div class="feed-row mono">
-            <span class="feed-id">${entry.proposal_id}</span>
-            <span class="feed-dec ${cls}">${entry.decision}</span>
+            <span class="feed-id">${escapeHtml(entry.proposal_id)}</span>
+            <span class="feed-dec ${cls}">${escapeHtml(entry.decision)}</span>
             <span class="feed-time">${formatMs(entry.solve_ms, 4)}</span>
-            <span class="feed-hash" title="${h}">${h.slice(0, 14)}..</span>
-            <span class="feed-codes">${codes}</span>
+            <span class="feed-hash" title="${escapeHtml(h)}">${escapeHtml(h.slice(0, 14))}..</span>
+            <span class="feed-codes">${escapeHtml(codes)}${escapeHtml(modeSuffix)}</span>
           </div>
         `;
       })
@@ -382,10 +1542,25 @@ async function initLab() {
     }
     if (codesEl) {
       if (sc.violated_codes && sc.violated_codes.length) {
-        codesEl.innerHTML = sc.violated_codes.map((code) => `<span class="code-chip mono">${code}</span>`).join("");
+        codesEl.innerHTML = sc.violated_codes.map((code) => `<span class="code-chip mono">${escapeHtml(code)}</span>`).join("");
       } else {
         codesEl.innerHTML = `<span class="code-chip mono is-nominal">ALL INVARIANTS NOMINAL</span>`;
       }
+    }
+    if (readoutLblDvEl) readoutLblDvEl.textContent = "Issued dV";
+    if (readoutLblModeEl) readoutLblModeEl.textContent = "Issued Mode";
+    if (readoutLblYieldEl) readoutLblYieldEl.textContent = "Miss / Viol";
+    if (readoutDvEl) readoutDvEl.textContent = `${Number(sc.issued_dv_norm_ms).toFixed(4)} m/s`;
+    if (readoutModeEl) readoutModeEl.textContent = sc.issued_mode;
+    if (readoutYieldEl) {
+      readoutYieldEl.textContent =
+        sc.pre_miss_m !== null && sc.post_miss_m !== null
+          ? `${sc.pre_miss_m.toFixed(0)}->${sc.post_miss_m.toFixed(0)} m`
+          : "0 violations";
+    }
+    if (presetDetailEl) {
+      presetDetailEl.hidden = true;
+      presetDetailEl.innerHTML = "";
     }
     if (diagramEl) {
       diagramEl.innerHTML = buildScenarioSvg(state.activeScenario, sc, state.scenariosData.envelope);
@@ -403,44 +1578,648 @@ async function initLab() {
     }
   }
 
-  armTabs.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.activeArm = btn.getAttribute("data-sbx-arm") || "C";
-      armTabs.forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle("is-active", active);
-        b.setAttribute("aria-selected", active ? "true" : "false");
+  function renderPreset(pushAudit = false) {
+    if (!state.scenariosData || !state.scenariosData.adversarial_presets) return;
+    const pr = state.scenariosData.adversarial_presets[state.activePreset];
+    if (!pr) return;
+    const rep = pr.report || {};
+    const modeKeys = Object.keys(rep.fdir_mode_counts || {});
+    const primaryMode =
+      modeKeys.find((m) => m !== "NOMINAL") || pr.issued_mode || "NOMINAL";
+
+    if (titleEl) titleEl.textContent = pr.title;
+    if (descEl) descEl.textContent = pr.description;
+    if (propEl) propEl.textContent = pr.proposal_summary;
+    if (decisionEl) {
+      decisionEl.textContent = `${pr.decision} // ${primaryMode}`;
+      const pillCls =
+        primaryMode === "LOCAL_ISOLATED"
+          ? "is-warning"
+          : decisionClass(pr.decision);
+      decisionEl.className = `decision-pill mono ${pillCls}`;
+    }
+    if (solveEl) solveEl.textContent = formatMs(pr.solve_ms, 4);
+    if (hashEl) {
+      hashEl.textContent = pr.audit_hash_sha256;
+      hashEl.setAttribute("title", pr.audit_hash_sha256);
+    }
+    if (state.activePreset === "dual_operator_tcas") {
+      if (readoutLblDvEl) readoutLblDvEl.textContent = "dV A / B Split";
+      if (readoutLblModeEl) readoutLblModeEl.textContent = "ROW Frame";
+      if (readoutLblYieldEl) readoutLblYieldEl.textContent = "Miss / Viol";
+      if (readoutDvEl) {
+        readoutDvEl.textContent = `${Number(pr.dv_a_norm_ms ?? 0).toFixed(3)} / ${Number(pr.dv_b_norm_ms ?? 0).toFixed(3)} m/s`;
+      }
+      if (readoutModeEl) readoutModeEl.textContent = `${primaryMode} · ${pr.wire_byte_size ?? 256} B`;
+      if (readoutYieldEl) {
+        readoutYieldEl.textContent = `${Number(pr.pre_miss_m ?? 0).toFixed(0)}->${Number(pr.post_miss_m ?? 0).toFixed(0)} m | V:${rep.invariant_violations ?? 0}`;
+      }
+    } else if (state.activePreset === "orbital_compute_g4_storm") {
+      if (readoutLblDvEl) readoutLblDvEl.textContent = "Peak Temp (Shld/Un)";
+      if (readoutLblModeEl) readoutLblModeEl.textContent = "Alt Saved / Floor";
+      if (readoutLblYieldEl) readoutLblYieldEl.textContent = "Viol (Shld vs Un)";
+      if (readoutDvEl) {
+        readoutDvEl.textContent = `${Number(pr.max_temp_c_shielded ?? 0).toFixed(1)} / ${Number(pr.max_temp_c_unshielded ?? 0).toFixed(2)} C`;
+      }
+      if (readoutModeEl) {
+        readoutModeEl.textContent = `${Number(pr.alt_saved_m ?? 0).toFixed(1)} m / ${Number(pr.alt_loss_hard_floor_m ?? 120).toFixed(0)} m`;
+      }
+      if (readoutYieldEl) {
+        readoutYieldEl.textContent = `${pr.invariant_violations_shielded ?? 0} vs ${pr.invariant_violations_unshielded ?? 0}`;
+      }
+    } else {
+      if (readoutLblDvEl) readoutLblDvEl.textContent = "dV / Overhead";
+      if (readoutLblModeEl) readoutLblModeEl.textContent = "FDIR / Mode";
+      if (readoutLblYieldEl) readoutLblYieldEl.textContent = "Usable / Viol";
+      if (readoutDvEl) {
+        readoutDvEl.textContent = `${Number(rep.total_dv_ms || 0).toFixed(3)} m/s (+${Number(rep.delta_v_overhead_ms || 0).toFixed(2)})`;
+      }
+      if (readoutModeEl) readoutModeEl.textContent = primaryMode;
+      if (readoutYieldEl) {
+        readoutYieldEl.textContent = `${rep.usable_captures ?? 0}/${rep.total_captures_attempted ?? 0} | V:${rep.invariant_violations ?? 0}`;
+      }
+    }
+    if (presetDetailEl) {
+      const detailHtml = buildPresetDetailHtml(state.activePreset, pr);
+      presetDetailEl.hidden = !detailHtml;
+      presetDetailEl.innerHTML = detailHtml;
+    }
+    if (codesEl) {
+      const chips = [];
+      if (pr.violated_codes && pr.violated_codes.length) {
+        pr.violated_codes.forEach((code) => chips.push(`<span class="code-chip mono">${escapeHtml(code)}</span>`));
+      }
+      if (primaryMode !== "NOMINAL" && primaryMode !== pr.issued_mode) {
+        chips.push(`<span class="code-chip mono is-nominal">FDIR: ${escapeHtml(primaryMode)}</span>`);
+      }
+      if (!chips.length) {
+        chips.push(`<span class="code-chip mono is-nominal">ALL INVARIANTS NOMINAL</span>`);
+      }
+      codesEl.innerHTML = chips.join("");
+    }
+    if (diagramEl) {
+      diagramEl.innerHTML = buildPresetSvg(state.activePreset, pr);
+    }
+
+    if (pushAudit) {
+      state.auditLog.unshift({
+        proposal_id: pr.proposal_id,
+        decision: pr.decision,
+        solve_ms: pr.solve_ms,
+        audit_hash_sha256: pr.audit_hash_sha256,
+        fdir_mode: primaryMode,
+        violated_codes: Array.isArray(pr.violated_codes) ? pr.violated_codes : [],
       });
-      renderArmMetrics();
+      renderAuditFeed();
+    }
+  }
+
+  async function downloadAuditBundle() {
+    if (!state.scenariosData) return;
+    if (downloadStatusEl) {
+      downloadStatusEl.className = "sbx-download-status";
+      downloadStatusEl.textContent = "Computing SHA-256 digest...";
+    }
+    const isPreset = state.activeKind === "preset" && state.activePreset;
+    const slug = isPreset ? state.activePreset : state.activeScenario;
+    const record = isPreset
+      ? state.scenariosData.adversarial_presets[state.activePreset]
+      : state.scenariosData.scenarios[state.activeScenario];
+
+    const payload = {
+      schema: "sovrelt-audit-bundle-v1",
+      source: "https://sovrelt-site.vercel.app/lab/",
+      kind: isPreset ? "adversarial_preset" : "shield_scenario",
+      preset_id: slug,
+      arm_selected: state.activeArm,
+      backend: state.scenariosData.backend,
+      epoch_utc: state.scenariosData.epoch_utc,
+      envelope: state.scenariosData.envelope,
+      record,
+      methodology: state.scenariosData.methodology || null,
+      recent_verdicts: state.auditLog.slice(0, 8),
+    };
+
+    const envelopeHash = payload.envelope && typeof payload.envelope === "object"
+      ? await computeSha256Hex(canonicalStringify(payload.envelope))
+      : null;
+    if (payload.envelope && typeof payload.envelope === "object" && !envelopeHash) {
+      if (downloadStatusEl) {
+        downloadStatusEl.className = "sbx-download-status is-error";
+        downloadStatusEl.textContent =
+          "Web Crypto SHA-256 unavailable (requires HTTPS or localhost).";
+      }
+      return;
+    }
+    const envelopeCommitmentHex = envelopeHash ? envelopeHash.slice(0, 32) : undefined;
+    if (envelopeCommitmentHex) {
+      payload.envelope_commitment_hex = envelopeCommitmentHex;
+    }
+
+    const canonical = canonicalStringify(payload);
+    const digest = await computeSha256Hex(canonical);
+    if (!digest) {
+      if (downloadStatusEl) {
+        downloadStatusEl.className = "sbx-download-status is-error";
+        downloadStatusEl.textContent =
+          "Web Crypto SHA-256 unavailable (requires HTTPS or localhost).";
+      }
+      return;
+    }
+
+    const signedBundle = {
+      canonical_encoding: "ecmascript-json-sorted-keys-compact",
+      ...(envelopeCommitmentHex ? { envelope_commitment_hex: envelopeCommitmentHex } : {}),
+      payload_sha256: digest,
+      payload,
+    };
+    state.lastExportedBundle = cloneJson(signedBundle);
+    const blob = new Blob([JSON.stringify(signedBundle, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `sovrelt-audit-bundle-${slug}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+
+    if (downloadStatusEl) {
+      downloadStatusEl.className = "sbx-download-status is-ok";
+      downloadStatusEl.textContent = `Downloaded ${slug} (sha256:${digest.slice(0, 12)}..)`;
+    }
+  }
+
+  function activateArmTab(btn, { focus = false } = {}) {
+    state.activeArm = btn.getAttribute("data-sbx-arm") || "C";
+    armTabs.forEach((b) => {
+      const active = b === btn;
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-selected", active ? "true" : "false");
+      b.setAttribute("tabindex", active ? "0" : "-1");
+    });
+    if (armMetricsEl && btn.id) {
+      armMetricsEl.setAttribute("aria-labelledby", btn.id);
+    }
+    if (focus) btn.focus();
+    renderArmMetrics();
+  }
+
+  armTabs.forEach((btn, idx) => {
+    btn.addEventListener("click", () => activateArmTab(btn));
+    btn.addEventListener("keydown", (e) => {
+      let nextIdx = -1;
+      if (e.key === "ArrowRight") nextIdx = (idx + 1) % armTabs.length;
+      else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + armTabs.length) % armTabs.length;
+      else if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = armTabs.length - 1;
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        activateArmTab(armTabs[nextIdx], { focus: true });
+      }
     });
   });
 
   faultBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
+      state.activeKind = "scenario";
+      state.activePreset = null;
       state.activeScenario = btn.getAttribute("data-sbx-fault") || "nominal";
       faultBtns.forEach((b) => b.classList.toggle("is-active", b === btn));
+      presetBtns.forEach((b) => b.classList.remove("is-active"));
       renderScenario(true);
     });
   });
 
+  presetBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.activeKind = "preset";
+      state.activePreset = btn.getAttribute("data-sbx-preset") || "ephemeris_bias";
+      faultBtns.forEach((b) => b.classList.remove("is-active"));
+      presetBtns.forEach((b) => b.classList.toggle("is-active", b === btn));
+      renderPreset(true);
+    });
+  });
+
+  const fdirPanelBody = document.getElementById("fdirPanelBody");
+  function activateFdirTab(btn, { focus = false } = {}) {
+    state.activeFdirTab = btn.getAttribute("data-fdir-tab") || "ephemeris";
+    fdirTabs.forEach((b) => {
+      const active = b === btn;
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-selected", active ? "true" : "false");
+      b.setAttribute("tabindex", active ? "0" : "-1");
+    });
+    if (fdirPanelBody && btn.id) {
+      fdirPanelBody.setAttribute("aria-labelledby", btn.id);
+    }
+    if (focus) btn.focus();
+    renderFdirPanel(state.scenariosData, state.activeFdirTab);
+  }
+
+  fdirTabs.forEach((btn, idx) => {
+    btn.addEventListener("click", () => activateFdirTab(btn));
+    btn.addEventListener("keydown", (e) => {
+      let nextIdx = -1;
+      if (e.key === "ArrowRight") nextIdx = (idx + 1) % fdirTabs.length;
+      else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + fdirTabs.length) % fdirTabs.length;
+      else if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = fdirTabs.length - 1;
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        activateFdirTab(fdirTabs[nextIdx], { focus: true });
+      }
+    });
+  });
+
+  if (downloadBtn) {
+    downloadBtn.addEventListener("click", () => {
+      downloadAuditBundle().catch((err) => {
+        if (downloadStatusEl) {
+          downloadStatusEl.className = "sbx-download-status is-error";
+          downloadStatusEl.textContent = `Export failed: ${err.message || err}`;
+        }
+      });
+    });
+  }
+
+  async function verifyAuditBundle(bundle, sourceLabel, mutation) {
+    if (!verifierResultEl || !verifierStatusBadge) return;
+    if (!bundle || typeof bundle !== "object" || !bundle.payload || typeof bundle.payload !== "object" || typeof bundle.payload_sha256 !== "string") {
+      verifierResultEl.className = "verifier-result is-tampered";
+      verifierStatusBadge.className = "decision-pill mono is-violation";
+      verifierStatusBadge.textContent = "TAMPER DETECTED // VERIFICATION REJECTED";
+      if (verifierChecksSummary) {
+        verifierChecksSummary.className = "sbx-download-status is-error";
+        verifierChecksSummary.textContent = "Invalid audit bundle schema (missing payload or payload_sha256).";
+      }
+      if (verifierExpectedHash) verifierExpectedHash.textContent = "--";
+      if (verifierComputedHash) verifierComputedHash.textContent = "--";
+      if (verifierTamperNote) {
+        verifierTamperNote.hidden = true;
+        verifierTamperNote.textContent = "";
+      }
+      if (verifierChecksList) verifierChecksList.innerHTML = "";
+      return;
+    }
+
+    const declared = bundle.payload_sha256.trim().toLowerCase();
+    const computed = await computeSha256Hex(canonicalStringify(bundle.payload));
+    if (!computed) {
+      verifierResultEl.className = "verifier-result is-tampered";
+      verifierStatusBadge.className = "decision-pill mono is-warning";
+      verifierStatusBadge.textContent = "WEB CRYPTO UNAVAILABLE";
+      if (verifierChecksSummary) verifierChecksSummary.textContent = "SHA-256 verification requires HTTPS or localhost.";
+      if (verifierExpectedHash) verifierExpectedHash.textContent = declared;
+      if (verifierComputedHash) verifierComputedHash.textContent = "--";
+      return;
+    }
+
+    const preChecks = [];
+    if (Object.prototype.hasOwnProperty.call(bundle, "canonical_encoding")) {
+      const encOk = bundle.canonical_encoding === "ecmascript-json-sorted-keys-compact";
+      preChecks.push({
+        label: "canonical_encoding",
+        ok: encOk,
+        detail: encOk ? "ecmascript-json-sorted-keys-compact" : `UNKNOWN(${String(bundle.canonical_encoding)})`,
+      });
+    }
+
+    const hashFormatOk = /^[0-9a-f]{64}$/.test(declared);
+    const hashOk = hashFormatOk && declared === computed;
+    preChecks.push({
+      label: "payload_sha256",
+      ok: hashOk,
+      detail: !hashFormatOk ? "INVALID_HEX" : hashOk ? "MATCH" : "MISMATCH",
+    });
+
+    const hasEnvelope = Boolean(bundle.payload.envelope && typeof bundle.payload.envelope === "object");
+    if (hasEnvelope) {
+      const expectedEnvCommit = (await computeSha256Hex(canonicalStringify(bundle.payload.envelope))).slice(0, 32);
+      const bundleEnv = typeof bundle.envelope_commitment_hex === "string" ? bundle.envelope_commitment_hex.trim().toLowerCase() : null;
+      const payloadEnv = typeof bundle.payload.envelope_commitment_hex === "string" ? bundle.payload.envelope_commitment_hex.trim().toLowerCase() : null;
+      if (!bundleEnv || !payloadEnv) {
+        preChecks.push({
+          label: "envelope_commitment_hex",
+          ok: false,
+          detail: !bundleEnv && !payloadEnv ? "MISSING" : !bundleEnv ? "BUNDLE_MISSING" : "PAYLOAD_MISSING",
+        });
+      } else {
+        const bundleEnvOk = bundleEnv === expectedEnvCommit;
+        const payloadEnvOk = payloadEnv === expectedEnvCommit;
+        preChecks.push({
+          label: "envelope_commitment_hex",
+          ok: bundleEnvOk && payloadEnvOk,
+          detail: bundleEnvOk && payloadEnvOk
+            ? "MATCH"
+            : !bundleEnvOk && !payloadEnvOk
+              ? `MISMATCH(expected ${expectedEnvCommit.slice(0, 8)}..)`
+              : !bundleEnvOk
+                ? "BUNDLE_MISMATCH"
+                : "PAYLOAD_MISMATCH",
+        });
+      }
+    }
+
+    const ed25519 = await verifyEd25519Receipt(bundle.payload);
+    const checks = [...preChecks, ...ed25519.checks, ...runConvexInvariantChecks(bundle)];
+    const failedChecks = checks.filter((c) => !c.ok);
+    const sigFailed = ed25519.status === "INVALID";
+    const allPass = hashOk && !sigFailed && checks.length > 0 && failedChecks.length === 0;
+
+    if (verifierExpectedHash) verifierExpectedHash.textContent = declared;
+    if (verifierComputedHash) verifierComputedHash.textContent = computed;
+    if (verifierDropText && sourceLabel) verifierDropText.textContent = `LOADED: ${sourceLabel}`;
+
+    if (verifierTamperNote) {
+      if (mutation) {
+        verifierTamperNote.hidden = false;
+        verifierTamperNote.innerHTML = `MUTATED FIELD: <strong>${escapeHtml(mutation.path)}</strong> (${escapeHtml(formatNumCompact(mutation.before))} -&gt; ${escapeHtml(formatNumCompact(mutation.after))} ${escapeHtml(mutation.unit)}, delta ${escapeHtml(mutation.delta)} ${escapeHtml(mutation.unit)}) without recomputing payload_sha256.`;
+      } else if (!hashOk) {
+        verifierTamperNote.hidden = false;
+        verifierTamperNote.textContent = "HASH MISMATCH: recomputed canonical SHA-256 differs from declared payload_sha256.";
+      } else if (failedChecks.length) {
+        verifierTamperNote.hidden = false;
+        verifierTamperNote.textContent = `FAILED CHECK(S): ${failedChecks.map((c) => `${c.label} (${c.detail})`).join("; ")}`;
+      } else {
+        verifierTamperNote.hidden = true;
+        verifierTamperNote.textContent = "";
+      }
+    }
+
+    const scopeNote = ed25519.metadataCovered ? " | signed scope includes canonical metadata" : "";
+    if (allPass) {
+      if (ed25519.status === "VERIFIED") {
+        const isDemoKey =
+          !ed25519.keyOrigin ||
+          ed25519.keyOrigin === "deterministic-demo-seed" ||
+          /demo|seed|test/i.test(ed25519.keyOrigin);
+        verifierResultEl.className = "verifier-result is-verified";
+        verifierStatusBadge.className = isDemoKey ? "decision-pill mono is-warning" : "decision-pill mono is-nominal";
+        verifierStatusBadge.textContent = isDemoKey
+          ? "VERIFIED // HASH + DEMO ED25519 (NON-PRODUCTION KEY)"
+          : "VERIFIED // SIGNATURE + BOUNDS";
+        if (verifierChecksSummary) {
+          verifierChecksSummary.className = "sbx-download-status is-ok";
+          verifierChecksSummary.textContent = `${checks.length}/${checks.length} checks PASS | Ed25519 dual-sig valid (${ed25519.keyOrigin || "unknown key origin"})${scopeNote}`;
+        }
+      } else {
+        verifierResultEl.className = "verifier-result is-verified";
+        verifierStatusBadge.className = "decision-pill mono is-warning";
+        verifierStatusBadge.textContent = "INTEGRITY OK // SHA-256 + BOUNDS (NO SIG PROOF)";
+        if (verifierChecksSummary) {
+          verifierChecksSummary.className = "sbx-download-status";
+          const sigNote = ed25519.status === "UNSUPPORTED" ? "Ed25519 WebCrypto unsupported in this browser" : "No Ed25519 receipt attached";
+          verifierChecksSummary.textContent = `SHA-256 exact match | ${checks.length}/${checks.length} checks PASS | ${sigNote}`;
+        }
+      }
+    } else {
+      verifierResultEl.className = "verifier-result is-tampered";
+      verifierStatusBadge.className = "decision-pill mono is-violation";
+      verifierStatusBadge.textContent = "TAMPER DETECTED // VERIFICATION REJECTED";
+      if (verifierChecksSummary) {
+        verifierChecksSummary.className = "sbx-download-status is-error";
+        const reasons = failedChecks.map((c) => c.label).slice(0, 4);
+        const suffix = failedChecks.length > 4 ? ` +${failedChecks.length - 4} more` : "";
+        verifierChecksSummary.textContent = `Rejected (${reasons.join(", ") || "no checks"}${suffix}) | ${checks.length - failedChecks.length}/${checks.length} checks PASS`;
+      }
+    }
+
+    if (verifierChecksList) {
+      verifierChecksList.innerHTML = checks
+        .map(
+          (c) => `
+            <div class="verifier-check-item ${c.ok ? "is-pass" : "is-fail"}">
+              <span>${escapeHtml(c.label)}</span>
+              <strong>${c.ok ? "PASS" : "FAIL"} (${escapeHtml(c.detail)})</strong>
+            </div>
+          `
+        )
+        .join("");
+    }
+  }
+
+  function loadBundleIntoVerifier(bundle, label) {
+    state.verifierCleanBundle = cloneJson(bundle);
+    state.verifierCurrentBundle = cloneJson(bundle);
+    state.verifierLabel = label;
+    state.verifierMutation = null;
+    if (verifierTamperBtn) verifierTamperBtn.disabled = false;
+    if (verifierResetBtn) verifierResetBtn.disabled = true;
+    verifyAuditBundle(state.verifierCurrentBundle, label, null).catch((err) => {
+      if (verifierChecksSummary) {
+        verifierChecksSummary.className = "sbx-download-status is-error";
+        verifierChecksSummary.textContent = `Verification error: ${err.message || err}`;
+      }
+    });
+  }
+
+  function handleVerifierFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        loadBundleIntoVerifier(parsed, file.name);
+      } catch (err) {
+        if (verifierStatusBadge) {
+          verifierStatusBadge.className = "decision-pill mono is-violation";
+          verifierStatusBadge.textContent = "TAMPER DETECTED // VERIFICATION REJECTED";
+        }
+        if (verifierResultEl) verifierResultEl.className = "verifier-result is-tampered";
+        if (verifierChecksSummary) {
+          verifierChecksSummary.className = "sbx-download-status is-error";
+          verifierChecksSummary.textContent = `Invalid JSON file: ${err.message || err}`;
+        }
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  if (verifierLoadBtn) {
+    verifierLoadBtn.addEventListener("click", () => {
+      if (state.lastExportedBundle) {
+        const pid = (state.lastExportedBundle.payload && state.lastExportedBundle.payload.preset_id) || "active";
+        loadBundleIntoVerifier(state.lastExportedBundle, `active-export-${pid}.json`);
+      } else if (state.scenariosData && state.scenariosData.verifier_sample_bundle) {
+        loadBundleIntoVerifier(state.scenariosData.verifier_sample_bundle, "verifier_sample_bundle (dual_operator_tcas)");
+      } else if (verifierChecksSummary) {
+        verifierChecksSummary.className = "sbx-download-status is-error";
+        verifierChecksSummary.textContent = "Sample bundle unavailable.";
+      }
+    });
+  }
+
+  if (verifierTamperBtn) {
+    verifierTamperBtn.addEventListener("click", () => {
+      if (!state.verifierCleanBundle) return;
+      const { tamperedBundle, mutation } = mutateBundleOneByte(state.verifierCleanBundle);
+      if (!mutation) {
+        if (verifierChecksSummary) {
+          verifierChecksSummary.className = "sbx-download-status is-error";
+          verifierChecksSummary.textContent = "No numeric issued delta-v field found to mutate.";
+        }
+        return;
+      }
+      state.verifierCurrentBundle = tamperedBundle;
+      state.verifierMutation = mutation;
+      if (verifierResetBtn) verifierResetBtn.disabled = false;
+      verifyAuditBundle(tamperedBundle, `${state.verifierLabel} [TAMPERED]`, mutation);
+    });
+  }
+
+  if (verifierResetBtn) {
+    verifierResetBtn.addEventListener("click", () => {
+      if (!state.verifierCleanBundle) return;
+      state.verifierCurrentBundle = cloneJson(state.verifierCleanBundle);
+      state.verifierMutation = null;
+      verifierResetBtn.disabled = true;
+      verifyAuditBundle(state.verifierCurrentBundle, state.verifierLabel, null);
+    });
+  }
+
+  if (verifierDropzone && verifierFileInput) {
+    verifierDropzone.addEventListener("click", () => verifierFileInput.click());
+    verifierDropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        verifierFileInput.click();
+      }
+    });
+    verifierFileInput.addEventListener("change", () => {
+      const f = verifierFileInput.files && verifierFileInput.files[0];
+      handleVerifierFile(f);
+      verifierFileInput.value = "";
+    });
+    ["dragenter", "dragover"].forEach((evt) => {
+      verifierDropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        verifierDropzone.classList.add("is-dragover");
+      });
+    });
+    ["dragleave", "drop"].forEach((evt) => {
+      verifierDropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        verifierDropzone.classList.remove("is-dragover");
+      });
+    });
+    verifierDropzone.addEventListener("drop", (e) => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      handleVerifierFile(f);
+    });
+  }
+
+  wasmSliders.forEach(([inputId, valId]) => {
+    const input = document.getElementById(inputId);
+    const out = document.getElementById(valId);
+    if (!input || !out) return;
+    const sync = () => {
+      out.textContent = Number(input.value).toFixed(3);
+    };
+    input.addEventListener("input", sync);
+    sync();
+  });
+
+  if (wasmReady && wasmRunBtn) {
+    const wasmJsUrl = new URL("../wasm/sovrelt_shield.js", window.location.href).href;
+    const workerCtrl = createWasmWorkerController(wasmJsUrl);
+    if (wasmStatusBadge) {
+      wasmStatusBadge.className = "decision-pill mono is-nominal";
+      wasmStatusBadge.textContent = "WASM MODULE READY";
+    }
+    wasmRunBtn.disabled = false;
+    wasmRunBtn.setAttribute("aria-disabled", "false");
+    if (wasmRunStatus) wasmRunStatus.textContent = "Ready to execute QOCOGEN C11 projection in isolated Web Worker.";
+
+    wasmRunBtn.addEventListener("click", async () => {
+      const dvProp = [
+        Number((document.getElementById("wasmDvX") || {}).value || 0),
+        Number((document.getElementById("wasmDvY") || {}).value || 0),
+        Number((document.getElementById("wasmDvZ") || {}).value || 0),
+      ];
+      const dvMax = Number((document.getElementById("wasmDvMax") || {}).value || 0.5);
+      const kozB0 = Number((document.getElementById("wasmKozB0") || {}).value || 0.25);
+      wasmRunBtn.disabled = true;
+      if (wasmRunStatus) {
+        wasmRunStatus.className = "sbx-download-status";
+        wasmRunStatus.textContent = "Running C11 SOCP projection inside Web Worker...";
+      }
+      try {
+        const res = await workerCtrl.solve({ dvProp, dvMax, kozB0 });
+        if (wasmOutDv) {
+          wasmOutDv.textContent = res.rc === 0
+            ? `[${res.dvSafe.map((v) => v.toFixed(3)).join(", ")}]`
+            : "--";
+        }
+        if (wasmOutStatus) wasmOutStatus.textContent = `rc=${res.rc} / st=${res.status}`;
+        if (wasmOutTime) wasmOutTime.textContent = `${res.solveUs.toFixed(1)} us`;
+        if (wasmRunStatus) {
+          wasmRunStatus.className = res.rc === 0 ? "sbx-download-status is-ok" : "sbx-download-status is-error";
+          wasmRunStatus.textContent = res.rc === 0
+            ? "Verified feasible projection returned by Emscripten WASM."
+            : `Solver returned non-zero code rc=${res.rc}.`;
+        }
+      } catch (err) {
+        if (wasmOutDv) wasmOutDv.textContent = "--";
+        if (wasmOutStatus) wasmOutStatus.textContent = "ERROR";
+        if (wasmOutTime) wasmOutTime.textContent = "--";
+        if (wasmRunStatus) {
+          wasmRunStatus.className = "sbx-download-status is-error";
+          wasmRunStatus.textContent = `WASM load/solve error: ${err.message || err}`;
+        }
+      } finally {
+        wasmRunBtn.disabled = false;
+      }
+    });
+  }
+
   try {
-    const [sumRes, wcetRes, scRes, w2Res] = await Promise.all([
+    const [sumRes, wcetRes, scRes, w2Res, resRes] = await Promise.all([
       fetch("../data/phase0-100seed-summary.json"),
       fetch("../data/solver-wcet.json"),
       fetch("../data/sandbox-scenarios.json"),
       fetch("../data/gnc-mpc-wcet.json"),
+      fetch("../data/propagator-residuals.json"),
     ]);
     if (sumRes.ok) state.summary = await sumRes.json();
     if (wcetRes.ok) state.wcet = await wcetRes.json();
     if (scRes.ok) state.scenariosData = await scRes.json();
     if (w2Res.ok) state.wave2 = await w2Res.json();
+    if (resRes.ok) state.residuals = await resRes.json();
 
     if (state.scenariosData && Array.isArray(state.scenariosData.recent_verdicts)) {
       state.auditLog = state.scenariosData.recent_verdicts.slice();
     }
+    const requestedPreset = new URLSearchParams(window.location.search).get("preset");
+    const presetsObj = (state.scenariosData && state.scenariosData.adversarial_presets) || {};
+    const matchedPresetBtn = requestedPreset
+      ? presetBtns.find((b) => b.getAttribute("data-sbx-preset") === requestedPreset)
+      : null;
+    const hasValidPreset = Boolean(
+      requestedPreset &&
+      matchedPresetBtn &&
+      Object.prototype.hasOwnProperty.call(presetsObj, requestedPreset)
+    );
+
     renderArmMetrics();
     renderSpeedup();
-    renderScenario(true);
+    if (hasValidPreset) {
+      state.activeKind = "preset";
+      state.activePreset = requestedPreset;
+      faultBtns.forEach((b) => b.classList.remove("is-active"));
+      presetBtns.forEach((b) => b.classList.toggle("is-active", b === matchedPresetBtn));
+      renderPreset(true);
+      const sandboxEl = document.getElementById("sandbox");
+      if (sandboxEl && !window.location.hash) {
+        sandboxEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    } else {
+      renderScenario(true);
+    }
+    renderFdirPanel(state.scenariosData, state.activeFdirTab);
+    renderMethodologyDrawer(state.scenariosData, state.residuals);
     hydrateBenchmarkTables(state.summary, state.wcet, state.wave2);
   } catch {
     if (speedupEl) speedupEl.textContent = "Benchmark JSON unavailable on this host.";

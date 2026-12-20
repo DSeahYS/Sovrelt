@@ -14,6 +14,7 @@ const MISSION_PROFILES = {
       "Pairs cloud-aware optical filtering with 256-byte inter-satellite cues so imagers capture sunlit targets inside brief clear-sky breaks across Southeast Asia.",
     metric: "83.8% USABLE YIELD // VS 25.2% BASELINE",
     defaultLayer: "node",
+    labHref: "./lab/",
   },
   maritime: {
     code: "MARITIME ISR",
@@ -22,6 +23,7 @@ const MISSION_PROFILES = {
       "Coordinates SAR and RF scouts with downstream optical buses over low-bandwidth links to track transient vessels without waiting for the next ground pass.",
     metric: "256-BYTE ISL CUE // SUB-PASS REACTION",
     defaultLayer: "cloud",
+    labHref: "./lab/?preset=ephemeris_bias",
   },
   sda: {
     code: "CONJUNCTION SDA",
@@ -30,6 +32,25 @@ const MISSION_PROFILES = {
       "Places a sole-authority convex SOCP safety shield ahead of actuators to enforce keep-out corridors, slew envelopes, fuel floors, and auditable maneuver logs.",
     metric: "0.41 MS P99 SOLVE // 0 VIOLATIONS",
     defaultLayer: "core",
+    labHref: "./lab/?preset=solar_storm_g4",
+  },
+  orbital_compute: {
+    code: "ORBITAL COMPUTE (THERMAL-DRAG)",
+    title: "Storm-Adaptive Thermal & Drag Shield",
+    summary:
+      "Throttles orbital GPU compute inside a 55 C thermal ceiling, offloads 20.0% mean load to eclipse-phase peers over ISL, and feathers radiators under NOAA G4 storm drag spikes.",
+    metric: "53.5 C VS 69.58 C // 131.1 M ALTITUDE SAVED // 0 VIOLATIONS",
+    defaultLayer: "core",
+    labHref: "./lab/?preset=orbital_compute_g4_storm",
+  },
+  tcas: {
+    code: "MULTI-OPERATOR TCAS (RIGHT-OF-WAY)",
+    title: "Zero-Blackout Mutual Split Negotiation",
+    summary:
+      "Exchanges 256-byte Ed25519 Sovrelt-ROW frames across independent operators during ground blackout to compute fuel-weighted mutual QOCO-SOCP burns with dual-signed receipts.",
+    metric: "120 M -> 1,437 M // 256 B ED25519 ROW PACKET // 0 VIOLATIONS",
+    defaultLayer: "core",
+    labHref: "./lab/?preset=dual_operator_tcas",
   },
 };
 
@@ -126,6 +147,7 @@ function setupMissionConfigurator() {
   const fitTrack = document.getElementById("fitTrack");
   const fitSummary = document.getElementById("fitSummary");
   const fitMetric = document.getElementById("fitMetric");
+  const fitLabLink = document.getElementById("fitLabLink");
 
   const productCards = Array.from(document.querySelectorAll("[data-product-card]"));
   const trackCards = Array.from(document.querySelectorAll("[data-track-card]"));
@@ -148,11 +170,13 @@ function setupMissionConfigurator() {
     const trackIdx = resolveTrackIdx(fleetKey, layerKey);
     const trackLabel = TRACK_LABELS[trackIdx];
 
+    const labHref = profile.labHref || "./lab/";
     if (fitTitle) fitTitle.textContent = profile.title;
     if (fitProduct) fitProduct.textContent = `${layer.label} // ${layer.role}`;
     if (fitTrack) fitTrack.textContent = trackLabel;
     if (fitSummary) fitSummary.textContent = `${profile.summary} ${fleet.note}`;
     if (fitMetric) fitMetric.textContent = profile.metric;
+    if (fitLabLink) fitLabLink.setAttribute("href", labHref);
 
     productCards.forEach((card) => {
       card.classList.toggle("is-matched", Number(card.getAttribute("data-product-card")) === layer.idx);
@@ -170,7 +194,7 @@ function setupMissionConfigurator() {
       `Recommended Track: ${trackLabel}`,
       `Architecture: ${profile.title}`,
       `Verified Benchmark: ${profile.metric}`,
-      "Interactive Verification: https://sovrelt.ai/lab/",
+      `Interactive Verification: https://sovrelt-site.vercel.app/${labHref.replace(/^\.\//, "")}`,
     ].join("\n");
 
     if (shouldScroll) {
@@ -253,10 +277,13 @@ function setupCapabilitiesShowcase() {
       const active = Number(btn.getAttribute("data-cap-btn")) === target;
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-selected", active ? "true" : "false");
+      btn.setAttribute("tabindex", active ? "0" : "-1");
     });
     panels.forEach((panel) => {
       const active = Number(panel.getAttribute("data-cap-panel")) === target;
       panel.classList.toggle("is-active", active);
+      panel.inert = !active;
+      panel.setAttribute("aria-hidden", active ? "false" : "true");
     });
     if (stageLabel && CAP_LABELS[target]) {
       stageLabel.textContent = CAP_LABELS[target];
@@ -267,16 +294,15 @@ function setupCapabilitiesShowcase() {
     const idx = Number(btn.getAttribute("data-cap-btn"));
     btn.addEventListener("click", () => select(idx));
     btn.addEventListener("keydown", (ev) => {
-      if (ev.key === "ArrowDown" || ev.key === "ArrowRight") {
+      let nextIdx = -1;
+      if (ev.key === "ArrowDown" || ev.key === "ArrowRight") nextIdx = (idx + 1) % buttons.length;
+      else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") nextIdx = (idx - 1 + buttons.length) % buttons.length;
+      else if (ev.key === "Home") nextIdx = 0;
+      else if (ev.key === "End") nextIdx = buttons.length - 1;
+      if (nextIdx >= 0) {
         ev.preventDefault();
-        const next = (idx + 1) % buttons.length;
-        select(next);
-        buttons[next].focus();
-      } else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") {
-        ev.preventDefault();
-        const prev = (idx - 1 + buttons.length) % buttons.length;
-        select(prev);
-        buttons[prev].focus();
+        select(nextIdx);
+        buttons[nextIdx].focus();
       }
     });
   });
@@ -284,7 +310,9 @@ function setupCapabilitiesShowcase() {
 
 function setActiveStackCard(idx) {
   document.querySelectorAll("[data-stack-card]").forEach((card) => {
-    card.classList.toggle("is-active", Number(card.getAttribute("data-stack-card")) === idx);
+    const active = Number(card.getAttribute("data-stack-card")) === idx;
+    card.classList.toggle("is-active", active);
+    card.setAttribute("aria-pressed", active ? "true" : "false");
   });
 }
 
@@ -320,15 +348,7 @@ async function setupAnatomyStack() {
       setActiveStackCard(0);
     }
   } catch {
-    mountEl.innerHTML = `
-      <div class="anatomy-fallback mono">
-        <strong style="color:#FFFFFF;">4-LAYER AUTONOMY STACK</strong>
-        <span>01 Sovrelt Twin - Verification</span>
-        <span>02 Sovrelt Core - Flight Safety Shield</span>
-        <span>03 Sovrelt Node - Edge Optical Intelligence</span>
-        <span>04 Sovrelt Cloud - Fleet Orchestration</span>
-      </div>
-    `;
+    return null;
   }
 
   return anatomyCtrl;
@@ -384,10 +404,35 @@ function setupScrollBindings(heroCtrl) {
   };
 }
 
+async function hydrateFlatSatPill() {
+  const pill = document.getElementById("flatsatTelemetryPill");
+  const meta = document.querySelector('meta[name="flatsat-metrics"]');
+  if (!pill || !meta || meta.getAttribute("content") !== "ready") return;
+
+  try {
+    const res = await fetch("./data/flatsat-metrics.json", { cache: "no-store" });
+    if (!res.ok) return;
+    const payload = await res.json();
+    if (!payload || payload.mode !== "HARDWARE_PIL") return;
+    if (typeof payload.board !== "string" || !payload.board.trim()) return;
+    if (!Number.isFinite(payload.p99_wcet_us) || !Number.isFinite(payload.heap_alloc_bytes)) return;
+
+    const us = Number.isInteger(payload.p99_wcet_us)
+      ? String(payload.p99_wcet_us)
+      : payload.p99_wcet_us.toFixed(1);
+    const heap = Math.round(payload.heap_alloc_bytes);
+    pill.textContent = `${payload.board.trim()} // ${us} us P99 // ${heap} B heap`;
+    pill.hidden = false;
+  } catch {
+    return;
+  }
+}
+
 setupMobileMenu();
 const clockTimer = setupLiveClocks();
 const cleanupConfigurator = setupMissionConfigurator();
 setupCapabilitiesShowcase();
+hydrateFlatSatPill();
 
 const heroStage = document.getElementById("heroStage");
 const heroCtrl = initHeroWebGL(heroStage || "heroGlobe");

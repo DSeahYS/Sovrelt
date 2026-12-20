@@ -53,6 +53,89 @@ function wrapLon(lon) {
   return x;
 }
 
+function interpolateCzmlCartesian(cartesian, t_s) {
+  if (!cartesian || cartesian.length < 4) return null;
+  const n = Math.floor(cartesian.length / 4);
+  if (t_s <= cartesian[0]) return [cartesian[1], cartesian[2], cartesian[3]];
+  const lastBase = (n - 1) * 4;
+  if (t_s >= cartesian[lastBase]) {
+    return [cartesian[lastBase + 1], cartesian[lastBase + 2], cartesian[lastBase + 3]];
+  }
+  let lo = 0;
+  let hi = n - 1;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (cartesian[mid * 4] <= t_s) lo = mid;
+    else hi = mid;
+  }
+  const b0 = lo * 4;
+  const b1 = hi * 4;
+  const t0 = cartesian[b0];
+  const t1 = cartesian[b1];
+  const a = Math.max(0, Math.min(1, (t_s - t0) / Math.max(1e-6, t1 - t0)));
+  return [
+    cartesian[b0 + 1] + (cartesian[b1 + 1] - cartesian[b0 + 1]) * a,
+    cartesian[b0 + 2] + (cartesian[b1 + 2] - cartesian[b0 + 2]) * a,
+    cartesian[b0 + 3] + (cartesian[b1 + 3] - cartesian[b0 + 3]) * a,
+  ];
+}
+
+function vecSub(a, b) {
+  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+}
+
+function vecDot(a, b) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+function vecCross(a, b) {
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+}
+
+function vecNorm(a) {
+  return Math.hypot(a[0], a[1], a[2]);
+}
+
+function vecUnit(a) {
+  const m = vecNorm(a);
+  if (m < 1e-12) return [1, 0, 0];
+  return [a[0] / m, a[1] / m, a[2] / m];
+}
+
+function computeRicBasis(cartesian, t_s) {
+  if (!cartesian || cartesian.length < 8) return null;
+  const p = interpolateCzmlCartesian(cartesian, t_s);
+  if (!p) return null;
+  const tFirst = cartesian[0];
+  const tLast = cartesian[(Math.floor(cartesian.length / 4) - 1) * 4];
+  const dt = 5.0;
+  const tClamped = Math.max(tFirst, Math.min(tLast, t_s));
+  let t0;
+  let t1;
+  if (tClamped + dt > tLast) {
+    t1 = tLast;
+    t0 = Math.max(tFirst, tLast - dt);
+  } else if (tClamped - dt < tFirst) {
+    t0 = tFirst;
+    t1 = Math.min(tLast, tFirst + dt);
+  } else {
+    t0 = tClamped - dt;
+    t1 = tClamped + dt;
+  }
+  const pPrev = interpolateCzmlCartesian(cartesian, t0);
+  const pNext = interpolateCzmlCartesian(cartesian, t1);
+  if (!pPrev || !pNext) return null;
+  const v = vecSub(pNext, pPrev);
+  const rHat = vecUnit(p);
+  const cHat = vecUnit(vecCross(p, v));
+  const iHat = vecUnit(vecCross(cHat, rHat));
+  return { p, rHat, iHat, cHat };
+}
+
 function interpolateSatAt(timeline, satId, t_s) {
   if (!timeline || !timeline.length) return null;
   if (t_s <= timeline[0].t_s) return timeline[0].sats[satId] || null;
@@ -124,6 +207,12 @@ export class GlobeController {
     this.extraEntities = [];
     this.cloudLayer = null;
     this.cloudLayerBucket = -1;
+    this.referenceFrame = "FIXED";
+    this.relativeTargetId = "OPT-1";
+    this.ricKeepoutEntity = null;
+    this.originalPathRelativeTo = new Map();
+    this.originalPathTiming = new Map();
+    this.czmlCartesians = new Map();
     this.readyPromise = this._init();
   }
 
@@ -304,9 +393,25 @@ export class GlobeController {
     this.cloudBucket = -1;
     this.cloudLayerBucket = -1;
     this.cloudCanvas = createCloudTextureCanvas(bundle.cloud_grid, 0);
+    this.czmlCartesians.clear();
+    for (const pkt of bundle.czml || []) {
+      if (pkt && pkt.id && pkt.position && Array.isArray(pkt.position.cartesian)) {
+        this.czmlCartesians.set(pkt.id, pkt.position.cartesian);
+      }
+    }
+    if (
+      bundle.sat_specs &&
+      bundle.sat_specs.length &&
+      !bundle.sat_specs.some((s) => s.sat_id === this.relativeTargetId)
+    ) {
+      this.relativeTargetId = bundle.sat_specs[0].sat_id;
+    }
 
     if (this.mode === "cesium" && this.viewer) {
       await this._loadBundleCesium(bundle);
+      if (this.referenceFrame === "RIC") {
+        this._applyCesiumReferenceFrame();
+      }
     } else {
       this._renderCanvas();
     }
@@ -325,9 +430,154 @@ export class GlobeController {
     }
     this.extraEntities = [];
 
+    if (this.ricKeepoutEntity) {
+      viewer.entities.remove(this.ricKeepoutEntity);
+      this.ricKeepoutEntity = null;
+    }
+    viewer.trackedEntity = undefined;
+    this.originalPathRelativeTo.clear();
+    this.originalPathTiming.clear();
+
     const ds = await Cesium.CzmlDataSource.load(bundle.czml);
     await viewer.dataSources.add(ds);
     this.czmlSource = ds;
+
+    const needsIcrf = (bundle.czml || []).some(
+      (pkt) =>
+        pkt &&
+        (String(pkt.id).startsWith("TUBE-") || (pkt.properties && pkt.properties.role === "REACHABILITY_TUBE")) &&
+        pkt.position &&
+        pkt.position.referenceFrame === "INERTIAL" &&
+        pkt.orientation &&
+        Array.isArray(pkt.orientation.unitQuaternion) &&
+        pkt.orientation.unitQuaternion.length === 4
+    );
+    if (needsIcrf && Cesium.Transforms.preloadIcrfFixed) {
+      const intervalStr = (bundle.czml[0] && bundle.czml[0].clock && bundle.czml[0].clock.interval) || "";
+      const parts = intervalStr.split("/");
+      if (parts.length === 2) {
+        try {
+          await Cesium.Transforms.preloadIcrfFixed(
+            new Cesium.TimeInterval({
+              start: Cesium.JulianDate.fromIso8601(parts[0]),
+              stop: Cesium.JulianDate.fromIso8601(parts[1]),
+            })
+          );
+        } catch (err) {
+          console.warn("ICRF preload unavailable; falling back for tube orientation:", err);
+        }
+      }
+    }
+
+    for (const pkt of bundle.czml || []) {
+      if (!pkt || !pkt.id || pkt.id === "document") continue;
+      const ent = ds.entities.getById(pkt.id);
+      if (!ent) continue;
+      if (ent.path) {
+        this.originalPathRelativeTo.set(pkt.id, ent.path.relativeTo);
+        this.originalPathTiming.set(pkt.id, {
+          leadTime: ent.path.leadTime,
+          trailTime: ent.path.trailTime,
+        });
+      }
+      const isTube =
+        String(pkt.id).startsWith("TUBE-") ||
+        (pkt.properties && pkt.properties.role === "REACHABILITY_TUBE");
+      if (isTube) {
+        const cart = pkt.position && Array.isArray(pkt.position.cartesian) ? pkt.position.cartesian : null;
+        if (cart && cart.length >= 4) {
+          const refFrame =
+            pkt.position.referenceFrame === "INERTIAL"
+              ? Cesium.ReferenceFrame.INERTIAL
+              : Cesium.ReferenceFrame.FIXED;
+          ent.position = new Cesium.ConstantPositionProperty(
+            new Cesium.Cartesian3(cart[1], cart[2], cart[3]),
+            refFrame
+          );
+          const uq = pkt.orientation && Array.isArray(pkt.orientation.unitQuaternion)
+            ? pkt.orientation.unitQuaternion
+            : null;
+          // Cesium Entity.orientation expects FIXED frame, so rotate ICRF tube quaternions at the TCA epoch.
+          if (pkt.position.referenceFrame === "INERTIAL" && uq && uq.length === 4) {
+            const epochIso =
+              pkt.position.epoch ||
+              ((bundle.czml[0] && bundle.czml[0].clock && bundle.czml[0].clock.interval) || "").split("/")[0];
+            if (epochIso) {
+              const tcaDate = Cesium.JulianDate.addSeconds(
+                Cesium.JulianDate.fromIso8601(epochIso),
+                cart[0],
+                new Cesium.JulianDate()
+              );
+              const icrfToFixed =
+                Cesium.Transforms.computeIcrfToFixedMatrix(tcaDate) ||
+                (Cesium.Transforms.computeTemeToPseudoFixedMatrix
+                  ? Cesium.Transforms.computeTemeToPseudoFixedMatrix(tcaDate)
+                  : undefined);
+              if (icrfToFixed) {
+                const qIcrf = new Cesium.Quaternion(uq[0], uq[1], uq[2], uq[3]);
+                const qRot = Cesium.Quaternion.fromRotationMatrix(icrfToFixed, new Cesium.Quaternion());
+                const qFixed = Cesium.Quaternion.multiply(qRot, qIcrf, new Cesium.Quaternion());
+                Cesium.Quaternion.normalize(qFixed, qFixed);
+                ent.orientation = new Cesium.ConstantProperty(qFixed);
+              }
+            }
+          }
+        }
+        const isOpB = String(pkt.id).includes("OP-B");
+        const colorHex = (pkt.properties && pkt.properties.brandColor) || (isOpB ? "#F59E0B" : "#06B6D4");
+        const tubeColor = Cesium.Color.fromCssColorString(colorHex);
+        if (ent.ellipsoid) {
+          ent.ellipsoid.material = tubeColor.withAlpha(0.24);
+          ent.ellipsoid.outline = true;
+          ent.ellipsoid.outlineColor = tubeColor.withAlpha(0.88);
+          ent.ellipsoid.outlineWidth = 1.5;
+          ent.ellipsoid.slicePartitions = 16;
+          ent.ellipsoid.stackPartitions = 12;
+        }
+        const axes = (pkt.properties && pkt.properties.semiAxesRicM) || null;
+        const shortSat = isOpB ? "OP-B" : "OP-A";
+        const dimText = axes ? ` ${Math.round(axes[0])}x${Math.round(axes[1])}m` : "";
+        ent.label = new Cesium.LabelGraphics({
+          text: `${shortSat} 3-SIGMA TUBE${dimText}`,
+          font: '700 10px "JetBrains Mono", ui-monospace, monospace',
+          fillColor: tubeColor,
+          pixelOffset: new Cesium.Cartesian2(0, isOpB ? 22 : -22),
+          horizontalOrigin: Cesium.HorizontalOrigin.CENTER,
+          verticalOrigin: Cesium.VerticalOrigin.CENTER,
+          showBackground: true,
+          backgroundColor: Cesium.Color.fromCssColorString("#0B0F17").withAlpha(0.84),
+          backgroundPadding: new Cesium.Cartesian2(4, 2),
+        });
+      }
+      if (String(pkt.id).startsWith("CNJ-")) {
+        const cart = pkt.position && Array.isArray(pkt.position.cartesian) ? pkt.position.cartesian : null;
+        if (cart && cart.length >= 4) {
+          const refFrame =
+            pkt.position.referenceFrame === "INERTIAL"
+              ? Cesium.ReferenceFrame.INERTIAL
+              : Cesium.ReferenceFrame.FIXED;
+          ent.position = new Cesium.ConstantPositionProperty(
+            new Cesium.Cartesian3(cart[1], cart[2], cart[3]),
+            refFrame
+          );
+        }
+        const missUnmit = pkt.properties && pkt.properties.missDistUnmitigatedM;
+        ent.label = new Cesium.LabelGraphics({
+          text:
+            missUnmit !== undefined
+              ? `UNMITIGATED TCA ${Math.round(missUnmit)} m`
+              : "UNMITIGATED TCA",
+          font: '700 9.5px "JetBrains Mono", ui-monospace, monospace',
+          fillColor: Cesium.Color.fromCssColorString("#FCA5A5"),
+          pixelOffset: new Cesium.Cartesian2(12, 14),
+          horizontalOrigin: Cesium.HorizontalOrigin.LEFT,
+          verticalOrigin: Cesium.VerticalOrigin.CENTER,
+          showBackground: true,
+          backgroundColor: Cesium.Color.fromCssColorString("#0B0F17").withAlpha(0.84),
+          backgroundPadding: new Cesium.Cartesian2(4, 2),
+        });
+      }
+    }
 
     const satLabelStyles = {
       "SAR-1": { offset: [12, -18], hOrigin: Cesium.HorizontalOrigin.LEFT },
@@ -369,36 +619,38 @@ export class GlobeController {
     for (const gs of bundle.ground_stations || []) {
       const rKm = visibilityRadiusKm(550, gs.min_elevation_deg || 10);
       const rMeters = rKm * 1000;
-      this.extraEntities.push(
-        viewer.entities.add({
-          id: `gs-${gs.station_id}`,
-          position: Cesium.Cartesian3.fromDegrees(gs.lon_deg, gs.lat_deg, 2000),
-          point: {
-            pixelSize: 9,
-            color: Cesium.Color.fromCssColorString("#38BDF8"),
-            outlineColor: Cesium.Color.fromCssColorString("#0B0F17"),
-            outlineWidth: 2,
-          },
-          label: {
-            text: gs.station_id,
-            font: '700 11px "JetBrains Mono", ui-monospace, monospace',
-            fillColor: Cesium.Color.fromCssColorString("#38BDF8"),
-            pixelOffset: new Cesium.Cartesian2(12, 12),
-            horizontalOrigin: Cesium.HorizontalOrigin.LEFT,
-            verticalOrigin: Cesium.VerticalOrigin.CENTER,
-            showBackground: true,
-            backgroundColor: Cesium.Color.fromCssColorString("#0B0F17").withAlpha(0.84),
-            backgroundPadding: new Cesium.Cartesian2(4, 2),
-          },
-          ellipse: {
-            semiMajorAxis: rMeters,
-            semiMinorAxis: rMeters,
-            height: 0,
-            material: Cesium.Color.fromCssColorString("#06B6D4").withAlpha(0.07),
-            outline: false,
-          },
-        })
-      );
+      if (!ds.entities.getById(gs.station_id)) {
+        this.extraEntities.push(
+          viewer.entities.add({
+            id: `gs-${gs.station_id}`,
+            position: Cesium.Cartesian3.fromDegrees(gs.lon_deg, gs.lat_deg, 2000),
+            point: {
+              pixelSize: 9,
+              color: Cesium.Color.fromCssColorString("#38BDF8"),
+              outlineColor: Cesium.Color.fromCssColorString("#0B0F17"),
+              outlineWidth: 2,
+            },
+            label: {
+              text: gs.station_id,
+              font: '700 11px "JetBrains Mono", ui-monospace, monospace',
+              fillColor: Cesium.Color.fromCssColorString("#38BDF8"),
+              pixelOffset: new Cesium.Cartesian2(12, 12),
+              horizontalOrigin: Cesium.HorizontalOrigin.LEFT,
+              verticalOrigin: Cesium.VerticalOrigin.CENTER,
+              showBackground: true,
+              backgroundColor: Cesium.Color.fromCssColorString("#0B0F17").withAlpha(0.84),
+              backgroundPadding: new Cesium.Cartesian2(4, 2),
+            },
+            ellipse: {
+              semiMajorAxis: rMeters,
+              semiMinorAxis: rMeters,
+              height: 0,
+              material: Cesium.Color.fromCssColorString("#06B6D4").withAlpha(0.07),
+              outline: false,
+            },
+          })
+        );
+      }
       this.extraEntities.push(
         viewer.entities.add({
           id: `gs-ring-${gs.station_id}`,
@@ -577,6 +829,7 @@ export class GlobeController {
       this.viewCenterLat = 1.35;
       this.viewZoom = this.viewMode === "3d" ? 1.85 : 2.65;
       if (this.mode === "cesium" && this.viewer) {
+        this.viewer.trackedEntity = undefined;
         const destination = this.cesium.Cartesian3.fromDegrees(103.82, 1.35, 4200000);
         if (instant) this.viewer.camera.setView({ destination });
         else this.viewer.camera.flyTo({ destination, duration: 0.6 });
@@ -587,6 +840,7 @@ export class GlobeController {
       this.viewCenterLat = 1.35;
       this.viewZoom = 1.0;
       if (this.mode === "cesium" && this.viewer) {
+        this.viewer.trackedEntity = undefined;
         const destination = this.cesium.Cartesian3.fromDegrees(103.8, 1.35, 18500000);
         if (instant) this.viewer.camera.setView({ destination });
         else this.viewer.camera.flyTo({ destination, duration: 0.6 });
@@ -621,6 +875,104 @@ export class GlobeController {
       return;
     }
     this._renderCanvas();
+  }
+
+  setReferenceFrame(frame, targetSatId) {
+    this.referenceFrame = frame === "RIC" ? "RIC" : "FIXED";
+    if (targetSatId) {
+      this.relativeTargetId = targetSatId;
+    }
+    if (this.mode === "cesium" && this.viewer) {
+      this._applyCesiumReferenceFrame();
+      return;
+    }
+    this._renderCanvas();
+  }
+
+  _applyCesiumReferenceFrame() {
+    if (!this.viewer || !this.czmlSource || !this.bundle) return;
+    const Cesium = this.cesium;
+    const viewer = this.viewer;
+
+    if (this.ricKeepoutEntity) {
+      viewer.entities.remove(this.ricKeepoutEntity);
+      this.ricKeepoutEntity = null;
+    }
+
+    const satSpecs = this.bundle.sat_specs || [];
+    const isTcas = Boolean(this.bundle.tcas_meta);
+    if (this.referenceFrame === "RIC") {
+      const targetId = this.relativeTargetId;
+      const targetEnt = this.czmlSource.entities.getById(targetId);
+      for (const pkt of this.bundle.czml || []) {
+        if (!pkt || !pkt.id || pkt.id === "document") continue;
+        const ent = this.czmlSource.entities.getById(pkt.id);
+        if (!ent || !ent.path) continue;
+        ent.path.relativeTo =
+          pkt.id === targetId ? undefined : new Cesium.ConstantProperty(targetId);
+        if (isTcas) {
+          ent.path.leadTime = new Cesium.ConstantProperty(1800);
+          ent.path.trailTime = new Cesium.ConstantProperty(1800);
+        }
+      }
+      if (targetEnt) {
+        const floorM = (this.bundle.envelope && this.bundle.envelope.conjunction_floor_m) || 1000;
+        const ringColor = Cesium.Color.fromCssColorString(isTcas ? "#EF4444" : "#06B6D4");
+        this.ricKeepoutEntity = viewer.entities.add({
+          id: "ric-keepout-ring",
+          position: targetEnt.position,
+          ellipsoid: {
+            radii: new Cesium.Cartesian3(floorM, floorM, floorM),
+            material: ringColor.withAlpha(isTcas ? 0.11 : 0.14),
+            outline: true,
+            outlineColor: ringColor.withAlpha(0.85),
+            outlineWidth: 1.5,
+            slicePartitions: 20,
+            stackPartitions: 16,
+          },
+          point: {
+            pixelSize: 22,
+            color: Cesium.Color.TRANSPARENT,
+            outlineColor: ringColor,
+            outlineWidth: 2,
+          },
+          label: {
+            text: `KOZ ${Math.round(floorM)} m`,
+            font: '700 10px "JetBrains Mono", ui-monospace, monospace',
+            fillColor: ringColor,
+            pixelOffset: new Cesium.Cartesian2(18, -18),
+            showBackground: true,
+            backgroundColor: Cesium.Color.fromCssColorString("#0B0F17").withAlpha(0.84),
+            backgroundPadding: new Cesium.Cartesian2(4, 2),
+          },
+        });
+        const viewRange = isTcas ? Math.max(4800, Math.min(6200, floorM * 5.2)) : 216000;
+        targetEnt.viewFrom = new Cesium.ConstantProperty(
+          new Cesium.Cartesian3(-viewRange * 0.62, -viewRange * 0.58, viewRange * 0.52)
+        );
+        viewer.trackedEntity = targetEnt;
+      }
+      return;
+    }
+
+    for (const pkt of this.bundle.czml || []) {
+      if (!pkt || !pkt.id || pkt.id === "document") continue;
+      const ent = this.czmlSource.entities.getById(pkt.id);
+      if (!ent) continue;
+      if (ent.path) {
+        ent.path.relativeTo = this.originalPathRelativeTo.get(pkt.id);
+        const origTiming = this.originalPathTiming.get(pkt.id);
+        if (origTiming) {
+          ent.path.leadTime = origTiming.leadTime;
+          ent.path.trailTime = origTiming.trailTime;
+        }
+      }
+      if (satSpecs.some((s) => s.sat_id === pkt.id)) {
+        ent.viewFrom = undefined;
+      }
+    }
+    viewer.trackedEntity = undefined;
+    this.setViewPreset("equatorial");
   }
 
   focusSatellite(satId) {
@@ -675,6 +1027,12 @@ export class GlobeController {
     ctx.fillStyle = "#0B0F17";
     ctx.fillRect(0, 0, w, h);
 
+    if (this.referenceFrame === "RIC" && this.bundle) {
+      this._renderRicFrame(ctx, w, h);
+      ctx.restore();
+      return;
+    }
+
     if (this.viewMode === "3d") {
       this._renderOrtho3D(ctx, w, h);
     } else {
@@ -686,6 +1044,318 @@ export class GlobeController {
     }
 
     ctx.restore();
+  }
+
+  _renderRicFrame(ctx, w, h) {
+    const targetId = this.relativeTargetId;
+    const targetCart = this.czmlCartesians.get(targetId);
+    const basis = computeRicBasis(targetCart, this.t_s);
+    const cx = w / 2;
+    const cy = h / 2;
+    const radiusPx = Math.min(w, h) * 0.39;
+
+    ctx.strokeStyle = "#162032";
+    ctx.lineWidth = 1;
+    for (let x = cx % 60; x < w; x += 60) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    for (let y = cy % 60; y < h; y += 60) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+
+    if (!basis) {
+      ctx.fillStyle = "#64748B";
+      ctx.font = '11px "JetBrains Mono", ui-monospace, monospace';
+      ctx.fillText(`RIC frame awaiting CZML cartesian samples for ${targetId}`, 20, cy);
+      return;
+    }
+
+    const specs = this.bundle.sat_specs || [];
+    const isTcas = Boolean(this.bundle.tcas_meta);
+    const tcasMeta = this.bundle.tcas_meta || {};
+    const floorM = (this.bundle.envelope && this.bundle.envelope.conjunction_floor_m) || 1000;
+    const tcaS = isTcas ? Number(tcasMeta.post_burn_tca_s || tcasMeta.tca_s || 1800) : 0;
+    const burnS = isTcas ? Number(tcasMeta.burn_s || 600) : 0;
+    const relStates = [];
+    let maxSpanKm = isTcas ? (floorM / 1000) * 1.15 : 50;
+    for (const spec of specs) {
+      const cart = this.czmlCartesians.get(spec.sat_id);
+      const pos = interpolateCzmlCartesian(cart, this.t_s);
+      if (!pos) continue;
+      const d = vecSub(pos, basis.p);
+      const rKm = vecDot(d, basis.rHat) / 1000;
+      const iKm = vecDot(d, basis.iHat) / 1000;
+      const cKm = vecDot(d, basis.cHat) / 1000;
+      maxSpanKm = Math.max(maxSpanKm, Math.abs(rKm), Math.abs(iKm));
+      relStates.push({ spec, rKm, iKm, cKm });
+    }
+    if (isTcas) {
+      const cnjCart = this.czmlCartesians.get("CNJ-DUAL-OP-TCA");
+      const tcaBasis = computeRicBasis(targetCart, tcaS) || basis;
+      if (cnjCart && cnjCart.length >= 4) {
+        const dCnj = vecSub([cnjCart[1], cnjCart[2], cnjCart[3]], tcaBasis.p);
+        maxSpanKm = Math.max(
+          maxSpanKm,
+          Math.abs(vecDot(dCnj, tcaBasis.rHat) / 1000),
+          Math.abs(vecDot(dCnj, tcaBasis.iHat) / 1000)
+        );
+      }
+      if (Math.abs(this.t_s - tcaS) <= 900) {
+        maxSpanKm = Math.min(maxSpanKm, 5.0);
+      }
+    }
+    const scaleKm = isTcas
+      ? Math.max(2.1, (maxSpanKm * 1.32) / Math.max(0.4, this.viewZoom))
+      : Math.max(25, (maxSpanKm * 1.18) / Math.max(0.6, this.viewZoom));
+    const pxPerKm = radiusPx / scaleKm;
+
+    ctx.strokeStyle = "rgba(203, 213, 225, 0.25)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx - radiusPx * 1.1, cy);
+    ctx.lineTo(cx + radiusPx * 1.1, cy);
+    ctx.moveTo(cx, cy - radiusPx * 1.05);
+    ctx.lineTo(cx, cy + radiusPx * 1.05);
+    ctx.stroke();
+
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = "rgba(6, 182, 212, 0.22)";
+    [0.33, 0.66, 1.0].forEach((frac) => {
+      const rr = radiusPx * frac;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#64748B";
+      ctx.font = '9.5px "JetBrains Mono", ui-monospace, monospace';
+      const ringDist = scaleKm * frac;
+      const ringLbl = scaleKm < 10 ? `${Math.round(ringDist * 1000)} m` : `${ringDist.toFixed(0)} km`;
+      ctx.fillText(ringLbl, cx + rr + 4, cy - 4);
+    });
+    ctx.setLineDash([]);
+
+    const trueKozPx = (floorM / 1000) * pxPerKm;
+    const kozClamped = trueKozPx < 12;
+    const kozPx = kozClamped ? 12 : trueKozPx;
+    ctx.save();
+    ctx.strokeStyle = "#EF4444";
+    ctx.fillStyle = "rgba(239, 68, 68, 0.12)";
+    ctx.setLineDash([3, 3]);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, kozPx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#FCA5A5";
+    ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
+    ctx.fillText(
+      kozClamped ? `KOZ ${Math.round(floorM)} m (NOT TO SCALE)` : `KOZ ${Math.round(floorM)} m`,
+      cx + kozPx + 6,
+      cy + 12
+    );
+
+    ctx.fillStyle = "#CBD5E1";
+    ctx.font = '600 10px "JetBrains Mono", ui-monospace, monospace';
+    ctx.fillText("+R (RADIAL)", cx + 6, cy - radiusPx * 1.02 + 10);
+    ctx.fillText("+I (IN-TRACK)", cx + radiusPx * 0.72, cy + 14);
+    const spanLbl = scaleKm < 10 ? `±${Math.round(scaleKm * 1000)} m` : `±${scaleKm.toFixed(0)} km`;
+    const tcasSuffix = isTcas
+      ? `  |  TCAS ${String(tcasMeta.peer_mode || "").toUpperCase()}  |  POST-MISS ${Math.round(Number(tcasMeta.post_miss_m || 0))} m`
+      : "";
+    ctx.fillStyle = "#06B6D4";
+    ctx.fillText(`RIC / LVLH RELATIVE TO ${targetId}  |  SPAN ${spanLbl}${tcasSuffix}`, 16, h - 14);
+
+    if (isTcas) {
+      const tcaBasis = computeRicBasis(targetCart, tcaS) || basis;
+      const drawArc = (cartId, startT, endT, stepT, stroke, dash, width) => {
+        const cart = this.czmlCartesians.get(cartId);
+        if (!cart) return;
+        ctx.save();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = width;
+        if (dash.length) ctx.setLineDash(dash);
+        ctx.beginPath();
+        let started = false;
+        for (let ts = startT; ts <= endT; ts += stepT) {
+          const b = computeRicBasis(targetCart, ts);
+          const pos = interpolateCzmlCartesian(cart, ts);
+          if (!b || !pos) continue;
+          const d = vecSub(pos, b.p);
+          const px = cx + (vecDot(d, b.iHat) / 1000) * pxPerKm;
+          const py = cy - (vecDot(d, b.rHat) / 1000) * pxPerKm;
+          if (!started) {
+            ctx.moveTo(px, py);
+            started = true;
+          } else {
+            ctx.lineTo(px, py);
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      const maxT = (this.bundle.timeline && this.bundle.timeline.length)
+        ? this.bundle.timeline[this.bundle.timeline.length - 1].t_s
+        : 3600;
+      const winStart = Math.max(burnS, tcaS - 900);
+      const winEnd = Math.min(maxT, tcaS + 600);
+      drawArc("OP-A-UNMITIGATED", winStart, winEnd, 30, "rgba(239, 68, 68, 0.85)", [5, 4], 1.4);
+      drawArc("OP-B-UNMITIGATED", winStart, winEnd, 30, "rgba(239, 68, 68, 0.7)", [5, 4], 1.4);
+      for (const spec of specs) {
+        if (spec.sat_id === targetId) continue;
+        const peerColor = spec.sat_id.includes("OP-B") ? "rgba(245, 158, 11, 0.85)" : "rgba(6, 182, 212, 0.85)";
+        drawArc(spec.sat_id, Math.max(0, burnS - 60), Math.min(maxT, Math.max(this.t_s, tcaS + 240)), 30, peerColor, [], 1.8);
+      }
+
+      const cnjCart = this.czmlCartesians.get("CNJ-DUAL-OP-TCA");
+      if (cnjCart && cnjCart.length >= 4) {
+        const dCnj = vecSub([cnjCart[1], cnjCart[2], cnjCart[3]], tcaBasis.p);
+        const cpx = cx + (vecDot(dCnj, tcaBasis.iHat) / 1000) * pxPerKm;
+        const cpy = cy - (vecDot(dCnj, tcaBasis.rHat) / 1000) * pxPerKm;
+        ctx.save();
+        ctx.strokeStyle = "#EF4444";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(cpx - 5, cpy - 5);
+        ctx.lineTo(cpx + 5, cpy + 5);
+        ctx.moveTo(cpx + 5, cpy - 5);
+        ctx.lineTo(cpx - 5, cpy + 5);
+        ctx.stroke();
+        ctx.font = '600 8.5px "JetBrains Mono", ui-monospace, monospace';
+        ctx.fillStyle = "rgba(11, 15, 23, 0.84)";
+        const cnjLbl = `PIERCING TCA ${Math.round(Number(tcasMeta.pre_miss_m || 120))} m`;
+        const cw = ctx.measureText(cnjLbl).width;
+        ctx.fillRect(cpx + 7, cpy - 7, cw + 6, 12);
+        ctx.fillStyle = "#FCA5A5";
+        ctx.fillText(cnjLbl, cpx + 10, cpy + 2);
+        ctx.restore();
+      }
+
+      const tcaTubes = (this.bundle.reachability_tubes || []).filter((tb) => tb && tb.is_tca);
+      for (const tube of tcaTubes) {
+        const isOpB = String(tube.sat_id).includes("OP-B");
+        const pktId = isOpB ? "TUBE-OP-B-TCA" : "TUBE-OP-A-TCA";
+        const tubeCart = this.czmlCartesians.get(pktId);
+        let rKm = 0;
+        let iKm = 0;
+        if (tubeCart && tubeCart.length >= 4) {
+          const dTube = vecSub([tubeCart[1], tubeCart[2], tubeCart[3]], tcaBasis.p);
+          rKm = vecDot(dTube, tcaBasis.rHat) / 1000;
+          iKm = vecDot(dTube, tcaBasis.iHat) / 1000;
+        } else if (Array.isArray(tube.center_ric_m)) {
+          rKm = tube.center_ric_m[0] / 1000;
+          iKm = tube.center_ric_m[1] / 1000;
+        }
+        const tx = cx + iKm * pxPerKm;
+        const ty = cy - rKm * pxPerKm;
+        const axes = Array.isArray(tube.semi_axes_ric_m) ? tube.semi_axes_ric_m : [150, 110, 30];
+        const rx = Math.max(8, (axes[1] / 1000) * pxPerKm);
+        const ry = Math.max(8, (axes[0] / 1000) * pxPerKm);
+        const stroke = isOpB ? "#F59E0B" : "#06B6D4";
+        const fill = isOpB ? "rgba(245, 158, 11, 0.22)" : "rgba(6, 182, 212, 0.22)";
+
+        ctx.save();
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.ellipse(tx, ty, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = '700 8.5px "JetBrains Mono", ui-monospace, monospace';
+        const lbl = `${isOpB ? "OP-B" : "OP-A"} 3-SIGMA TUBE`;
+        const lw = ctx.measureText(lbl).width;
+        const ly = isOpB ? ty - ry - 14 : ty + ry + 5;
+        ctx.fillStyle = "rgba(11, 15, 23, 0.86)";
+        ctx.fillRect(tx - lw / 2 - 3, ly, lw + 6, 12);
+        ctx.fillStyle = stroke;
+        ctx.fillText(lbl, tx - lw / 2, ly + 9);
+        ctx.restore();
+      }
+    } else {
+      const trailStart = Math.max(0, this.t_s - 1800);
+      for (const spec of specs) {
+        if (spec.sat_id === targetId) continue;
+        const cart = this.czmlCartesians.get(spec.sat_id);
+        if (!cart) continue;
+        const isScout = spec.role !== "OPTICAL_IMAGER";
+        ctx.save();
+        ctx.strokeStyle = isScout ? "rgba(6, 182, 212, 0.55)" : "rgba(203, 213, 225, 0.45)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        let started = false;
+        let lastTs = -1;
+        for (let ts = trailStart; ts <= this.t_s; ts += 60) {
+          const b = computeRicBasis(targetCart, ts);
+          const pos = interpolateCzmlCartesian(cart, ts);
+          if (!b || !pos) continue;
+          const d = vecSub(pos, b.p);
+          const px = cx + (vecDot(d, b.iHat) / 1000) * pxPerKm;
+          const py = cy - (vecDot(d, b.rHat) / 1000) * pxPerKm;
+          if (!started) { ctx.moveTo(px, py); started = true; }
+          else ctx.lineTo(px, py);
+          lastTs = ts;
+        }
+        if (lastTs < this.t_s) {
+          const pos = interpolateCzmlCartesian(cart, this.t_s);
+          if (pos) {
+            const d = vecSub(pos, basis.p);
+            const px = cx + (vecDot(d, basis.iHat) / 1000) * pxPerKm;
+            const py = cy - (vecDot(d, basis.rHat) / 1000) * pxPerKm;
+            if (!started) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    this.satScreenPts = [];
+    for (const item of relStates) {
+      const { spec, rKm, iKm, cKm } = item;
+      const isTarget = spec.sat_id === targetId;
+      const isScout = spec.role !== "OPTICAL_IMAGER";
+      const isOpB = isTcas && spec.sat_id.includes("OP-B");
+      const px = cx + iKm * pxPerKm;
+      const py = cy - rKm * pxPerKm;
+      this.satScreenPts.push({ satId: spec.sat_id, x: px, y: py });
+
+      ctx.save();
+      ctx.fillStyle = isOpB ? "#F59E0B" : isTarget ? "#06B6D4" : isScout ? "#22D3EE" : "#F1F5F9";
+      ctx.strokeStyle = "#0B0F17";
+      ctx.lineWidth = 1.5;
+      if (isScout || isTarget) {
+        ctx.translate(px, py);
+        ctx.rotate(Math.PI / 4);
+        const sz = isTarget ? 10 : 8;
+        ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
+        ctx.strokeRect(-sz / 2, -sz / 2, sz, sz);
+      } else {
+        ctx.fillRect(px - 4, py - 4, 8, 8);
+        ctx.strokeRect(px - 4, py - 4, 8, 8);
+      }
+      ctx.restore();
+
+      const cUnit = isTcas ? `${(cKm * 1000).toFixed(0)}m` : `${cKm.toFixed(1)}km`;
+      const label = isTarget
+        ? `${spec.sat_id} (ORIGIN)`
+        : `${spec.sat_id}  C:${cKm >= 0 ? "+" : ""}${cUnit}`;
+      ctx.font = '700 9.5px "JetBrains Mono", ui-monospace, monospace';
+      ctx.fillStyle = "rgba(11, 15, 23, 0.85)";
+      const tw = ctx.measureText(label).width;
+      ctx.fillRect(px + 9, py - 9, tw + 6, 13);
+      ctx.fillStyle = isOpB ? "#F59E0B" : isTarget ? "#22D3EE" : isScout ? "#06B6D4" : "#F1F5F9";
+      ctx.fillText(label, px + 12, py + 1);
+    }
   }
 
   _renderEquirect2D(ctx, w, h) {

@@ -1,0 +1,1819 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RFC-001 // SOVRELT-ROW v0.1 | Autonomous Orbital Right-of-Way</title>
+  <meta name="description" content="Open technical specification RFC-001 for SOVRELT-ROW v0.1: fixed 256-byte CCSDS right-of-way negotiation frame, consensus-freeze FDIR state machine, dual-operator symmetric SOCP split, and Ed25519 receipt verification." />
+  <link rel="canonical" href="https://sovrelt-site.vercel.app/rfc/001/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://sovrelt-site.vercel.app/rfc/001/" />
+  <meta property="og:title" content="RFC-001 // SOVRELT-ROW v0.1" />
+  <meta property="og:description" content="Interactive 256-byte wire layout, consensus-freeze state machine, and symmetric SOCP specification for autonomous orbital right-of-way." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../tokens.css" />
+  <link rel="stylesheet" href="../../styles.css" />
+  <style>
+    .rfc-body {
+      background: var(--bg-void);
+      color: var(--fg-body);
+    }
+
+    .rfc-main {
+      padding-top: var(--nav-height);
+      min-height: 100vh;
+    }
+
+    .rfc-hero {
+      background: #000000;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+      padding: clamp(44px, 6vw, 76px) 0 clamp(36px, 5vw, 56px);
+    }
+
+    .rfc-status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .rfc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: var(--panel-radius);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: var(--bg-surface);
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--fg-body);
+    }
+
+    .rfc-pill-cyan {
+      border-color: rgba(34, 211, 238, 0.45);
+      background: var(--badge-nominal-bg);
+      color: var(--accent-bright);
+    }
+
+    .rfc-pill-amber {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: var(--badge-warning-bg);
+      color: var(--state-warning);
+    }
+
+    .rfc-doc-title {
+      margin: 0 0 14px;
+      font-family: var(--font-hero);
+      font-size: clamp(2.8rem, 6.2vw, 4.9rem);
+      font-weight: 800;
+      line-height: 0.94;
+      letter-spacing: 0.02em;
+      color: var(--fg-strong);
+      text-transform: uppercase;
+    }
+
+    .rfc-doc-title span {
+      color: var(--accent-bright);
+    }
+
+    .rfc-doc-sub {
+      margin: 0 0 28px;
+      max-width: 780px;
+      color: var(--fg-subtle);
+      font-size: 1rem;
+      line-height: 1.62;
+    }
+
+    .rfc-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--border-grid);
+      border: 1px solid var(--border-grid);
+      border-radius: var(--panel-radius);
+      overflow: hidden;
+    }
+
+    .rfc-meta-cell {
+      background: var(--bg-charcoal);
+      padding: 13px 16px;
+      min-width: 0;
+    }
+
+    .rfc-meta-key {
+      display: block;
+      margin-bottom: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+    }
+
+    .rfc-meta-val {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--fg-strong);
+      overflow-wrap: anywhere;
+    }
+
+    .rfc-shell {
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr);
+      gap: clamp(28px, 4vw, 52px);
+      align-items: start;
+      padding: clamp(32px, 5vw, 56px) 0 clamp(64px, 8vw, 108px);
+    }
+
+    .rfc-toc-rail {
+      position: sticky;
+      top: calc(var(--nav-height) + 24px);
+      min-width: 0;
+    }
+
+    .rfc-toc-box {
+      border: 1px solid var(--border-grid);
+      border-radius: var(--panel-radius);
+      background: var(--bg-charcoal);
+      overflow: hidden;
+    }
+
+    .rfc-toc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-grid);
+      background: var(--bg-surface);
+    }
+
+    .rfc-toc-label {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-bright);
+    }
+
+    .rfc-toc-toggle {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 12px 14px;
+      border: 0;
+      background: var(--bg-surface);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--fg-strong);
+    }
+
+    .rfc-toc-toggle-hint {
+      color: var(--accent-bright);
+      font-size: 0.66rem;
+    }
+
+    .rfc-toc-nav {
+      display: flex;
+      flex-direction: column;
+      padding: 6px 0;
+    }
+
+    .rfc-toc-link {
+      display: flex;
+      align-items: baseline;
+      gap: 9px;
+      padding: 9px 14px;
+      border-left: 2px solid transparent;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      line-height: 1.38;
+      color: var(--fg-subtle);
+      transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .rfc-toc-link:hover {
+      color: var(--fg-strong);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .rfc-toc-link.is-active {
+      color: var(--accent-bright);
+      background: rgba(6, 182, 212, 0.08);
+      border-left-color: var(--accent-bright);
+    }
+
+    .rfc-toc-num {
+      color: var(--fg-muted);
+      flex-shrink: 0;
+    }
+
+    .rfc-toc-link.is-active .rfc-toc-num {
+      color: var(--accent-bright);
+    }
+
+    .rfc-toc-foot {
+      border-top: 1px solid var(--border-subtle);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      color: var(--fg-muted);
+    }
+
+    .rfc-toc-foot a {
+      color: var(--fg-body);
+      transition: color 150ms ease;
+    }
+
+    .rfc-toc-foot a:hover {
+      color: var(--accent-bright);
+    }
+
+    .rfc-content {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 48px;
+    }
+
+    .rfc-section {
+      scroll-margin-top: calc(var(--nav-height) + 24px);
+      padding-top: 32px;
+      border-top: 1px solid rgba(255, 255, 255, 0.10);
+      min-width: 0;
+    }
+
+    .rfc-section:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .rfc-sec-kicker {
+      margin: 0 0 8px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent-bright);
+    }
+
+    .rfc-h2 {
+      margin: 0 0 14px;
+      font-family: var(--font-display);
+      font-size: clamp(1.45rem, 2.5vw, 2rem);
+      font-weight: 600;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      color: var(--fg-strong);
+    }
+
+    .rfc-h3 {
+      margin: 24px 0 10px;
+      font-family: var(--font-display);
+      font-size: 1.08rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--fg-strong);
+    }
+
+    .rfc-p {
+      margin: 0 0 14px;
+      max-width: 74ch;
+      font-size: 0.96rem;
+      line-height: 1.66;
+      color: var(--fg-body);
+    }
+
+    .rfc-list {
+      margin: 0 0 16px;
+      padding-left: 20px;
+      max-width: 72ch;
+      color: var(--fg-body);
+      font-size: 0.94rem;
+      line-height: 1.65;
+    }
+
+    .rfc-list li {
+      margin-bottom: 6px;
+    }
+
+    .rfc-inline-code {
+      padding: 1px 6px;
+      border-radius: 2px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: var(--bg-surface);
+      font-family: var(--font-mono);
+      font-size: 0.82em;
+      color: var(--accent-bright);
+      overflow-wrap: anywhere;
+    }
+
+    .rfc-callout {
+      margin: 18px 0;
+      padding: 16px 18px;
+      border: 1px solid var(--border-grid);
+      border-left: 2px solid var(--accent-bright);
+      border-radius: var(--panel-radius);
+      background: var(--bg-charcoal);
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: var(--fg-body);
+    }
+
+    .rfc-callout-amber {
+      border-left-color: var(--state-warning);
+    }
+
+    .rfc-callout-label {
+      display: block;
+      margin-bottom: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-bright);
+    }
+
+    .rfc-callout-amber .rfc-callout-label {
+      color: var(--state-warning);
+    }
+
+    /* Interactive 256-Byte Wire Layout */
+    .wire-summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--border-grid);
+      border: 1px solid var(--border-grid);
+      border-radius: var(--panel-radius);
+      overflow: hidden;
+      margin: 18px 0 14px;
+    }
+
+    .wire-summary-cell {
+      padding: 12px 14px;
+      background: var(--bg-charcoal);
+      min-width: 0;
+    }
+
+    .wire-summary-lbl {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+      margin-bottom: 3px;
+    }
+
+    .wire-summary-val {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--fg-strong);
+    }
+
+    .wire-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      margin-bottom: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--fg-subtle);
+    }
+
+    .wire-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .wire-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 1px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      flex-shrink: 0;
+    }
+
+    .wire-swatch.grp-ccsds { background: rgba(203, 213, 225, 0.22); border-color: #CBD5E1; }
+    .wire-swatch.grp-control { background: rgba(148, 163, 184, 0.18); border-color: #94A3B8; }
+    .wire-swatch.grp-id { background: rgba(226, 232, 240, 0.14); border-color: #E2E8F0; }
+    .wire-swatch.grp-ephem { background: rgba(6, 182, 212, 0.18); border-color: #06B6D4; }
+    .wire-swatch.grp-bid { background: rgba(245, 158, 11, 0.18); border-color: #F59E0B; }
+    .wire-swatch.grp-crypto { background: rgba(34, 211, 238, 0.22); border-color: #22D3EE; }
+
+    .wire-ruler-wrap {
+      border: 1px solid var(--border-grid);
+      border-radius: var(--panel-radius);
+      background: var(--bg-charcoal);
+      padding: 12px 14px 14px;
+      margin-bottom: 14px;
+    }
+
+    .wire-ruler-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+    }
+
+    .wire-bar {
+      display: flex;
+      width: 100%;
+      height: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 1px;
+      overflow: hidden;
+      background: #000000;
+    }
+
+    .wire-bar-seg {
+      height: 100%;
+      border-right: 1px solid #000000;
+      min-width: 2px;
+      transition: opacity 140ms ease, filter 140ms ease;
+    }
+
+    .wire-bar-seg:last-child {
+      border-right: 0;
+    }
+
+    .wire-bar-seg.grp-ccsds { background: rgba(203, 213, 225, 0.34); }
+    .wire-bar-seg.grp-control { background: rgba(148, 163, 184, 0.28); }
+    .wire-bar-seg.grp-id { background: rgba(226, 232, 240, 0.24); }
+    .wire-bar-seg.grp-ephem { background: rgba(6, 182, 212, 0.32); }
+    .wire-bar-seg.grp-bid { background: rgba(245, 158, 11, 0.34); }
+    .wire-bar-seg.grp-crypto { background: rgba(34, 211, 238, 0.36); }
+
+    .wire-bar-seg.is-selected {
+      background: #FFFFFF;
+      opacity: 1;
+    }
+
+    .wire-ruler-ticks {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      color: var(--fg-muted);
+      letter-spacing: 0.06em;
+    }
+
+    .wire-grid {
+      display: grid;
+      grid-template-columns: repeat(16, minmax(0, 1fr));
+      gap: 4px;
+      margin-bottom: 16px;
+    }
+
+    .wire-cell {
+      appearance: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 9px 10px;
+      min-height: 68px;
+      min-width: 0;
+      text-align: left;
+      background: var(--bg-surface);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-top-width: 2px;
+      border-radius: 2px;
+      color: var(--fg-body);
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .wire-cell.span-2 { grid-column: span 2; }
+    .wire-cell.span-3 { grid-column: span 3; }
+    .wire-cell.span-4 { grid-column: span 4; }
+    .wire-cell.span-6 { grid-column: span 6; }
+    .wire-cell.span-8 { grid-column: span 8; }
+    .wire-cell.span-12 { grid-column: span 12; }
+
+    .wire-cell.grp-ccsds { border-top-color: #CBD5E1; background: rgba(203, 213, 225, 0.05); }
+    .wire-cell.grp-control { border-top-color: #94A3B8; background: rgba(148, 163, 184, 0.05); }
+    .wire-cell.grp-id { border-top-color: #E2E8F0; background: rgba(226, 232, 240, 0.05); }
+    .wire-cell.grp-ephem { border-top-color: #06B6D4; background: rgba(6, 182, 212, 0.06); }
+    .wire-cell.grp-bid { border-top-color: #F59E0B; background: rgba(245, 158, 11, 0.06); }
+    .wire-cell.grp-crypto { border-top-color: #22D3EE; background: rgba(34, 211, 238, 0.07); }
+
+    .wire-cell:hover {
+      border-color: rgba(255, 255, 255, 0.42);
+      background: var(--bg-elevated);
+      color: var(--fg-strong);
+    }
+
+    .wire-cell[aria-pressed="true"] {
+      border-color: var(--accent-bright);
+      background: rgba(6, 182, 212, 0.14);
+      color: #FFFFFF;
+      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.35);
+    }
+
+    .wire-cell.grp-bid[aria-pressed="true"] {
+      border-color: var(--state-warning);
+      background: rgba(245, 158, 11, 0.14);
+      box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.38);
+    }
+
+    .wire-cell-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.06em;
+      color: var(--fg-muted);
+    }
+
+    .wire-cell[aria-pressed="true"] .wire-cell-top {
+      color: var(--fg-body);
+    }
+
+    .wire-cell-name {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--fg-strong);
+      overflow-wrap: anywhere;
+      line-height: 1.25;
+    }
+
+    .wire-cell-type {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--fg-subtle);
+      overflow-wrap: anywhere;
+    }
+
+    .wire-inspector {
+      border: 1px solid rgba(34, 211, 238, 0.32);
+      border-radius: var(--panel-radius);
+      background: var(--bg-charcoal);
+      overflow: hidden;
+    }
+
+    .wire-inspector-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-grid);
+      background: var(--bg-surface);
+    }
+
+    .wire-inspector-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .wire-inspector-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-bright);
+    }
+
+    .wire-inspector-name {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 1.06rem;
+      font-weight: 600;
+      color: var(--fg-strong);
+      overflow-wrap: anywhere;
+    }
+
+    .wire-step-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .wire-step-btn {
+      padding: 6px 11px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 2px;
+      background: var(--bg-void);
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--fg-body);
+      transition: border-color 140ms ease, color 140ms ease;
+    }
+
+    .wire-step-btn:hover:not(:disabled) {
+      border-color: var(--accent-bright);
+      color: var(--accent-bright);
+    }
+
+    .wire-step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .wire-inspector-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--border-grid);
+      border-bottom: 1px solid var(--border-grid);
+    }
+
+    .wire-detail-cell {
+      padding: 12px 14px;
+      background: var(--bg-charcoal);
+      min-width: 0;
+    }
+
+    .wire-detail-lbl {
+      display: block;
+      margin-bottom: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+    }
+
+    .wire-detail-val {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--fg-strong);
+      overflow-wrap: anywhere;
+    }
+
+    .wire-inspector-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .wire-inspector-desc {
+      margin: 0;
+      font-size: 0.92rem;
+      line-height: 1.6;
+      color: var(--fg-body);
+    }
+
+    .wire-bitfield-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+    }
+
+    .wire-bitfield-table th,
+    .wire-bitfield-table td {
+      padding: 7px 10px;
+      border: 1px solid var(--border-grid);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .wire-bitfield-table th {
+      background: var(--bg-surface);
+      color: var(--fg-muted);
+      font-size: 0.6rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .wire-bitfield-table td {
+      color: var(--fg-body);
+    }
+
+    .wire-error {
+      padding: 18px;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      background: var(--badge-violation-bg);
+      color: #FCA5A5;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      border-radius: var(--panel-radius);
+    }
+
+    /* State Machine Diagram */
+    .diagram-frame {
+      margin: 18px 0;
+      border: 1px solid var(--border-grid);
+      border-radius: var(--panel-radius);
+      background: var(--bg-charcoal);
+      overflow-x: auto;
+      padding: 16px;
+    }
+
+    .diagram-svg {
+      display: block;
+      width: 100%;
+      min-width: 680px;
+      height: auto;
+    }
+
+    .diagram-caption {
+      margin: 8px 0 0;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--fg-muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* Tables */
+    .rfc-table-wrap {
+      margin: 16px 0;
+      border: 1px solid var(--border-grid);
+      border-radius: var(--panel-radius);
+      overflow-x: auto;
+      background: var(--bg-charcoal);
+    }
+
+    .rfc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      min-width: 540px;
+    }
+
+    .rfc-table th,
+    .rfc-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .rfc-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .rfc-table th {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-grid);
+      font-size: 0.62rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+      white-space: nowrap;
+    }
+
+    .rfc-table td {
+      color: var(--fg-body);
+    }
+
+    .rfc-table .num {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* Equation Cards */
+    .math-block {
+      margin: 16px 0;
+      padding: 18px 20px;
+      border: 1px solid var(--border-grid);
+      border-left: 2px solid var(--accent-primary);
+      border-radius: var(--panel-radius);
+      background: #040406;
+      overflow-x: auto;
+    }
+
+    .math-block pre {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.7;
+      color: var(--fg-strong);
+      white-space: pre;
+    }
+
+    .math-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--border-grid);
+      border: 1px solid var(--border-grid);
+      border-radius: var(--panel-radius);
+      overflow: hidden;
+      margin: 18px 0;
+    }
+
+    .math-metric {
+      padding: 14px 16px;
+      background: var(--bg-charcoal);
+      min-width: 0;
+    }
+
+    .math-metric-lbl {
+      display: block;
+      margin-bottom: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+    }
+
+    .math-metric-val {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--fg-strong);
+    }
+
+    .math-metric-sub {
+      display: block;
+      margin-top: 3px;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      color: var(--fg-subtle);
+    }
+
+    /* Code Blocks */
+    .code-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      margin-top: 16px;
+    }
+
+    .code-panel {
+      border: 1px solid var(--border-grid);
+      border-radius: var(--panel-radius);
+      background: #040406;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .code-panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-grid);
+      background: var(--bg-surface);
+    }
+
+    .code-panel-title {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--fg-strong);
+    }
+
+    .copy-btn {
+      padding: 5px 11px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 2px;
+      background: var(--bg-void);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--fg-body);
+      transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent-bright);
+      color: var(--accent-bright);
+    }
+
+    .copy-btn.is-copied {
+      border-color: var(--accent-bright);
+      background: var(--badge-nominal-bg);
+      color: var(--accent-bright);
+    }
+
+    .code-panel pre {
+      margin: 0;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.6;
+      color: var(--fg-body);
+    }
+
+    /* Security Grid */
+    .sec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 18px 0;
+    }
+
+    .sec-card {
+      padding: 18px;
+      border: 1px solid var(--border-grid);
+      border-radius: var(--panel-radius);
+      background: var(--bg-charcoal);
+      min-width: 0;
+    }
+
+    .sec-card-tag {
+      display: block;
+      margin-bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-bright);
+    }
+
+    .sec-card-tag.is-amber {
+      color: var(--state-warning);
+    }
+
+    .sec-card-title {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--fg-strong);
+    }
+
+    .sec-card-p {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.58;
+      color: var(--fg-subtle);
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .rfc-shell {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+      }
+
+      .rfc-toc-rail {
+        position: static;
+      }
+
+      .rfc-toc-head {
+        display: none;
+      }
+
+      .rfc-toc-toggle {
+        display: flex;
+      }
+
+      .rfc-toc-body {
+        display: none;
+        border-top: 1px solid var(--border-grid);
+      }
+
+      .rfc-toc-body.is-open {
+        display: block;
+      }
+
+      .rfc-toc-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 10px 12px;
+      }
+
+      .rfc-toc-link {
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-left-width: 1px;
+        border-radius: 2px;
+        padding: 6px 10px;
+        font-size: 0.66rem;
+      }
+
+      .rfc-toc-link.is-active {
+        border-color: var(--accent-bright);
+      }
+
+      .rfc-toc-foot {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .rfc-meta-grid,
+      .wire-summary-strip,
+      .wire-inspector-grid,
+      .math-metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .wire-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .wire-cell.span-2,
+      .wire-cell.span-3,
+      .wire-cell.span-4,
+      .wire-cell.span-6,
+      .wire-cell.span-8,
+      .wire-cell.span-12 {
+        grid-column: span 2;
+      }
+
+      .sec-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .wire-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .wire-cell.span-2,
+      .wire-cell.span-3,
+      .wire-cell.span-4,
+      .wire-cell.span-6,
+      .wire-cell.span-8,
+      .wire-cell.span-12 {
+        grid-column: span 1;
+      }
+
+      .wire-cell.is-wide-mobile {
+        grid-column: span 2;
+      }
+    }
+  </style>
+</head>
+<body class="rfc-body">
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <a class="brand-link" href="../../index.html" aria-label="Sovrelt home">
+        <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.4" />
+          <ellipse cx="12" cy="12" rx="9.6" ry="3.8" fill="none" stroke="#06B6D4" stroke-width="1.5" transform="rotate(-14 12 12)" />
+          <circle cx="12" cy="12" r="2.2" fill="#FFFFFF" />
+          <circle cx="20.4" cy="10.0" r="1.6" fill="#22D3EE" />
+        </svg>
+        <span class="brand-wordmark">SOVRELT</span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <a href="../../index.html">Systems</a>
+        <a href="../../lab/">Lab</a>
+        <a href="../../console/">Console</a>
+        <a href="./" class="is-active" aria-current="page">RFC-001</a>
+        <a href="../../bench/">Bench</a>
+        <a href="../../who/">Who</a>
+      </nav>
+
+      <div class="header-right">
+        <span class="header-coords mono">1.35°N 103.82°E</span>
+        <a class="btn-nav" href="../../lab/">LAUNCH LAB</a>
+        <button
+          type="button"
+          class="menu-toggle"
+          id="menuToggle"
+          aria-controls="mobileDrawer"
+          aria-expanded="false"
+          aria-label="Toggle navigation menu"
+        >
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobileDrawer" hidden>
+      <a href="../../index.html">Systems</a>
+      <a href="../../lab/">Lab</a>
+      <a href="../../console/">Console</a>
+      <a href="./" class="is-active" aria-current="page">RFC-001</a>
+      <a href="../../bench/">Bench</a>
+      <a href="../../who/">Who</a>
+      <div class="mobile-drawer-meta mono">
+        <span>GS-SG</span>
+        <span>1.35°N 103.82°E</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="rfc-main">
+    <section class="rfc-hero" aria-labelledby="rfcTitle">
+      <div class="container">
+        <div class="rfc-status-strip">
+          <span class="rfc-pill rfc-pill-cyan">RFC-001 // SOVRELT-ROW v0.1</span>
+          <span class="rfc-pill rfc-pill-amber">STATUS: DRAFT-OPEN</span>
+          <span class="rfc-pill">ITAR-FREE // CLEAN-ROOM</span>
+        </div>
+        <h1 id="rfcTitle" class="rfc-doc-title">SOVRELT-ROW <span>RFC-001</span></h1>
+        <p class="rfc-doc-sub">
+          Autonomous Orbital Right-of-Way &amp; Safety Hypervisor. Fixed 256-byte CCSDS wire protocol,
+          consensus-freeze fault attribution state machine, and symmetric second-order cone maneuver
+          split for peer-to-peer conjunction negotiation under ground blackout.
+        </p>
+
+        <dl class="rfc-meta-grid">
+          <div class="rfc-meta-cell">
+            <dt class="rfc-meta-key">Category</dt>
+            <dd class="rfc-meta-val">Autonomous Orbital Right-of-Way &amp; Safety Hypervisor</dd>
+          </div>
+          <div class="rfc-meta-cell">
+            <dt class="rfc-meta-key">Wire Frame / APIDs</dt>
+            <dd class="rfc-meta-val">256 B fixed // TC 0x401 / TM 0x402</dd>
+          </div>
+          <div class="rfc-meta-cell">
+            <dt class="rfc-meta-key">Schema Sources</dt>
+            <dd class="rfc-meta-val">rfc-001-wire-schema.json // bus_interface.fpp</dd>
+          </div>
+          <div class="rfc-meta-cell">
+            <dt class="rfc-meta-key">Integrity / Updated</dt>
+            <dd class="rfc-meta-val">Ed25519 + CRC-16-CCITT // 2026-12-20 UTC</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="container">
+      <div class="rfc-shell">
+        <aside class="rfc-toc-rail" aria-label="Specification table of contents">
+          <div class="rfc-toc-box">
+            <div class="rfc-toc-head">
+              <span class="rfc-toc-label">Specification Index</span>
+            </div>
+            <button
+              type="button"
+              class="rfc-toc-toggle"
+              id="tocToggle"
+              aria-expanded="false"
+              aria-controls="tocBody"
+            >
+              <span>Section Index (01–07)</span>
+              <span class="rfc-toc-toggle-hint" id="tocToggleHint">EXPAND</span>
+            </button>
+            <div class="rfc-toc-body" id="tocBody">
+              <nav class="rfc-toc-nav" id="rfcTocNav">
+                <a class="rfc-toc-link is-active" href="#abstract"><span class="rfc-toc-num">01</span><span>Abstract &amp; Scope</span></a>
+                <a class="rfc-toc-link" href="#wire-layout"><span class="rfc-toc-num">02</span><span>256-Byte Wire Layout</span></a>
+                <a class="rfc-toc-link" href="#consensus-freeze"><span class="rfc-toc-num">03</span><span>Consensus-Freeze FSM</span></a>
+                <a class="rfc-toc-link" href="#socp-split"><span class="rfc-toc-num">04</span><span>Symmetric SOCP Split</span></a>
+                <a class="rfc-toc-link" href="#peer-fallback"><span class="rfc-toc-num">05</span><span>Silent / Spoofed Fallback</span></a>
+                <a class="rfc-toc-link" href="#reference-defs"><span class="rfc-toc-num">06</span><span>C &amp; FPP Definitions</span></a>
+                <a class="rfc-toc-link" href="#crypto-security"><span class="rfc-toc-num">07</span><span>Receipt &amp; Security</span></a>
+              </nav>
+              <div class="rfc-toc-foot">
+                <a href="../../data/rfc-001-wire-schema.json" target="_blank" rel="noopener noreferrer">JSON Schema -&gt;</a>
+                <a href="../../console/">3D Replay Console -&gt;</a>
+                <a href="../../lab/">Safety Shield Lab -&gt;</a>
+                <a href="../../bench/">Benchmark Suite -&gt;</a>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <article class="rfc-content">
+          <!-- 01. Abstract & Scope -->
+          <section class="rfc-section" id="abstract" aria-labelledby="h-abstract">
+            <p class="rfc-sec-kicker">01 // Abstract &amp; Scope</p>
+            <h2 id="h-abstract" class="rfc-h2">Deterministic peer-to-peer conjunction negotiation.</h2>
+            <p class="rfc-p">
+              SOVRELT-ROW RFC-001 defines a fixed-length, big-endian, CCSDS-encapsulated negotiation
+              packet (<code class="rfc-inline-code">256 bytes</code>) enabling two independent smallsat
+              operators to resolve an imminent conjunction over inter-satellite links during a ground
+              contact blackout. Every multi-byte numeric field uses network byte order, every frame
+              carries an RFC 8032 Ed25519 signature over bytes <code class="rfc-inline-code">0..189</code>,
+              and a CRC-16-CCITT checksum protects bytes <code class="rfc-inline-code">0..253</code>.
+            </p>
+            <p class="rfc-p">
+              Implementations claiming conformance to <code class="rfc-inline-code">SOVRELT-ROW-RFC-001</code>
+              (version <code class="rfc-inline-code">1</code>) MUST reject truncated frames, non-zero
+              reserved bytes, non-finite IEEE-754 floats, invalid signatures, and stale sequence nonces.
+              When a peer stays silent or transmits inconsistent kinematics, the local flight software
+              MUST fall back to a unilateral second-order cone avoidance burn rather than trusting
+              unverified peer state.
+            </p>
+
+            <div class="rfc-callout">
+              <span class="rfc-callout-label">Normative Scope Boundary</span>
+              This draft standardizes the wire format, fault attribution transitions, convex cost-split
+              math, and privacy boundary between cooperating or uncooperative spacecraft. It does not
+              specify orbital catalog ingestion, radio physical-layer modulation, or flight hardware PKI
+              provisioning. All data models are built cleanly from public astrodynamics and open
+              cryptographic primitives.
+            </div>
+          </section>
+
+          <!-- 02. Interactive 256-Byte Wire Layout -->
+          <section class="rfc-section" id="wire-layout" aria-labelledby="h-wire">
+            <p class="rfc-sec-kicker">02 // 256-Byte Wire Layout (Interactive)</p>
+            <h2 id="h-wire" class="rfc-h2">Interactive packet memory map &amp; field inspector.</h2>
+            <p class="rfc-p">
+              Select any field block below (click or press Enter/Space, or step with Arrow keys) to
+              inspect byte/bit offsets, endianness, C struct declaration, F Prime
+              (<code class="rfc-inline-code">proto/bus_interface.fpp</code>) type, unit, and normative
+              semantics. Layout metadata is hydrated live from
+              <code class="rfc-inline-code">site/data/rfc-001-wire-schema.json</code>.
+            </p>
+
+            <div class="wire-summary-strip" id="wireSummary" aria-live="polite">
+              <div class="wire-summary-cell">
+                <span class="wire-summary-lbl">Fields</span>
+                <span class="wire-summary-val">--</span>
+              </div>
+              <div class="wire-summary-cell">
+                <span class="wire-summary-lbl">Frame Size</span>
+                <span class="wire-summary-val">--</span>
+              </div>
+              <div class="wire-summary-cell">
+                <span class="wire-summary-lbl">Contiguity Check</span>
+                <span class="wire-summary-val">--</span>
+              </div>
+              <div class="wire-summary-cell">
+                <span class="wire-summary-lbl">Coverage Regions</span>
+                <span class="wire-summary-val">--</span>
+              </div>
+            </div>
+
+            <div class="wire-legend" aria-label="Wire field group legend">
+              <span class="wire-legend-item"><span class="wire-swatch grp-ccsds"></span>CCSDS Header</span>
+              <span class="wire-legend-item"><span class="wire-swatch grp-control"></span>Control / Flags</span>
+              <span class="wire-legend-item"><span class="wire-swatch grp-id"></span>Identifiers</span>
+              <span class="wire-legend-item"><span class="wire-swatch grp-ephem"></span>Ephemeris / Cov</span>
+              <span class="wire-legend-item"><span class="wire-swatch grp-bid"></span>Maneuver Bid</span>
+              <span class="wire-legend-item"><span class="wire-swatch grp-crypto"></span>Crypto / CRC</span>
+            </div>
+
+            <div class="wire-ruler-wrap" aria-hidden="true">
+              <div class="wire-ruler-meta">
+                <span>Byte Address Space (0..255)</span>
+                <span id="wireRulerLabel">Signed: 0..189 (190 B) // Sig: 190..253 (64 B) // CRC: 254..255 (2 B)</span>
+              </div>
+              <div class="wire-bar" id="wireBar"></div>
+              <div class="wire-ruler-ticks">
+                <span>0x00 (0)</span>
+                <span>0x40 (64)</span>
+                <span>0x80 (128)</span>
+                <span>0xBE (190 SIG)</span>
+                <span>0xFE (254)</span>
+                <span>0xFF</span>
+              </div>
+            </div>
+
+            <div class="wire-grid" id="wireGrid" role="group" aria-label="256-byte packet fields"></div>
+
+            <div class="wire-inspector" id="wireInspector" aria-live="polite">
+              <div class="wire-inspector-head">
+                <div class="wire-inspector-title-wrap">
+                  <span class="wire-inspector-kicker">Loading schema...</span>
+                  <h3 class="wire-inspector-name">Awaiting rfc-001-wire-schema.json</h3>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 03. Consensus-Freeze State Machine -->
+          <section class="rfc-section" id="consensus-freeze" aria-labelledby="h-fdir">
+            <p class="rfc-sec-kicker">03 // Consensus-Freeze State Machine</p>
+            <h2 id="h-fdir" class="rfc-h2">Separating shared ephemeris bias from local faults.</h2>
+            <p class="rfc-p">
+              Single-craft residual thresholding mistakes constellation-wide ephemeris drift for
+              simultaneous actuator failures. <code class="rfc-inline-code">SwarmConsensusFdir</code>
+              gates incoming peer observations on freshness (<code class="rfc-inline-code">packet_age_s &lt;= 60.0</code>),
+              classifies local hardware flags, clusters high-residual peers by directional cosine
+              coherence, and transitions deterministically into one of four wire-encoded states
+              (<code class="rfc-inline-code">fdir_and_flags</code> bits <code class="rfc-inline-code">0..1</code>).
+            </p>
+
+            <div class="diagram-frame">
+              <svg class="diagram-svg" viewBox="0 0 880 400" role="img" aria-labelledby="fsmTitle fsmDesc">
+                <title id="fsmTitle">Consensus-Freeze FDIR State Machine</title>
+                <desc id="fsmDesc">Transitions from NOMINAL through RESIDUAL DIVERGENCE into GLOBAL_BIAS_DECOUPLED, LOCAL_ISOLATED, or CONSENSUS_FREEZE safe-hold envelope.</desc>
+                <defs>
+                  <marker id="arrowCyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M 0 1 L 9 5 L 0 9 z" fill="#22D3EE" />
+                  </marker>
+                  <marker id="arrowAmber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M 0 1 L 9 5 L 0 9 z" fill="#F59E0B" />
+                  </marker>
+                  <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M 0 1 L 9 5 L 0 9 z" fill="#EF4444" />
+                  </marker>
+                  <marker id="arrowSlate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M 0 1 L 9 5 L 0 9 z" fill="#94A3B8" />
+                  </marker>
+                </defs>
+
+                <rect x="1" y="1" width="878" height="398" rx="2" fill="#050507" stroke="rgba(255,255,255,0.08)" />
+
+                <text x="22" y="25" fill="#71717A" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="1.4">SOVRELT-ROW // FDIR_MODE [BITS 0..1] // FRESHNESS WINDOW: 60.0 s</text>
+
+                <!-- NOMINAL -->
+                <rect x="28" y="156" width="184" height="84" rx="2" fill="#0A0A0E" stroke="#06B6D4" stroke-width="1.6" />
+                <rect x="28" y="156" width="184" height="22" fill="rgba(6,182,212,0.14)" />
+                <text x="120" y="171" text-anchor="middle" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">CODE 0b00 // NOMINAL</text>
+                <text x="120" y="196" text-anchor="middle" fill="#FFFFFF" font-family="Space Grotesk, sans-serif" font-size="14" font-weight="700">NOMINAL</text>
+                <text x="120" y="213" text-anchor="middle" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="9">||r_i|| &lt;= 250 m</text>
+                <text x="120" y="227" text-anchor="middle" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="9">HW health nominal</text>
+
+                <!-- RESIDUAL DIVERGENCE -->
+                <rect x="288" y="148" width="212" height="100" rx="2" fill="#0A0A0E" stroke="#F59E0B" stroke-width="1.6" />
+                <rect x="288" y="148" width="212" height="22" fill="rgba(245,158,11,0.14)" />
+                <text x="394" y="163" text-anchor="middle" fill="#F59E0B" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">EVALUATION GATE</text>
+                <text x="394" y="188" text-anchor="middle" fill="#FFFFFF" font-family="Space Grotesk, sans-serif" font-size="13.5" font-weight="700">RESIDUAL DIVERGENCE</text>
+                <text x="394" y="206" text-anchor="middle" fill="#D4D4D8" font-family="JetBrains Mono, monospace" font-size="9">||r_i|| &gt; 250 m OR HW flag</text>
+                <text x="394" y="221" text-anchor="middle" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="9">cos(u_j, u_k) &gt;= 0.85</text>
+                <text x="394" y="236" text-anchor="middle" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="9">min coherent peers &gt;= 2</text>
+
+                <!-- Stale feed box -->
+                <rect x="288" y="294" width="212" height="46" rx="2" fill="#0A0A0E" stroke="#475569" stroke-dasharray="4 3" stroke-width="1.2" />
+                <text x="394" y="313" text-anchor="middle" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">STALE GATE (age &gt; 60.0 s)</text>
+                <text x="394" y="328" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="8.5">0 fresh -&gt; NO_FRESH_OBSERVATIONS</text>
+
+                <!-- GLOBAL_BIAS_DECOUPLED -->
+                <rect x="606" y="42" width="246" height="86" rx="2" fill="#0A0A0E" stroke="#22D3EE" stroke-width="1.6" />
+                <rect x="606" y="42" width="246" height="22" fill="rgba(34,211,238,0.14)" />
+                <text x="729" y="57" text-anchor="middle" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">CODE 0b10 // DECOUPLED</text>
+                <text x="729" y="82" text-anchor="middle" fill="#FFFFFF" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">GLOBAL_BIAS_DECOUPLED</text>
+                <text x="729" y="99" text-anchor="middle" fill="#D4D4D8" font-family="JetBrains Mono, monospace" font-size="9">|cluster| &gt; |healthy_low|</text>
+                <text x="729" y="114" text-anchor="middle" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="9">subtract median bias; no bogus burn</text>
+
+                <!-- LOCAL_ISOLATED -->
+                <rect x="606" y="155" width="246" height="86" rx="2" fill="#0A0A0E" stroke="#F59E0B" stroke-width="1.6" />
+                <rect x="606" y="155" width="246" height="22" fill="rgba(245,158,11,0.14)" />
+                <text x="729" y="170" text-anchor="middle" fill="#F59E0B" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">CODE 0b01 // ISOLATED</text>
+                <text x="729" y="195" text-anchor="middle" fill="#FFFFFF" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">LOCAL_ISOLATED</text>
+                <text x="729" y="212" text-anchor="middle" fill="#D4D4D8" font-family="JetBrains Mono, monospace" font-size="9">minority outlier OR HW fault</text>
+                <text x="729" y="227" text-anchor="middle" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="9">THRUSTER_LOE &lt; 0.75 / ST_BLIND</text>
+
+                <!-- CONSENSUS_FREEZE -->
+                <rect x="606" y="268" width="246" height="90" rx="2" fill="#0A0A0E" stroke="#EF4444" stroke-width="1.8" />
+                <rect x="606" y="268" width="246" height="22" fill="rgba(239,68,68,0.16)" />
+                <text x="729" y="283" text-anchor="middle" fill="#FCA5A5" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">CODE 0b11 // ABORT_SAFE_HOLD</text>
+                <text x="729" y="308" text-anchor="middle" fill="#FFFFFF" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">CONSENSUS_FREEZE</text>
+                <text x="729" y="325" text-anchor="middle" fill="#D4D4D8" font-family="JetBrains Mono, monospace" font-size="9">ambiguous conflict / no fresh peers</text>
+                <text x="729" y="341" text-anchor="middle" fill="#FCA5A5" font-family="JetBrains Mono, monospace" font-size="9">bounded safe-hold envelope active</text>
+
+                <!-- NOMINAL -> RESIDUAL DIVERGENCE -->
+                <line x1="212" y1="198" x2="285" y2="198" stroke="#F59E0B" stroke-width="1.5" marker-end="url(#arrowAmber)" />
+                <text x="249" y="190" text-anchor="middle" fill="#F59E0B" font-family="JetBrains Mono, monospace" font-size="8.5">diverge</text>
+
+                <!-- Gate -> GLOBAL_BIAS_DECOUPLED -->
+                <path d="M 394 148 L 394 102 L 603 102" fill="none" stroke="#22D3EE" stroke-width="1.5" marker-end="url(#arrowCyan)" />
+                <text x="498" y="94" text-anchor="middle" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="8.5">strict majority coherent</text>
+
+                <!-- Gate -> LOCAL_ISOLATED -->
+                <line x1="500" y1="198" x2="603" y2="198" stroke="#F59E0B" stroke-width="1.5" marker-end="url(#arrowAmber)" />
+                <text x="552" y="190" text-anchor="middle" fill="#F59E0B" font-family="JetBrains Mono, monospace" font-size="8.5">minority / HW</text>
+
+                <!-- Gate -> CONSENSUS_FREEZE -->
+                <path d="M 500 228 L 548 228 L 548 288 L 603 288" fill="none" stroke="#EF4444" stroke-width="1.5" marker-end="url(#arrowRed)" />
+                <text x="574" y="279" text-anchor="middle" fill="#FCA5A5" font-family="JetBrains Mono, monospace" font-size="8.5">ambiguous</text>
+
+                <!-- Stale gate -> CONSENSUS_FREEZE -->
+                <line x1="500" y1="317" x2="603" y2="317" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrowSlate)" />
+                <text x="552" y="331" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="8.5">0 fresh</text>
+
+                <!-- Return from GLOBAL_BIAS_DECOUPLED when residual clears -->
+                <path d="M 606 62 L 120 62 L 120 153" fill="none" stroke="#0E7490" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#arrowCyan)" />
+                <text x="360" y="54" text-anchor="middle" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="8.5">bias cleared / resume NOMINAL</text>
+
+                <!-- Recovery dashed path back to NOMINAL -->
+                <path d="M 729 358 L 729 376 L 120 376 L 120 243" fill="none" stroke="#475569" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#arrowSlate)" />
+                <text x="424" y="370" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="8.5">fresh observations coherent &amp; ||r_i|| &lt;= 250 m -&gt; clear episode &amp; resume NOMINAL</text>
+              </svg>
+              <p class="diagram-caption">
+                Derived directly from <code>products/twin/src/sovrelt_twin/fdir.py</code> (<code>SwarmConsensusFdir</code>) and
+                <code>products/core/src/sovrelt_core/row_protocol.py</code> (<code>FdirModeCode</code>).
+              </p>
+            </div>
+
+            <div class="rfc-table-wrap">
+              <table class="rfc-table">
+                <thead>
+                  <tr>
+                    <th>Parameter</th>
+                    <th>Value</th>
+                    <th>Behavior When Crossed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>max_packet_age_s</td>
+                    <td class="num">60.0 s</td>
+                    <td>Stale packet dropped; if zero fresh peers remain, enters <code class="rfc-inline-code">CONSENSUS_FREEZE</code>.</td>
+                  </tr>
+                  <tr>
+                    <td>residual_threshold_m</td>
+                    <td class="num">250.0 m</td>
+                    <td>Flags healthy observation as divergent for coherence clustering.</td>
+                  </tr>
+                  <tr>
+                    <td>shared_bias_coherence_cos</td>
+                    <td class="num">0.85</td>
+                    <td>Minimum pairwise unit-vector dot product required to join a coherent cluster.</td>
+                  </tr>
+                  <tr>
+                    <td>min_coherent_peers</td>
+                    <td class="num">2 peers</td>
+                    <td>Smallest cluster considered a shared ephemeris bias candidate.</td>
+                  </tr>
+                  <tr>
+                    <td>thruster_loe_threshold</td>
+                    <td class="num">0.75</td>
+                    <td>Below 75% efficiency triggers local <code class="rfc-inline-code">THRUSTER_LOE</code> attribution.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 04. Dual-Operator Symmetric SOCP Split -->
+          <section class="rfc-section" id="socp-split" aria-labelledby="h-socp">
+            <p class="rfc-sec-kicker">04 // Dual-Operator Symmetric SOCP Split</p>
+            <h2 id="h-socp" class="rfc-h2">Propellant-weighted convex conjunction resolution.</h2>
+            <p class="rfc-p">
+              In the cooperative baseline (<code class="rfc-inline-code">TCAS_MUTUAL_SPLIT</code>), both
+              spacecraft meet over an equatorial crossing antipodal to Singapore (GS-SG max elevations
+              <code class="rfc-inline-code">-53.25°</code> and <code class="rfc-inline-code">-52.71°</code>,
+              full ground blackout). Using J2 variational Jacobians projected onto the B-plane unit vector
+              <code class="rfc-inline-code">u_bplane</code>, QOCO solves a 6-variable second-order cone
+              program at burn epoch <code class="rfc-inline-code">t = 600 s</code>
+              (<code class="rfc-inline-code">1,200 s</code> ahead of <code class="rfc-inline-code">TCA = 1,800 s</code>).
+            </p>
+
+            <div class="math-block" aria-label="Dual-operator symmetric SOCP formulation">
+              <pre>decision variable:  x = [ dv_a ; dv_b ]  in R^6   (RIC frame [R, I, C], m/s)
+
+minimize            0.5 * ( w_a * ||dv_a||_2^2 + w_b * ||dv_b||_2^2 )
+
+subject to          g_a^T dv_a + g_b^T dv_b  &gt;=  d_koz + m_3sigma + b_lin - d_pre
+                    ||dv_a||_2  &lt;=  dv_max_a      (1.20 m/s, SOC dim = 4)
+                    ||dv_b||_2  &lt;=  dv_max_b      (0.50 m/s, SOC dim = 4)
+
+where:
+  g_a       =  J_a^T u_bplane,   g_b = -J_b^T u_bplane
+  d_koz     =  1,000 m           (hard keep-out-zone floor)
+  b_lin     =  25 m              (J2 linearization safety buffer)
+  d_pre     =  120 m             (predicted unmitigated miss at TCA)
+  m_3sigma  =  ext_3sigma(P_a) + ext_3sigma(P_b)
+               (HCW covariance: sigma_pos = 15 m, sigma_vel = 0.002 m/s,
+                sigma_exec = 2% * ||dv||, w_acc = 1e-6 m/s^2, k_sigma = 3.0)
+  weights   =  w_a = 0.35 (OP-A fuel: 14.8 m/s),  w_b = 0.65 (OP-B fuel: 4.6 m/s)</pre>
+            </div>
+
+            <div class="math-metrics-grid">
+              <div class="math-metric">
+                <span class="math-metric-lbl">OP-A / EO-01 Burn</span>
+                <span class="math-metric-val val-cyan">0.484 m/s</span>
+                <span class="math-metric-sub">0.483961 m/s (65.02%)</span>
+              </div>
+              <div class="math-metric">
+                <span class="math-metric-lbl">OP-B / CMP-07 Burn</span>
+                <span class="math-metric-val val-amber">0.260 m/s</span>
+                <span class="math-metric-sub">0.260326 m/s (34.98%)</span>
+              </div>
+              <div class="math-metric">
+                <span class="math-metric-lbl">TCA Miss Distance</span>
+                <span class="math-metric-val">120 -&gt; 1,437 m</span>
+                <span class="math-metric-sub">CAZ clearance +89.56 m</span>
+              </div>
+              <div class="math-metric">
+                <span class="math-metric-lbl">QOCO Solve Latency</span>
+                <span class="math-metric-val val-cyan">0.248 ms</span>
+                <span class="math-metric-sub">3-sigma margin 304.47 m</span>
+              </div>
+            </div>
+            <p class="rfc-p">
+              Source receipt metrics correspond to <code class="rfc-inline-code">site/data/bundle-tcas-dual-op.json</code>
+              (<code class="rfc-inline-code">session_id = 42001</code>, <code class="rfc-inline-code">qoco-socp-mutual-split</code>,
+              <code class="rfc-inline-code">QOCO_SOLVED</code>, zero invariant violations).
+            </p>
+          </section>
+
+          <!-- 05. Silent / Spoofed Peer Fallback -->
+          <section class="rfc-section" id="peer-fallback" aria-labelledby="h-fallback">
+            <p class="rfc-sec-kicker">05 // Silent / Spoofed Peer Fallback</p>
+            <h2 id="h-fallback" class="rfc-h2">Fail-closed unilateral SOCP execution.</h2>
+            <p class="rfc-p">
+              Cooperation MUST NOT become a single point of failure. If the peer fails to respond
+              within the negotiation timeout (silent peer) or transmits an invalid signature or
+              falsified state exceeding <code class="rfc-inline-code">250 m</code> residual
+              (spoofed peer), OP-A drops the peer bid (<code class="rfc-inline-code">dv_b = 0</code>),
+              inflates peer position uncertainty <code class="rfc-inline-code">sigma_pos_b</code> by
+              <code class="rfc-inline-code">1.25x</code>, and solves the unilateral 3-variable SOCP:
+            </p>
+
+            <div class="math-block" aria-label="Unilateral SOCP fallback formulation">
+              <pre>minimize            0.5 * w_a * ||dv_a||_2^2
+subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
+                    ||dv_a||_2  &lt;=  dv_max_a   (1.20 m/s, SOC dim = 4)
+                    dv_b        =   [0, 0, 0]  (peer assumed non-maneuvering)</pre>
+            </div>
+
+            <div class="rfc-table-wrap">
+              <table class="rfc-table">
+                <thead>
+                  <tr>
+                    <th>Scenario Mode</th>
+                    <th class="num">OP-A dV</th>
+                    <th class="num">OP-B dV</th>
+                    <th class="num">Miss (m)</th>
+                    <th class="num">3-sigma (m)</th>
+                    <th>Packets / Receipt</th>
+                    <th>Failure Guard</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="val-cyan">Cooperative</span></td>
+                    <td class="num">0.484 m/s</td>
+                    <td class="num">0.260 m/s</td>
+                    <td class="num">120 -&gt; 1,437</td>
+                    <td class="num">304.47</td>
+                    <td>4 ok / 0 rej // Dual receipt issued</td>
+                    <td>Nominal symmetric split</td>
+                  </tr>
+                  <tr>
+                    <td><span class="val-amber">Silent Peer</span></td>
+                    <td class="num">0.774 m/s</td>
+                    <td class="num">0.0 m/s</td>
+                    <td class="num">120 -&gt; 1,490</td>
+                    <td class="num">352.70</td>
+                    <td>2 ok / 1 timeout // Receipt null</td>
+                    <td><code class="rfc-inline-code">PEER_TIMEOUT_NO_PACKET</code></td>
+                  </tr>
+                  <tr>
+                    <td><span class="val-red">Spoofed Peer</span></td>
+                    <td class="num">0.774 m/s</td>
+                    <td class="num">0.0 m/s</td>
+                    <td class="num">120 -&gt; 1,490</td>
+                    <td class="num">352.70</td>
+                    <td>3 ok / 1 rej // Receipt null</td>
+                    <td>+2,000 m fake offset; <code class="rfc-inline-code">INVALID_SIGNATURE</code></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="rfc-p">
+              Both fault bundles (<code class="rfc-inline-code">bundle-tcas-dual-op-silent.json</code> and
+              <code class="rfc-inline-code">bundle-tcas-dual-op-spoofed.json</code>) clear the
+              <code class="rfc-inline-code">1,000 m</code> KOZ with <code class="rfc-inline-code">+90.92 m</code>
+              TCA CAZ clearance (<code class="rfc-inline-code">0.307 ms</code> silent solve,
+              <code class="rfc-inline-code">0.237 ms</code> spoofed solve, zero invariant violations).
+            </p>
+          </section>
+
+          <!-- 06. Reference C & FPP Definitions -->
+          <section class="rfc-section" id="reference-defs" aria-labelledby="h-defs">
+            <p class="rfc-sec-kicker">06 // Reference C &amp; FPP Definitions</p>
+            <h2 id="h-defs" class="rfc-h2">Packed C99 struct &amp; F Prime model definitions.</h2>
+            <p class="rfc-p">
+              Verbatim definitions extracted from
+              <code class="rfc-inline-code">site/data/rfc-001-wire-schema.json</code> and
+              <code class="rfc-inline-code">proto/bus_interface.fpp</code>. Multi-byte numeric fields
+              are serialized big-endian prior to signing and CRC calculation; C hosts on little-endian
+              architectures MUST byte-swap fields explicitly rather than casting raw wire buffers.
+            </p>
+
+            <div class="code-stack">
+              <div class="code-panel">
+                <div class="code-panel-head">
+                  <span class="code-panel-title">C99 Packed Wire Struct // row_negotiation_packet_t (256 B)</span>
+                  <button type="button" class="copy-btn" id="copyCBtn" data-copy-target="cStructCode">Copy C</button>
+                </div>
+                <pre><code id="cStructCode">Loading c_struct_snippet from rfc-001-wire-schema.json...</code></pre>
+              </div>
+
+              <div class="code-panel">
+                <div class="code-panel-head">
+                  <span class="code-panel-title">F Prime (FPP) Interface // proto/bus_interface.fpp</span>
+                  <button type="button" class="copy-btn" id="copyFppBtn" data-copy-target="fppStructCode">Copy FPP</button>
+                </div>
+                <pre><code id="fppStructCode">Loading fpp_struct_snippet from rfc-001-wire-schema.json...</code></pre>
+              </div>
+            </div>
+          </section>
+
+          <!-- 07. Cryptographic Receipt & Security -->
+          <section class="rfc-section" id="crypto-security" aria-labelledby="h-crypto">
+            <p class="rfc-sec-kicker">07 // Cryptographic Receipt &amp; Security</p>
+            <h2 id="h-crypto" class="rfc-h2">Authentication boundaries, privacy mask, &amp; key notice.</h2>
+
+            <div class="rfc-callout rfc-callout-amber">
+              <span class="rfc-callout-label">Deterministic Test Keys Notice</span>
+              All <code class="rfc-inline-code">ed25519</code> keypairs appearing in published demo
+              bundles, wire packets, and receipts carry
+              <code class="rfc-inline-code">key_origin: "deterministic-demo-seed"</code>. These are
+              reproducible seeded test keys strictly for simulation verification and offline decoding—never
+              flight hardware credentials or operational PKI anchors.
+            </div>
+
+            <div class="sec-grid">
+              <div class="sec-card">
+                <span class="sec-card-tag">Privacy Mask // Bit 3</span>
+                <h3 class="sec-card-title">Zero payload target coordinates leak</h3>
+                <p class="sec-card-p">
+                  Wire frames transmit only orbital kinematics, covariance diagonals, maneuver bids,
+                  and propellant cost weights. <code class="rfc-inline-code">moonshot_scenarios.py</code>
+                  asserts zero forbidden payload fields (<code class="rfc-inline-code">target_lat_deg</code>,
+                  <code class="rfc-inline-code">target_lon_deg</code>, <code class="rfc-inline-code">bbox_km</code>,
+                  <code class="rfc-inline-code">event_id</code>, <code class="rfc-inline-code">imagery_url</code>)
+                  ever enter negotiation steps.
+                </p>
+              </div>
+
+              <div class="sec-card">
+                <span class="sec-card-tag is-amber">Signature &amp; Checksum</span>
+                <h3 class="sec-card-title">Ed25519 + CRC-16-CCITT layering</h3>
+                <p class="sec-card-p">
+                  <code class="rfc-inline-code">crc16_ccitt</code> (<code class="rfc-inline-code">init=0xFFFF</code>,
+                  <code class="rfc-inline-code">poly=0x1021</code>, big-endian) covers bytes
+                  <code class="rfc-inline-code">0..253</code> to reject link corruption before CPU-heavy
+                  crypto verification. <code class="rfc-inline-code">ed25519_sig</code> (RFC 8032, 64 B)
+                  authenticates bytes <code class="rfc-inline-code">0..189</code> against the trusted peer
+                  public key.
+                </p>
+              </div>
+
+              <div class="sec-card">
+                <span class="sec-card-tag">Envelope Commitment</span>
+                <h3 class="sec-card-title">128-bit truncated SHA-256 binding</h3>
+                <p class="sec-card-p">
+                  Bytes <code class="rfc-inline-code">160..175</code> carry the first 16 bytes of the
+                  canonical SHA-256 digest over each spacecraft's declared convex safety envelope.
+                  Combined with <code class="rfc-inline-code">nonce_u64</code> (bytes
+                  <code class="rfc-inline-code">176..183</code>), receivers reject both cross-envelope
+                  substitution and replay attacks.
+                </p>
+              </div>
+
+              <div class="sec-card">
+                <span class="sec-card-tag">Dual-Signed Receipt</span>
+                <h3 class="sec-card-title">Symmetric commit audit artifact</h3>
+                <p class="sec-card-p">
+                  Issued only when both spacecraft exchange verified <code class="rfc-inline-code">COMMIT</code>
+                  frames. Records <code class="rfc-inline-code">session_id</code>,
+                  <code class="rfc-inline-code">digest_sha256_hex</code>, per-operator commit digests,
+                  public keys, and Ed25519 signatures. Silent and spoofed fallback runs emit
+                  <code class="rfc-inline-code">dual_signed_receipt: null</code>.
+                </p>
+              </div>
+            </div>
+
+            <div class="rfc-table-wrap">
+              <table class="rfc-table">
+                <thead>
+                  <tr>
+                    <th>Verification Gate</th>
+                    <th>Error Code</th>
+                    <th>Action on Failure</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Frame length != 256 B</td>
+                    <td><code class="rfc-inline-code">LENGTH_MISMATCH</code></td>
+                    <td>Drop immediately prior to header parse.</td>
+                  </tr>
+                  <tr>
+                    <td>CRC-16-CCITT (0..253) mismatch</td>
+                    <td><code class="rfc-inline-code">CRC_MISMATCH</code></td>
+                    <td>Drop frame; increment link error counter.</td>
+                  </tr>
+                  <tr>
+                    <td>Reserved bytes 184..189 non-zero</td>
+                    <td><code class="rfc-inline-code">RESERVED_NONZERO</code></td>
+                    <td>Reject frame; reserved for DTN Bundle / cislunar routing.</td>
+                  </tr>
+                  <tr>
+                    <td>Ed25519 over bytes 0..189 invalid</td>
+                    <td><code class="rfc-inline-code">INVALID_SIGNATURE</code></td>
+                    <td>Drop peer bid; transition to unilateral SOCP fallback.</td>
+                  </tr>
+                  <tr>
+                    <td>NaN / Inf in kinematics or bid vectors</td>
+                    <td><code class="rfc-inline-code">NON_FINITE</code></td>
+                    <td>Reject frame; maintain local propagated track.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h4 class="footer-col-title">Systems</h4>
+          <ul class="footer-list">
+            <li><a href="../../index.html#systems">01 Sovrelt Twin</a></li>
+            <li><a href="../../index.html#systems">02 Sovrelt Core</a></li>
+            <li><a href="../../index.html#systems">03 Sovrelt Node</a></li>
+            <li><a href="../../index.html#systems">04 Sovrelt Cloud</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="footer-col-title">Specifications</h4>
+          <ul class="footer-list">
+            <li><a href="./">RFC-001 Wire Spec</a></li>
+            <li><a href="#wire-layout">256-Byte Memory Map</a></li>
+            <li><a href="#consensus-freeze">Consensus-Freeze FSM</a></li>
+            <li><a href="../../data/rfc-001-wire-schema.json" target="_blank" rel="noopener noreferrer">Wire Schema JSON</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="footer-col-title">Verification</h4>
+          <ul class="footer-list">
+            <li><a href="../../lab/">Safety Shield Lab</a></li>
+            <li><a href="../../bench/">Benchmark Suite</a></li>
+            <li><a href="../../console/">3D Replay Console</a></li>
+            <li><a href="../../sitemap.xml">Sitemap</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="footer-col-title">Station</h4>
+          <ul class="footer-list">
+            <li><span>GS-SG 1.35°N 103.82°E</span></li>
+            <li><span id="footerUtcClock">2026-12-20 UTC</span><script>(function(){var e=document.getElementById("footerUtcClock");if(!e)return;function u(){var d=new Date();e.textContent=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0")+":"+String(d.getUTCSeconds()).padStart(2,"0")+" UTC";}u();window.setInterval(u,1000);})();</script></li>
+            <li><a href="../../who/">Principal Architect</a></li>
+            <li><a href="mailto:daveseahyongsheng@gmail.com?subject=Sovrelt%20RFC-001%20Inquiry">Technical Briefing</a></li>
+            <li><a href="https://github.com/DSeahYS/Sovrelt" target="_blank" rel="noopener noreferrer">github.com/DSeahYS/Sovrelt</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <p class="footer-watermark" aria-hidden="true">SOVRELT</p>
+
+      <div class="footer-bar mono">
+        <span>SOVRELT // SINGAPORE</span>
+        <span>ITAR-FREE ORBITAL AUTONOMY</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById("menuToggle");
+      var drawer = document.getElementById("mobileDrawer");
+      if (!toggle || !drawer) return;
+      function setOpen(open) {
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        drawer.hidden = !open;
+      }
+      toggle.addEventListener("click", function () {
+        setOpen(toggle.getAttribute("aria-expanded") !== "true");
+      });
+      drawer.querySelectorAll("a").forEach(function (link) {
+        link.addEventListener("click", function () { setOpen(false); });
+      });
+      window.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && !drawer.hidden) setOpen(false);
+      });
+    })();
+  </script>
+  <script src="./rfc.js" defer></script>
+</body>
+</html>

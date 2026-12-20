@@ -1,0 +1,134 @@
+{
+  "schema": "sovrelt-propagator-residuals-v1",
+  "epoch_utc": "2026-06-01T00:00:00Z",
+  "orbit_spec": {
+    "sat_id": "SAR-1",
+    "sma_km": 6928.137,
+    "alt_km": 550.0,
+    "ecc": 0.0005,
+    "inc_deg": 6.0,
+    "raan_deg": 20.0,
+    "argp_deg": 0.0,
+    "ta_deg": 18.0
+  },
+  "libraries": {
+    "brahe": {
+      "version": "1.10.0",
+      "license": "MIT",
+      "installed": true
+    },
+    "sgp4": {
+      "version": "2.25",
+      "license": "MIT",
+      "installed": true
+    },
+    "orekit": {
+      "version": null,
+      "installed": false
+    },
+    "basilisk": {
+      "version": null,
+      "installed": false
+    }
+  },
+  "arcs": {
+    "24h": {
+      "duration_s": 86400.0,
+      "dt_s": 60.0,
+      "steps": 1441,
+      "propagate_j2_runtime_ms": 5.426,
+      "comparisons": {
+        "brahe_j2_brouwer_lyddane_init": {
+          "library": "brahe 1.10.0",
+          "license": "MIT",
+          "frame": "GCRF/ECI with StaticEOPProvider.from_zero()",
+          "pos_err_max_m": 13881.557,
+          "pos_err_rms_m": 11457.768,
+          "vel_err_max_ms": 15.072461,
+          "vel_err_rms_ms": 12.506346,
+          "runtime_ms": 545.861
+        },
+        "brahe_j2_direct_osculating_init": {
+          "library": "brahe 1.10.0",
+          "license": "MIT",
+          "frame": "GCRF/ECI with StaticEOPProvider.from_zero()",
+          "pos_err_max_m": 37401.498,
+          "pos_err_rms_m": 20503.725,
+          "vel_err_max_ms": 31.583745,
+          "vel_err_rms_ms": 18.399916,
+          "runtime_ms": 559.782
+        },
+        "sgp4_build_sgp4_satrec_direct": {
+          "library": "sgp4 2.25",
+          "license": "MIT",
+          "frame": "TEME (WGS72)",
+          "pos_err_max_m": 884096.578,
+          "pos_err_rms_m": 509982.958,
+          "vel_err_max_ms": 968.492815,
+          "vel_err_rms_ms": 558.741499,
+          "runtime_ms": 3.347
+        },
+        "sgp4_kozai_matched_mean_motion": {
+          "library": "sgp4 2.25",
+          "license": "MIT",
+          "frame": "TEME (WGS72)",
+          "pos_err_max_m": 12261.275,
+          "pos_err_rms_m": 10136.338,
+          "vel_err_max_ms": 13.054228,
+          "vel_err_rms_ms": 11.067612,
+          "runtime_ms": 3.014
+        }
+      }
+    },
+    "7d": {
+      "duration_s": 604800.0,
+      "dt_s": 300.0,
+      "steps": 2017,
+      "propagate_j2_runtime_ms": 5.99,
+      "comparisons": {
+        "brahe_j2_brouwer_lyddane_init": {
+          "library": "brahe 1.10.0",
+          "license": "MIT",
+          "frame": "GCRF/ECI with StaticEOPProvider.from_zero()",
+          "pos_err_max_m": 60254.662,
+          "pos_err_rms_m": 35542.775,
+          "vel_err_max_ms": 65.690904,
+          "vel_err_rms_ms": 38.841924,
+          "runtime_ms": 3390.671
+        },
+        "brahe_j2_direct_osculating_init": {
+          "library": "brahe 1.10.0",
+          "license": "MIT",
+          "frame": "GCRF/ECI with StaticEOPProvider.from_zero()",
+          "pos_err_max_m": 140860.253,
+          "pos_err_rms_m": 73077.223,
+          "vel_err_max_ms": 145.126897,
+          "vel_err_rms_ms": 79.062219,
+          "runtime_ms": 3446.091
+        },
+        "sgp4_build_sgp4_satrec_direct": {
+          "library": "sgp4 2.25",
+          "license": "MIT",
+          "frame": "TEME (WGS72)",
+          "pos_err_max_m": 5978163.593,
+          "pos_err_rms_m": 3500318.079,
+          "vel_err_max_ms": 6545.9132,
+          "vel_err_rms_ms": 3834.822529,
+          "runtime_ms": 4.151
+        },
+        "sgp4_kozai_matched_mean_motion": {
+          "library": "sgp4 2.25",
+          "license": "MIT",
+          "frame": "TEME (WGS72)",
+          "pos_err_max_m": 47116.839,
+          "pos_err_rms_m": 27478.479,
+          "vel_err_max_ms": 50.636307,
+          "vel_err_rms_ms": 30.105453,
+          "runtime_ms": 4.193
+        }
+      }
+    }
+  },
+  "notes": "Residuals compare sovrelt_twin.orbits.propagate_j2 (first-order secular J2 mean elements, WGS84 constants) against offline brahe J2 numerical integration (DP54, EGM2008 J2 zonal, StaticEOPProvider.from_zero) and sgp4 (WGS72 TEME). Direct build_sgp4_satrec passes Keplerian n as no_kozai, producing a ~6.3 km semi-major axis (~7.76 s/orbit) offset; sgp4_kozai_matched_mean_motion removes that initialization mismatch.",
+  "optional_ci_lanes": "Orekit and Basilisk cross-checks remain optional Docker/CI lanes (not installed on Windows host)."
+}

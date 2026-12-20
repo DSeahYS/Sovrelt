@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass, field
+import math
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -10,11 +11,19 @@ import numpy as np
 from sovrelt_twin.autonomy import (
     AVOIDANCE_LEAD_TIME_S,
     ConstellationPlanner,
+    PayloadThermalState,
     build_default_constellation,
+    compute_slew_settling_dead_time_s,
     estimate_action_energy_wh,
+    payload_power_latency,
 )
-from sovrelt_twin.environment import WorldModel, build_fault_schedule
+from sovrelt_twin.environment import (
+    WorldModel,
+    build_fault_schedule,
+    effective_conjunction_floor_m,
+)
 from sovrelt_twin.era5 import ERA5CloudField
+from sovrelt_twin.fdir import FdirMode, PeerObservation, SwarmConsensusFdir
 from sovrelt_twin.models import (
     ArmAggregate,
     BehavioralEnvelope,
@@ -24,6 +33,7 @@ from sovrelt_twin.models import (
     ConstellationConfig,
     EnvironmentSnapshot,
     FaultType,
+    ManeuverOrTaskProposal,
     MonteCarloSummary,
     SafetyShieldVerdict,
     SatelliteRole,
@@ -38,11 +48,13 @@ from sovrelt_twin.orbits import (
     ground_target_look_vector_and_angle,
     is_in_eclipse,
     nadir_unit_eci,
+    oblique_gsd_m,
     propagate_j2,
     vec_dot,
     vec_norm,
 )
 from sovrelt_twin.shield import SHIELD_BACKEND, SafetyShield
+from sovrelt_twin.space_weather import SpaceWeatherEnvelope
 
 BRAND_COLOR_SCOUT_HEX = "#06B6D4"
 BRAND_COLOR_OPTICAL_HEX = "#CBD5E1"
@@ -50,6 +62,13 @@ BRAND_COLOR_ALERT_HEX = "#EF4444"
 _BRAND_COLOR_SCOUT_RGBA = [6, 182, 212, 255]
 _BRAND_COLOR_OPTICAL_RGBA = [203, 213, 225, 255]
 _BRAND_COLOR_ALERT_RGBA = [239, 68, 68, 255]
+_FDIR_FAULT_TYPES = (
+    FaultType.SHARED_EPHEMERIS_BIAS,
+    FaultType.THRUSTER_LOE_40PCT,
+    FaultType.STAR_TRACKER_BLIND_90S,
+    FaultType.STALE_ISL_PACKET,
+    FaultType.CONSENSUS_CONFLICT,
+)
 
 
 @dataclass(slots=True)
@@ -71,6 +90,10 @@ class SimulationTrace:
     envelope: dict[str, object] = field(default_factory=dict)
     sat_specs: list[dict[str, object]] = field(default_factory=list)
     backend: str = SHIELD_BACKEND
+    space_weather: dict[str, object] | None = None
+    oblique_gsd_samples: list[dict[str, object]] = field(default_factory=list)
+    slew_dead_time_suppressed: int = 0
+    payload_curve_energy_wh: float = 0.0
 
 
 @dataclass(slots=True)
@@ -97,8 +120,15 @@ def _compute_report_hash(
     shield_approved: int,
     shield_clamped: int,
     shield_rejected: int,
+    time_to_isolate_s: float | None = None,
+    false_positive_abort_rate: float = 0.0,
+    delta_v_overhead_ms: float = 0.0,
+    fdir_mode_counts: dict[str, int] | None = None,
+    bogus_avoidance_burns: int = 0,
+    consensus_enabled: bool = True,
+    stale_packets_dropped: int = 0,
 ) -> str:
-    payload = {
+    payload: dict[str, object] = {
         "seed": seed,
         "arm_id": arm_id,
         "total_captures_attempted": total_captures_attempted,
@@ -116,6 +146,25 @@ def _compute_report_hash(
         "shield_clamped": shield_clamped,
         "shield_rejected": shield_rejected,
     }
+    has_fdir_data = (
+        not consensus_enabled
+        or time_to_isolate_s is not None
+        or false_positive_abort_rate > 0.0
+        or delta_v_overhead_ms > 0.0
+        or bool(fdir_mode_counts)
+        or bogus_avoidance_burns > 0
+        or stale_packets_dropped > 0
+    )
+    if has_fdir_data:
+        payload["time_to_isolate_s"] = (
+            None if time_to_isolate_s is None else round(time_to_isolate_s, 6)
+        )
+        payload["false_positive_abort_rate"] = round(false_positive_abort_rate, 8)
+        payload["delta_v_overhead_ms"] = round(delta_v_overhead_ms, 8)
+        payload["fdir_mode_counts"] = dict(sorted((fdir_mode_counts or {}).items()))
+        payload["bogus_avoidance_burns"] = bogus_avoidance_burns
+        payload["consensus_enabled"] = consensus_enabled
+        payload["stale_packets_dropped"] = stale_packets_dropped
     raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
 
@@ -281,9 +330,28 @@ def run_simulation(
     record_trace: bool = False,
     cloud_data_path: str | Path | None = None,
     shield_backend: str | None = None,
+    consensus_enabled: bool = True,
+    weather_envelope: SpaceWeatherEnvelope | None = None,
+    enable_slew_dead_time: bool = False,
+    enable_payload_curves: bool = False,
 ) -> SimulationResult:
     cfg = config or build_default_constellation()
-    env = envelope or BehavioralEnvelope()
+    base_env = envelope or BehavioralEnvelope()
+    if weather_envelope is not None:
+        scaled_floor_m = effective_conjunction_floor_m(
+            base_env.conjunction_floor_m, weather_envelope
+        )
+        contingency_dv = base_env.max_dv_per_orbit_ms
+        if weather_envelope.drag_cone_multiplier > 1.0:
+            min_feasible_dv = math.ceil((scaled_floor_m / AVOIDANCE_LEAD_TIME_S) * 100.0) / 100.0
+            contingency_dv = max(contingency_dv, min_feasible_dv)
+        env = replace(
+            base_env,
+            conjunction_floor_m=scaled_floor_m,
+            max_dv_per_orbit_ms=contingency_dv,
+        )
+    else:
+        env = base_env
     duration_s = float(duration_hours * 3600.0)
     num_steps = int(round(duration_s / dt_s))
     fault_events = build_fault_schedule(faults, duration_s, tuple(s.sat_id for s in cfg.satellites))
@@ -294,10 +362,22 @@ def run_simulation(
         satellites=cfg.satellites,
         faults=fault_events,
         cloud_field=cloud_field,
+        weather_envelope=weather_envelope,
     )
     planner = ConstellationPlanner(arm=arm, config=cfg, envelope=env, seed=seed, dt_s=dt_s)
     resolved_backend = SHIELD_BACKEND if shield_backend is None else shield_backend
     shield = SafetyShield(envelope=env, backend=resolved_backend)
+    fdir_faults_present = any(ft in _FDIR_FAULT_TYPES for ft in faults)
+    fdir = SwarmConsensusFdir() if (fdir_faults_present and consensus_enabled) else None
+    fdir_mode_counts: dict[str, int] = {}
+    time_to_isolate_s: float | None = None
+    bogus_avoidance_burns = 0
+    delta_v_overhead_ms = 0.0
+    false_positive_aborts = 0
+    bias_craft_ticks = 0
+    conflict_sat_ids = [s.sat_id for s in cfg.satellites if s.role == SatelliteRole.OPTICAL_IMAGER][:2]
+    if len(conflict_sat_ids) < 2:
+        conflict_sat_ids = [s.sat_id for s in cfg.satellites[:2]]
 
     spec_by_id = {s.sat_id: s for s in cfg.satellites}
     soc_pct: dict[str, float] = {s.sat_id: 85.0 for s in cfg.satellites}
@@ -308,6 +388,18 @@ def run_simulation(
     modes: dict[str, SpacecraftMode] = {s.sat_id: SpacecraftMode.NOMINAL for s in cfg.satellites}
     slew_rates: dict[str, float] = {s.sat_id: 0.0 for s in cfg.satellites}
     mitigated_dv: dict[str, float] = {}
+    settle_until_s: dict[str, float] = {s.sat_id: 0.0 for s in cfg.satellites}
+    slew_dead_time_suppressed = 0
+    oblique_gsd_samples: list[dict[str, object]] = []
+    payload_states: dict[str, PayloadThermalState] = {
+        s.sat_id: (
+            PayloadThermalState.COLD
+            if s.role == SatelliteRole.OPTICAL_IMAGER
+            else PayloadThermalState.WARM_STANDBY
+        )
+        for s in cfg.satellites
+    }
+    payload_curve_energy_wh = 0.0
     last_orbit_idx = 0
 
     for spec in cfg.satellites:
@@ -377,6 +469,16 @@ def run_simulation(
                 f.fault_type == FaultType.OPTICAL_DROPOUT and (f.sat_id is None or f.sat_id == sid)
                 for f in active_faults
             )
+            loe_faults = [
+                f
+                for f in active_faults
+                if f.fault_type == FaultType.THRUSTER_LOE_40PCT and (f.sat_id is None or f.sat_id == sid)
+            ]
+            thruster_eff = max(0.0, 1.0 - max(f.severity for f in loe_faults)) if loe_faults else 1.0
+            st_blind = any(
+                f.fault_type == FaultType.STAR_TRACKER_BLIND_90S and (f.sat_id is None or f.sat_id == sid)
+                for f in active_faults
+            )
             states[sid] = SpacecraftState(
                 t_s=t_s,
                 epoch_utc=epoch_iso(t_s),
@@ -399,7 +501,76 @@ def run_simulation(
                 min_conjunction_dist_m=_effective_min_conjunction(sid, active_conj, mitigated_dv),
                 seu_active=seu_on,
                 sensor_degraded=degraded,
+                thruster_efficiency=thruster_eff,
+                star_tracker_blind=st_blind,
             )
+
+        step_fdir_mode = FdirMode.NOMINAL.value
+        isolated_ids: set[str] = set()
+        shared_bias_faults = [f for f in active_faults if f.fault_type == FaultType.SHARED_EPHEMERIS_BIAS]
+        conflict_faults = [f for f in active_faults if f.fault_type == FaultType.CONSENSUS_CONFLICT]
+        stale_faults = [f for f in active_faults if f.fault_type == FaultType.STALE_ISL_PACKET]
+
+        if fdir_faults_present:
+            observations: list[PeerObservation] = []
+            stale_target_id: str | None = None
+            if stale_faults and step_idx % 4 == 0:
+                sf = stale_faults[0]
+                stale_target_id = (
+                    sf.sat_id
+                    if sf.sat_id is not None
+                    else cfg.satellites[(step_idx // 4) % len(cfg.satellites)].sat_id
+                )
+            for sat_idx, spec in enumerate(cfg.satellites):
+                sid = spec.sat_id
+                st = states[sid]
+                rx, ry, rz = 0.0, 0.0, 0.0
+                if shared_bias_faults:
+                    bias_mag = shared_bias_faults[0].severity
+                    rx += bias_mag
+                    ry += float((sat_idx - 2) * 5.0)
+                if conflict_faults and sid in conflict_sat_ids:
+                    offset = conflict_faults[0].severity
+                    rx += offset if sid == conflict_sat_ids[0] else -offset
+                pkt_age_s = 90.0 if (stale_target_id == sid) else 1.0
+                observations.append(
+                    PeerObservation(
+                        sat_id=sid,
+                        t_s=t_s,
+                        residual_eci_m=(rx, ry, rz),
+                        packet_age_s=pkt_age_s,
+                        thruster_efficiency=st.thruster_efficiency,
+                        star_tracker_valid=not st.star_tracker_blind,
+                        health_ok=not st.seu_active,
+                    )
+                )
+            if fdir is not None:
+                local_onsets = [
+                    f.start_s
+                    for f in active_faults
+                    if f.fault_type in (FaultType.THRUSTER_LOE_40PCT, FaultType.STAR_TRACKER_BLIND_90S)
+                ]
+                fault_onset_s = min(local_onsets) if local_onsets else None
+                attribution = fdir.evaluate(observations, t_s, fault_onset_s=fault_onset_s)
+                step_fdir_mode = attribution.mode.value
+                isolated_ids = set(attribution.culprit_sat_ids)
+                fdir_mode_counts[step_fdir_mode] = fdir_mode_counts.get(step_fdir_mode, 0) + 1
+                if (
+                    attribution.mode == FdirMode.LOCAL_ISOLATED
+                    and local_onsets
+                    and time_to_isolate_s is None
+                    and attribution.time_to_isolate_s is not None
+                ):
+                    time_to_isolate_s = attribution.time_to_isolate_s
+            else:
+                fdir_mode_counts[step_fdir_mode] = fdir_mode_counts.get(step_fdir_mode, 0) + 1
+
+            for sid in list(states):
+                states[sid] = replace(
+                    states[sid],
+                    fdir_mode=step_fdir_mode,
+                    isolated=(sid in isolated_ids),
+                )
 
         if record_trace and step_idx % sample_every == 0:
             for sid, pos in pos_map.items():
@@ -409,15 +580,16 @@ def run_simulation(
                 if th.threat_id not in seen_markers:
                     seen_markers.add(th.threat_id)
                     p = pos_map[th.sat_id]
-                    conjunction_markers.append(
-                        {
-                            "threat_id": th.threat_id,
-                            "sat_id": th.sat_id,
-                            "t_s": t_s,
-                            "pos_eci_m": [p[0], p[1], p[2]],
-                            "miss_dist_unmitigated_m": th.miss_dist_unmitigated_m,
-                        }
-                    )
+                    conjunction_marker: dict[str, object] = {
+                        "threat_id": th.threat_id,
+                        "sat_id": th.sat_id,
+                        "t_s": t_s,
+                        "pos_eci_m": [p[0], p[1], p[2]],
+                        "miss_dist_unmitigated_m": th.miss_dist_unmitigated_m,
+                    }
+                    if weather_envelope is not None:
+                        conjunction_marker["effective_floor_m"] = env.conjunction_floor_m
+                    conjunction_markers.append(conjunction_marker)
 
         visible_links = world.visible_station_links(t_s, pos_map)
         snapshot = EnvironmentSnapshot(
@@ -431,13 +603,50 @@ def run_simulation(
             active_faults=active_faults,
         )
 
-        proposals = planner.plan_step(step_idx, t_s, world, states, snapshot, mitigated_dv)
+        planner_states = (
+            {
+                sid: (replace(st, sensor_degraded=True) if st.isolated else st)
+                for sid, st in states.items()
+            }
+            if isolated_ids
+            else states
+        )
+        proposals = planner.plan_step(step_idx, t_s, world, planner_states, snapshot, mitigated_dv)
         step_updated_states: dict[str, SpacecraftState] = {}
 
         for spec in cfg.satellites:
             sid = spec.sat_id
             state = states[sid]
             prop = proposals[sid]
+            naive_bias_burn_req = False
+            if shared_bias_faults and not consensus_enabled:
+                bias_craft_ticks += 1
+                false_positive_aborts += 1
+                has_real_threat = any(th.sat_id == sid for th in active_conj)
+                # Leave 0.25 m/s per-orbit margin so real conjunctions remain feasible under shield.
+                spurious_dv = 0.04 if (not has_real_threat and state.dv_used_this_orbit_ms + 0.04 <= 0.25) else 0.0
+                if spurious_dv > 0.0:
+                    naive_bias_burn_req = True
+                    nadir_vec = nadir_unit_eci(state.pos_eci_m)
+                    dv_vec = (nadir_vec[0] * spurious_dv, nadir_vec[1] * spurious_dv, nadir_vec[2] * spurious_dv)
+                else:
+                    dv_vec = prop.delta_v_eci_ms
+                prop = ManeuverOrTaskProposal(
+                    proposal_id=prop.proposal_id,
+                    sat_id=prop.sat_id,
+                    proposer=prop.proposer,
+                    t_s=prop.t_s,
+                    desired_boresight_eci=prop.desired_boresight_eci,
+                    desired_slew_rate_deg_s=prop.desired_slew_rate_deg_s,
+                    delta_v_eci_ms=dv_vec,
+                    target_event_id=None,
+                    cue_id=None,
+                    cue_detected_s=None,
+                    capture_requested=False,
+                    downlink_requested=False,
+                    est_energy_wh=prop.est_energy_wh,
+                    est_dv_ms=vec_norm(dv_vec),
+                )
             sat_fault_types = tuple(
                 f.fault_type for f in active_faults if f.sat_id is None or f.sat_id == sid
             )
@@ -456,6 +665,7 @@ def run_simulation(
                 battery_wh=spec.battery_wh,
                 dt_s=dt_s,
                 max_off_nadir_override=max_off_nadir,
+                fdir_mode=step_fdir_mode,
             )
             verdicts.append(verdict)
             solve_times_ms.append(verdict.solve_ms)
@@ -467,6 +677,9 @@ def run_simulation(
                 shield_rejected += 1
 
             dv_applied = vec_norm(verdict.issued_delta_v_eci_ms)
+            if naive_bias_burn_req and dv_applied > 1e-6:
+                bogus_avoidance_burns += 1
+                delta_v_overhead_ms += dv_applied
             total_dv_ms += dv_applied
             dv_rem[sid] = max(0.0, dv_rem[sid] - dv_applied)
             dv_orbit[sid] += dv_applied
@@ -476,24 +689,72 @@ def run_simulation(
                     if gain > 0.0:
                         mitigated_dv[th.threat_id] = mitigated_dv.get(th.threat_id, 0.0) + gain
 
+            effective_capture = verdict.issued_capture
+            effective_downlink = verdict.issued_downlink
+            effective_mode = verdict.issued_mode
+            extra_payload_energy_wh = 0.0
+
+            if enable_slew_dead_time:
+                slew_delta_deg = angle_deg(state.boresight_eci, verdict.issued_boresight_eci)
+                if slew_delta_deg >= 20.0:
+                    dead_time_s = compute_slew_settling_dead_time_s(slew_delta_deg)
+                    settle_until_s[sid] = max(settle_until_s[sid], t_s + dead_time_s)
+                if effective_capture and t_s < settle_until_s[sid]:
+                    effective_capture = False
+                    effective_downlink = False
+                    slew_dead_time_suppressed += 1
+                    if effective_mode == SpacecraftMode.IMAGING:
+                        effective_mode = SpacecraftMode.SLEWING
+
             dt_h = dt_s / 3600.0
+            solar_wh = 0.0 if state.in_eclipse else (28.0 * dt_h)
+
+            if enable_payload_curves:
+                if effective_capture and payload_states[sid] != PayloadThermalState.ACTIVE:
+                    _, peak_energy_wh = payload_power_latency(
+                        payload_states[sid], PayloadThermalState.ACTIVE
+                    )
+                    base_load_wh = estimate_action_energy_wh(
+                        verdict.issued_slew_rate_deg_s,
+                        env.max_slew_deg_s,
+                        True,
+                        effective_downlink,
+                        dt_s,
+                    )
+                    proj_soc = soc_pct[sid] + 100.0 * (
+                        solar_wh - (base_load_wh + peak_energy_wh)
+                    ) / spec.battery_wh
+                    if proj_soc >= env.min_soc_pct:
+                        extra_payload_energy_wh = peak_energy_wh
+                        payload_curve_energy_wh += peak_energy_wh
+                        payload_states[sid] = PayloadThermalState.ACTIVE
+                    else:
+                        effective_capture = False
+                        effective_downlink = False
+                        if effective_mode == SpacecraftMode.IMAGING:
+                            effective_mode = SpacecraftMode.NOMINAL
+                elif not effective_capture and payload_states[sid] == PayloadThermalState.ACTIVE:
+                    payload_states[sid] = PayloadThermalState.WARM_STANDBY
+
             slew_frac = verdict.issued_slew_rate_deg_s / max(env.max_slew_deg_s, 1e-3)
             slew_energy_wh += 12.0 * slew_frac * dt_h
-            load_wh = estimate_action_energy_wh(
-                verdict.issued_slew_rate_deg_s,
-                env.max_slew_deg_s,
-                verdict.issued_capture,
-                verdict.issued_downlink,
-                dt_s,
+            load_wh = (
+                estimate_action_energy_wh(
+                    verdict.issued_slew_rate_deg_s,
+                    env.max_slew_deg_s,
+                    effective_capture,
+                    effective_downlink,
+                    dt_s,
+                )
+                + extra_payload_energy_wh
             )
-            solar_wh = 0.0 if state.in_eclipse else (28.0 * dt_h)
             soc_pct[sid] = max(0.0, min(100.0, soc_pct[sid] + 100.0 * (solar_wh - load_wh) / spec.battery_wh))
 
             t_eq = 5.0 if state.in_eclipse else 22.0
             alpha = dt_s / 600.0
             heat_c = (
-                (2.0 if verdict.issued_capture else 0.0)
-                + (2.5 if verdict.issued_downlink else 0.0)
+                (2.0 if effective_capture else 0.0)
+                + (2.5 if effective_downlink else 0.0)
                 + 4.0 * min(1.0, dv_applied / 0.2)
                 + 0.5 * slew_frac
             )
@@ -501,14 +762,27 @@ def run_simulation(
 
             boresights[sid] = verdict.issued_boresight_eci
             slew_rates[sid] = verdict.issued_slew_rate_deg_s
-            modes[sid] = verdict.issued_mode
+            modes[sid] = effective_mode
 
-            if state.seu_active and not prev_seu_active[sid] and verdict.issued_mode == SpacecraftMode.SAFE_HOLD:
+            if state.seu_active and not prev_seu_active[sid] and effective_mode == SpacecraftMode.SAFE_HOLD:
                 watchdog_recoveries += 1
             prev_seu_active[sid] = state.seu_active
 
-            if verdict.issued_capture:
+            if effective_capture:
                 total_captures_attempted += 1
+                if enable_slew_dead_time and record_trace:
+                    off_nadir_now = min(
+                        59.9,
+                        angle_deg(verdict.issued_boresight_eci, nadir_unit_eci(state.pos_eci_m)),
+                    )
+                    oblique_gsd_samples.append(
+                        {
+                            "sat_id": sid,
+                            "t_s": round(t_s, 1),
+                            "off_nadir_deg": round(off_nadir_now, 2),
+                            "gsd_m": round(oblique_gsd_m(1.0, off_nadir_now, state.alt_km), 4),
+                        }
+                    )
                 target_ev = world.event_by_id.get(prop.target_event_id) if prop.target_event_id else None
                 if target_ev is not None:
                     planner.mark_attempted(target_ev.event_id)
@@ -534,7 +808,7 @@ def run_simulation(
                                 unique_events_captured.add(ev.event_id)
                                 if record_trace:
                                     captured_event_info.setdefault(ev.event_id, (t_s, sid))
-                elif verdict.issued_downlink:
+                elif effective_downlink:
                     wasted_downlink_mb += cfg.downlink_mb_per_frame
 
             nadir = nadir_unit_eci(state.pos_eci_m)
@@ -560,6 +834,10 @@ def run_simulation(
                 min_conjunction_dist_m=_effective_min_conjunction(sid, active_conj, mitigated_dv),
                 seu_active=state.seu_active,
                 sensor_degraded=state.sensor_degraded,
+                fdir_mode=state.fdir_mode,
+                isolated=state.isolated,
+                thruster_efficiency=state.thruster_efficiency,
+                star_tracker_blind=state.star_tracker_blind,
             )
             invariant_violations += _audit_state_invariants(updated_state, env, max_off_nadir)
             if record_trace:
@@ -649,6 +927,10 @@ def run_simulation(
         median_lat = 0.0
         p95_lat = 0.0
     shield_p99 = float(np.percentile(np.array(solve_times_ms, dtype=np.float64), 99)) if solve_times_ms else 0.0
+    false_positive_abort_rate = (
+        (false_positive_aborts / bias_craft_ticks) if bias_craft_ticks > 0 else 0.0
+    )
+    stale_packets_dropped = fdir.stale_packets_dropped if fdir is not None else 0
 
     report_hash = _compute_report_hash(
         seed=seed,
@@ -667,6 +949,13 @@ def run_simulation(
         shield_approved=shield_approved,
         shield_clamped=shield_clamped,
         shield_rejected=shield_rejected,
+        time_to_isolate_s=time_to_isolate_s,
+        false_positive_abort_rate=false_positive_abort_rate,
+        delta_v_overhead_ms=delta_v_overhead_ms,
+        fdir_mode_counts=fdir_mode_counts,
+        bogus_avoidance_burns=bogus_avoidance_burns,
+        consensus_enabled=consensus_enabled,
+        stale_packets_dropped=stale_packets_dropped,
     )
     report = BenchmarkRunReport(
         seed=seed,
@@ -687,6 +976,13 @@ def run_simulation(
         shield_rejected=shield_rejected,
         shield_p99_ms=shield_p99,
         report_hash_sha256=report_hash,
+        time_to_isolate_s=time_to_isolate_s,
+        false_positive_abort_rate=false_positive_abort_rate,
+        delta_v_overhead_ms=delta_v_overhead_ms,
+        fdir_mode_counts=fdir_mode_counts,
+        bogus_avoidance_burns=bogus_avoidance_burns,
+        consensus_enabled=consensus_enabled,
+        stale_packets_dropped=stale_packets_dropped,
     )
     trace: SimulationTrace | None = None
     if record_trace:
@@ -766,6 +1062,12 @@ def run_simulation(
             }
             for s in cfg.satellites
         ]
+        space_weather_meta: dict[str, object] | None = None
+        if weather_envelope is not None:
+            space_weather_meta = dict(weather_envelope.to_dict())
+            space_weather_meta["base_conjunction_floor_m"] = base_env.conjunction_floor_m
+            space_weather_meta["effective_conjunction_floor_m"] = env.conjunction_floor_m
+            space_weather_meta["storm_contingency_dv_per_orbit_ms"] = env.max_dv_per_orbit_ms
         trace = SimulationTrace(
             seed=seed,
             arm_id=arm.value,
@@ -784,6 +1086,10 @@ def run_simulation(
             envelope=_serialize_envelope(env),
             sat_specs=sat_specs_out,
             backend=shield.backend,
+            space_weather=space_weather_meta,
+            oblique_gsd_samples=oblique_gsd_samples,
+            slew_dead_time_suppressed=slew_dead_time_suppressed,
+            payload_curve_energy_wh=round(payload_curve_energy_wh, 6),
         )
     return SimulationResult(report=report, verdicts=tuple(verdicts), trace=trace)
 
@@ -974,7 +1280,7 @@ def build_mission_bundle(result: SimulationResult) -> dict[str, object]:
     if result.trace is None:
         raise ValueError("SimulationResult has no trace; call run_simulation with record_trace=True.")
     trace = result.trace
-    return {
+    bundle: dict[str, object] = {
         "report": result.report.to_dict(),
         "czml": build_czml_packets(trace),
         "timeline": trace.timeline,
@@ -987,6 +1293,9 @@ def build_mission_bundle(result: SimulationResult) -> dict[str, object]:
         "backend": trace.backend,
         "sat_specs": trace.sat_specs,
     }
+    if trace.space_weather is not None:
+        bundle["space_weather"] = trace.space_weather
+    return bundle
 
 
 def export_czml(trace: SimulationTrace, output_path: str | Path) -> Path:

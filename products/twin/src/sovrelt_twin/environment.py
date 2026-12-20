@@ -23,6 +23,7 @@ from sovrelt_twin.orbits import (
     propagate_j2,
     sun_direction_eci,
 )
+from sovrelt_twin.space_weather import SpaceWeatherEnvelope
 
 # Weighted equatorial shipping corridors: (lon_center_deg, lat_center_deg, lon_spread_deg, lat_spread_deg, weight)
 _SHIPPING_CORRIDORS: tuple[tuple[float, float, float, float, float], ...] = (
@@ -34,6 +35,15 @@ _SHIPPING_CORRIDORS: tuple[tuple[float, float, float, float, float], ...] = (
     (-40.0, 1.5, 22.0, 3.5, 0.10),   # Equatorial Atlantic
     (155.0, 0.0, 28.0, 3.5, 0.08),   # West Pacific
 )
+
+
+def effective_conjunction_floor_m(
+    base_floor_m: float,
+    weather_envelope: SpaceWeatherEnvelope | None = None,
+) -> float:
+    if weather_envelope is None:
+        return float(base_floor_m)
+    return float(base_floor_m) * max(1.0, float(weather_envelope.drag_cone_multiplier))
 
 
 def default_ground_stations(regional_backup: bool = False) -> tuple[GroundStation, ...]:
@@ -109,6 +119,62 @@ def build_fault_schedule(
                     start_s=start,
                     end_s=start + 60.0,
                     severity=1.0,
+                )
+            )
+        elif ft == FaultType.SHARED_EPHEMERIS_BIAS:
+            events.append(
+                FaultEvent(
+                    fault_id="FLT-SHARED-EPHEMERIS-BIAS",
+                    fault_type=ft,
+                    sat_id=None,
+                    start_s=round(0.15 * duration_s, 6),
+                    end_s=round(0.30 * duration_s, 6),
+                    severity=650.0,
+                )
+            )
+        elif ft == FaultType.THRUSTER_LOE_40PCT:
+            events.append(
+                FaultEvent(
+                    fault_id="FLT-THRUSTER-LOE-40PCT",
+                    fault_type=ft,
+                    sat_id=second_opt,
+                    start_s=round(0.35 * duration_s, 6),
+                    end_s=round(0.50 * duration_s, 6),
+                    severity=0.40,
+                )
+            )
+        elif ft == FaultType.STAR_TRACKER_BLIND_90S:
+            start = round(0.55 * duration_s, 6)
+            events.append(
+                FaultEvent(
+                    fault_id="FLT-STAR-TRACKER-BLIND-90S",
+                    fault_type=ft,
+                    sat_id=first_opt,
+                    start_s=start,
+                    end_s=round(start + 90.0, 6),
+                    severity=1.0,
+                )
+            )
+        elif ft == FaultType.STALE_ISL_PACKET:
+            events.append(
+                FaultEvent(
+                    fault_id="FLT-STALE-ISL-PACKET",
+                    fault_type=ft,
+                    sat_id=None,
+                    start_s=round(0.10 * duration_s, 6),
+                    end_s=round(0.90 * duration_s, 6),
+                    severity=0.25,
+                )
+            )
+        elif ft == FaultType.CONSENSUS_CONFLICT:
+            events.append(
+                FaultEvent(
+                    fault_id="FLT-CONSENSUS-CONFLICT",
+                    fault_type=ft,
+                    sat_id=None,
+                    start_s=round(0.65 * duration_s, 6),
+                    end_s=round(0.80 * duration_s, 6),
+                    severity=600.0,
                 )
             )
     return tuple(events)
@@ -204,6 +270,7 @@ class WorldModel:
     faults: tuple[FaultEvent, ...]
     base_jd: float
     event_by_id: dict[str, MaritimeEvent]
+    weather_envelope: SpaceWeatherEnvelope | None = None
 
     @classmethod
     def build(
@@ -214,6 +281,7 @@ class WorldModel:
         faults: tuple[FaultEvent, ...] = (),
         regional_backup_stations: bool = False,
         cloud_field: CloudFieldProtocol | None = None,
+        weather_envelope: SpaceWeatherEnvelope | None = None,
     ) -> WorldModel:
         rng = np.random.Generator(np.random.PCG64(seed))
         resolved_cloud: CloudFieldProtocol = (
@@ -296,6 +364,7 @@ class WorldModel:
             faults=faults,
             base_jd=base_jd,
             event_by_id={e.event_id: e for e in events},
+            weather_envelope=weather_envelope,
         )
 
     def jd_at(self, t_s: float) -> float:

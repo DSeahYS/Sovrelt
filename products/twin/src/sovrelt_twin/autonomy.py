@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from enum import Enum
+
 import numpy as np
 
 from sovrelt_twin.environment import WorldModel
@@ -29,6 +31,42 @@ from sovrelt_twin.orbits import (
 
 # Shared conversion from avoidance burn along rel_pos_unit_eci to miss distance gained.
 AVOIDANCE_LEAD_TIME_S = 3000.0
+
+
+class PayloadThermalState(str, Enum):
+    COLD = "COLD"
+    WARM_STANDBY = "WARM_STANDBY"
+    ACTIVE = "ACTIVE"
+
+
+_PAYLOAD_TRANSITION_CURVES: dict[tuple[PayloadThermalState, PayloadThermalState], tuple[float, float]] = {
+    (PayloadThermalState.COLD, PayloadThermalState.WARM_STANDBY): (45.0, 0.35),
+    (PayloadThermalState.COLD, PayloadThermalState.ACTIVE): (120.0, 1.40),
+    (PayloadThermalState.WARM_STANDBY, PayloadThermalState.ACTIVE): (15.0, 0.45),
+    (PayloadThermalState.ACTIVE, PayloadThermalState.WARM_STANDBY): (5.0, 0.05),
+    (PayloadThermalState.ACTIVE, PayloadThermalState.COLD): (10.0, 0.0),
+    (PayloadThermalState.WARM_STANDBY, PayloadThermalState.COLD): (10.0, 0.0),
+}
+
+
+def payload_power_latency(
+    from_state: PayloadThermalState,
+    to_state: PayloadThermalState,
+) -> tuple[float, float]:
+    if from_state == to_state:
+        return (0.0, 0.0)
+    return _PAYLOAD_TRANSITION_CURVES[(from_state, to_state)]
+
+
+def compute_slew_settling_dead_time_s(roll_angle_deg: float) -> float:
+    ang = abs(float(roll_angle_deg))
+    if ang < 5.0:
+        return 0.0
+    if ang < 20.0:
+        return 2.0 * (ang - 5.0)
+    if ang <= 45.0:
+        return 30.0 + 1.2 * (ang - 20.0)
+    return 60.0
 
 
 def build_default_constellation() -> ConstellationConfig:

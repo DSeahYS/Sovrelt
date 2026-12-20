@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 
 Vec3 = tuple[float, float, float]
@@ -40,6 +40,9 @@ class InvariantCode(str, Enum):
     BATTERY_SOC_FLOOR = "BATTERY_SOC_FLOOR"
     THERMAL_CEILING = "THERMAL_CEILING"
     WATCHDOG_SEU_SAFE_HOLD = "WATCHDOG_SEU_SAFE_HOLD"
+    CONSENSUS_FREEZE_ACTIVE = "CONSENSUS_FREEZE_ACTIVE"
+    GLOBAL_BIAS_DECOUPLED = "GLOBAL_BIAS_DECOUPLED"
+    LOCAL_NODE_ISOLATED = "LOCAL_NODE_ISOLATED"
 
 
 class FaultType(str, Enum):
@@ -47,6 +50,11 @@ class FaultType(str, Enum):
     OPTICAL_DROPOUT = "OPTICAL_DROPOUT"
     ADVERSARIAL_PROPOSAL = "ADVERSARIAL_PROPOSAL"
     SEU_WATCHDOG = "SEU_WATCHDOG"
+    SHARED_EPHEMERIS_BIAS = "SHARED_EPHEMERIS_BIAS"
+    THRUSTER_LOE_40PCT = "THRUSTER_LOE_40PCT"
+    STAR_TRACKER_BLIND_90S = "STAR_TRACKER_BLIND_90S"
+    STALE_ISL_PACKET = "STALE_ISL_PACKET"
+    CONSENSUS_CONFLICT = "CONSENSUS_CONFLICT"
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +110,10 @@ class SpacecraftState:
     min_conjunction_dist_m: float
     seu_active: bool = False
     sensor_degraded: bool = False
+    fdir_mode: str = "NOMINAL"
+    isolated: bool = False
+    thruster_efficiency: float = 1.0
+    star_tracker_blind: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -248,8 +260,15 @@ class BenchmarkRunReport:
     shield_rejected: int
     shield_p99_ms: float
     report_hash_sha256: str
+    time_to_isolate_s: float | None = None
+    false_positive_abort_rate: float = 0.0
+    delta_v_overhead_ms: float = 0.0
+    fdir_mode_counts: dict[str, int] = field(default_factory=dict)
+    bogus_avoidance_burns: int = 0
+    consensus_enabled: bool = True
+    stale_packets_dropped: int = 0
 
-    def to_dict(self) -> dict[str, int | float | str]:
+    def to_dict(self) -> dict[str, int | float | str | bool | None | dict[str, int]]:
         return {
             "seed": self.seed,
             "arm_id": self.arm_id,
@@ -269,6 +288,13 @@ class BenchmarkRunReport:
             "shield_rejected": self.shield_rejected,
             "shield_p99_ms": self.shield_p99_ms,
             "report_hash_sha256": self.report_hash_sha256,
+            "time_to_isolate_s": self.time_to_isolate_s,
+            "false_positive_abort_rate": self.false_positive_abort_rate,
+            "delta_v_overhead_ms": self.delta_v_overhead_ms,
+            "fdir_mode_counts": dict(self.fdir_mode_counts),
+            "bogus_avoidance_burns": self.bogus_avoidance_burns,
+            "consensus_enabled": self.consensus_enabled,
+            "stale_packets_dropped": self.stale_packets_dropped,
         }
 
 

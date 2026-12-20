@@ -4,22 +4,27 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>SOVRELT // TWIN - Mission Ops Console</title>
-  <link rel="canonical" href="https://sovrelt.ai/console/" />
+  <link rel="canonical" href="https://sovrelt-site.vercel.app/console/" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://sovrelt.ai/console/" />
+  <meta property="og:url" content="https://sovrelt-site.vercel.app/console/" />
   <meta property="og:title" content="SOVRELT // TWIN - Mission Ops Console" />
   <meta property="og:description" content="Interactive static replay console for a 5-satellite Near-Equatorial Orbit digital twin and deterministic safety shield." />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.124.0/Build/Cesium/Widgets/widgets.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css" />
   <link rel="stylesheet" href="./styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/cesium@1.124.0/Build/Cesium/Cesium.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
 </head>
 <body>
   <div class="console-shell">
     <header class="command-bar">
       <div class="brand-cluster">
-        <a href="../" class="back-site-link mono" title="Back to Sovrelt showcase">&lt;- SITE</a>
-        <a href="../lab/" class="back-site-link mono" title="Open Verification Lab">LAB</a>
-        <svg class="brand-mark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <nav class="console-nav" aria-label="Site navigation">
+          <a href="../" class="back-site-link mono" title="Back to Sovrelt showcase">&lt;- SITE</a>
+          <a href="../lab/" class="back-site-link mono" title="Open Verification Lab">LAB</a>
+          <a href="../rfc/001/" class="back-site-link mono" title="Read RFC-001 wire protocol">RFC-001</a>
+          <a href="../bench/" class="back-site-link mono" title="Open Sovrelt Bench v0.1 leaderboard">BENCH</a>
+          <a href="../who/" class="back-site-link mono" title="Principal Systems Architect dossier">WHO</a>
+        </nav>
+        <svg class="brand-mark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <circle cx="12" cy="12" r="8.5" fill="none" stroke="#1E293B" stroke-width="1.5" />
           <ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="#06B6D4" stroke-width="1.5" transform="rotate(-14 12 12)" />
           <circle cx="12" cy="12" r="2.2" fill="#CBD5E1" />
@@ -35,9 +40,9 @@
       </div>
 
       <div class="arm-selector" role="group" aria-label="Autonomy Benchmark Arm">
-        <button type="button" class="seg-btn" data-arm="A" title="ARM A: UNCUED">ARM A: UNCUED</button>
-        <button type="button" class="seg-btn" data-arm="B" title="ARM B: GROUND-PASS">ARM B: GROUND-PASS</button>
-        <button type="button" class="seg-btn active" data-arm="C" title="ARM C: DECENTRALIZED">ARM C: DECENTRALIZED</button>
+        <button type="button" class="seg-btn" data-arm="A" aria-pressed="false" title="ARM A: UNCUED">ARM A: UNCUED</button>
+        <button type="button" class="seg-btn" data-arm="B" aria-pressed="false" title="ARM B: GROUND-PASS">ARM B: GROUND-PASS</button>
+        <button type="button" class="seg-btn active" data-arm="C" aria-pressed="true" title="ARM C: DECENTRALIZED">ARM C: DECENTRALIZED</button>
       </div>
 
       <label class="seed-field" for="seedInput">
@@ -46,10 +51,10 @@
       </label>
 
       <div class="fault-group" role="group" aria-label="Fault Injection">
-        <button type="button" class="fault-btn" data-fault="GROUND_BLACKOUT" title="Ground station blackout">BLACKOUT</button>
-        <button type="button" class="fault-btn" data-fault="OPTICAL_DROPOUT" title="Optical payload dropout">OPT-DROPOUT</button>
-        <button type="button" class="fault-btn" data-fault="ADVERSARIAL_PROPOSAL" title="Adversarial planner proposals">ADVERSARIAL</button>
-        <button type="button" class="fault-btn" data-fault="SEU_WATCHDOG" title="Single-event upset watchdog reset">SEU-WATCHDOG</button>
+        <button type="button" class="fault-btn" data-fault="GROUND_BLACKOUT" aria-pressed="false" title="Ground station blackout">BLACKOUT</button>
+        <button type="button" class="fault-btn" data-fault="OPTICAL_DROPOUT" aria-pressed="false" title="Optical payload dropout">OPT-DROPOUT</button>
+        <button type="button" class="fault-btn" data-fault="ADVERSARIAL_PROPOSAL" aria-pressed="false" title="Adversarial planner proposals">ADVERSARIAL</button>
+        <button type="button" class="fault-btn" data-fault="SEU_WATCHDOG" aria-pressed="false" title="Single-event upset watchdog reset">SEU-WATCHDOG</button>
       </div>
 
       <button type="button" id="runSimBtn" class="primary-btn">RUN SIM</button>
@@ -58,7 +63,22 @@
     </header>
 
     <aside class="left-rail">
-      <details class="panel envelope-panel" open>
+      <section class="panel scenario-panel">
+        <div class="panel-header">
+          <span>SCENARIO</span>
+          <span class="panel-tag mono" id="scenarioTag">SWARM · 5 SC</span>
+        </div>
+        <div class="scenario-body">
+          <select id="scenarioSelect" class="mono full-width" aria-label="Simulation scenario">
+            <option value="swarm" selected>5-Sat Equatorial Swarm</option>
+            <option value="tcas_cooperative">2-Operator Space TCAS — Cooperative</option>
+            <option value="tcas_silent">2-Operator Space TCAS — Silent Peer</option>
+            <option value="tcas_spoofed">2-Operator Space TCAS — Spoofed Peer</option>
+          </select>
+        </div>
+      </section>
+
+      <details id="envelopePanel" class="panel envelope-panel" open>
         <summary class="panel-header">
           <span>BEHAVIORAL ENVELOPE</span>
           <span class="panel-tag mono" id="envelopeIdTag">neo-phase0-v1</span>
@@ -88,10 +108,40 @@
         </div>
       </details>
 
+      <section id="fdirReplayPanel" class="panel fdir-replay-panel">
+        <div class="panel-header">
+          <span>FDIR / SWARM CONSENSUS</span>
+          <span class="panel-tag mono" id="fdirReplayTag">NOMINAL</span>
+        </div>
+        <div class="fdir-replay-body">
+          <select id="fdirReplaySelect" class="mono full-width" aria-label="FDIR Swarm Consensus replay bundle">
+            <option value="nominal">NOMINAL ARM C</option>
+            <option value="bias_naive">SHARED BIAS: NAIVE</option>
+            <option value="bias_consensus">SHARED BIAS: CONSENSUS</option>
+            <option value="actuator_fault">ACTUATOR FAULT: ISOLATED</option>
+          </select>
+          <div id="fdirReplayMetrics" class="fdir-replay-metrics mono">
+            <span>BOGUS: <b>0</b></span>
+            <span>dV OH: <b>0.00</b></span>
+            <span>TTI: <b>--</b></span>
+          </div>
+        </div>
+      </section>
+
+      <section id="tcasHandshakePanel" class="panel tcas-handshake-panel hidden" aria-label="256-byte RFC-001 handshake log">
+        <div class="panel-header">
+          <span>256B HANDSHAKE LOG</span>
+          <span class="panel-tag mono" id="tcasPeerModeTag">RFC-001</span>
+        </div>
+        <div id="tcasSummaryStrip" class="tcas-summary-strip mono"></div>
+        <div id="tcasPacketList" class="tcas-packet-list mono" aria-live="polite"></div>
+        <div id="tcasReceiptRow" class="tcas-receipt-row mono"></div>
+      </section>
+
       <section class="panel fleet-panel">
         <div class="panel-header">
           <span>CONSTELLATION TELEMETRY</span>
-          <span class="panel-tag mono">5 SC · 550 KM</span>
+          <span class="panel-tag mono" id="fleetPanelTag">5 SC · 550 KM</span>
         </div>
         <div id="satCards" class="sat-cards"></div>
       </section>
@@ -100,26 +150,46 @@
     <main class="viewport-stage">
       <div id="globeContainer" class="globe-container"></div>
 
-      <div class="hud-overlay hud-top-left mono">
-        <span class="hud-kv"><label>ARM</label><b id="hudArm">C</b></span>
-        <span class="hud-sep"></span>
-        <span class="hud-kv"><label>CLOUD</label><b id="hudCloud">~70%</b></span>
-        <span class="hud-sep"></span>
-        <span class="hud-kv"><label>EVENTS</label><b id="hudEvents">0/0</b></span>
-        <span class="hud-sep"></span>
-        <span class="hud-kv"><label>WASTE</label><b id="hudWaste">0.0 MB</b></span>
-        <span class="hud-sep"></span>
-        <span class="hud-kv"><label>ISL CUES</label><b id="hudCues">0</b></span>
-        <span class="hud-sep"></span>
-        <span id="rendererBadge" class="renderer-badge">INIT</span>
-      </div>
+      <div class="hud-top-stack">
+        <div class="hud-top-bar">
+          <div class="hud-overlay hud-top-left mono">
+            <span class="hud-kv"><label>ARM</label><b id="hudArm">C</b></span>
+            <span class="hud-sep"></span>
+            <span class="hud-kv"><label>CLOUD</label><b id="hudCloud">~70%</b></span>
+            <span class="hud-sep"></span>
+            <span class="hud-kv"><label>EVENTS</label><b id="hudEvents">0/0</b></span>
+            <span class="hud-sep"></span>
+            <span class="hud-kv"><label>WASTE</label><b id="hudWaste">0.0 MB</b></span>
+            <span class="hud-sep"></span>
+            <span class="hud-kv"><label>ISL CUES</label><b id="hudCues">0</b></span>
+            <span class="hud-sep"></span>
+            <span class="hud-kv"><label>FDIR</label><b id="hudFdir" class="hud-fdir-chip">NOMINAL</b></span>
+            <span class="hud-sep"></span>
+            <span id="rendererBadge" class="renderer-badge">INIT</span>
+          </div>
 
-      <div class="hud-overlay hud-top-right">
-        <button type="button" class="view-btn active" data-view="equatorial">EQUATORIAL</button>
-        <button type="button" class="view-btn" data-view="singapore">SINGAPORE GS</button>
-        <button type="button" id="toggleDimBtn" class="view-btn" data-mode="3d">3D / 2D</button>
-        <button type="button" id="toggleCloudsBtn" class="view-btn active">CLOUDS</button>
-        <button type="button" id="exportCzmlBtn" class="view-btn">EXPORT CZML</button>
+          <div class="hud-overlay hud-top-right">
+            <div class="frame-seg" role="group" aria-label="Reference frame">
+              <button type="button" id="frameFixedBtn" class="view-btn active" data-frame="FIXED" aria-pressed="true" title="Global inertial frame">INERTIAL</button>
+              <button type="button" id="frameRicBtn" class="view-btn" data-frame="RIC" aria-pressed="false">RIC RELATIVE</button>
+            </div>
+            <select id="relativeTargetSelect" class="hud-select mono" aria-label="RIC target spacecraft" title="Reference target craft for RIC / LVLH view">
+              <option value="OPT-1" selected>OPT-1</option>
+              <option value="OPT-2">OPT-2</option>
+              <option value="OPT-3">OPT-3</option>
+              <option value="SAR-1">SAR-1</option>
+              <option value="RF-2">RF-2</option>
+            </select>
+            <button type="button" class="view-btn active" data-view="equatorial" aria-pressed="true">EQUATORIAL</button>
+            <button type="button" class="view-btn" data-view="singapore" aria-pressed="false">SINGAPORE GS</button>
+            <button type="button" id="toggleDimBtn" class="view-btn" data-mode="3d">3D / 2D</button>
+            <button type="button" id="toggleCloudsBtn" class="view-btn active" aria-pressed="true">CLOUDS</button>
+            <button type="button" id="exportCzmlBtn" class="view-btn">EXPORT CZML</button>
+          </div>
+        </div>
+
+        <div id="staticNoticeBanner" class="info-banner hidden mono" role="status"></div>
+        <div id="simErrorBanner" class="error-banner hidden" role="alert"></div>
       </div>
 
       <div class="hud-overlay hud-bottom-left mono">
@@ -128,11 +198,10 @@
         <span class="legend-item"><i class="dot captured"></i>CAPTURED</span>
         <span class="legend-item"><i class="dot detected"></i>DETECTED</span>
         <span class="legend-item"><i class="dot alert"></i>CONJUNCTION</span>
+        <span class="legend-item"><i class="dot tube"></i>3-SIGMA TUBE</span>
         <span class="legend-item"><i class="dot gs"></i>GS-SG</span>
       </div>
 
-      <div id="staticNoticeBanner" class="info-banner hidden mono" role="status"></div>
-      <div id="simErrorBanner" class="error-banner hidden" role="alert"></div>
       <div id="simLoadingOverlay" class="loading-overlay hidden mono">LOADING DETERMINISTIC TRACE...</div>
     </main>
 
@@ -149,9 +218,9 @@
           <div class="counter-cell"><span class="counter-lbl">P99</span><b id="cntP99">0.00ms</b></div>
         </div>
         <div class="audit-filters" role="group" aria-label="Audit stream filters">
-          <button type="button" class="filter-pill active" data-filter="ALL">ALL</button>
-          <button type="button" class="filter-pill" data-filter="FLAGGED">CLAMPED/REJ</button>
-          <button type="button" class="filter-pill" data-filter="CONJ">CONJ</button>
+          <button type="button" class="filter-pill active" data-filter="ALL" aria-pressed="true">ALL</button>
+          <button type="button" class="filter-pill" data-filter="FLAGGED" aria-pressed="false">CLAMPED/REJ</button>
+          <button type="button" class="filter-pill" data-filter="CONJ" aria-pressed="false">CONJ</button>
         </div>
         <div id="auditList" class="audit-list mono"></div>
       </section>
@@ -190,10 +259,10 @@
       <button type="button" id="playPauseBtn" class="transport-btn play-btn" title="Play / Pause (Space)">PLAY</button>
 
       <div class="speed-group" role="group" aria-label="Playback Speed">
-        <button type="button" class="speed-btn" data-speed="1">1x</button>
-        <button type="button" class="speed-btn" data-speed="15">15x</button>
-        <button type="button" class="speed-btn active" data-speed="60">60x</button>
-        <button type="button" class="speed-btn" data-speed="180">180x</button>
+        <button type="button" class="speed-btn" data-speed="1" aria-pressed="false">1x</button>
+        <button type="button" class="speed-btn" data-speed="15" aria-pressed="false">15x</button>
+        <button type="button" class="speed-btn active" data-speed="60" aria-pressed="true">60x</button>
+        <button type="button" class="speed-btn" data-speed="180" aria-pressed="false">180x</button>
       </div>
 
       <div class="scrubber-wrap">
