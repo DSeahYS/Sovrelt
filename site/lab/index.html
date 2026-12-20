@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sovrelt Lab | Safety Shield Sandbox &amp; Benchmarks</title>
+  <meta name="description" content="Interactive convex safety shield verification sandbox, SHA-256 audit trails, 100-seed Monte Carlo tables, 500-iter SOCP WCET, and Wave 2 GNC benchmarks." />
+  <link rel="canonical" href="https://sovrelt.ai/lab/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://sovrelt.ai/lab/" />
+  <meta property="og:title" content="Sovrelt Lab | Safety Shield Sandbox &amp; Benchmarks" />
+  <meta property="og:description" content="Try to break the convex safety shield live and audit deterministic orbital benchmark tables." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../tokens.css" />
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body class="lab-body">
+  <header class="lab-header">
+    <div class="lab-header-inner">
+      <div class="lab-brand-group">
+        <a href="../" class="lab-nav-pill">&lt;- SOVRELT</a>
+        <span class="lab-title-chip">LAB</span>
+      </div>
+
+      <div class="lab-brand-group">
+        <span class="header-coords mono">1.35°N 103.82°E</span>
+        <a href="../console/" class="lab-nav-pill">3D CONSOLE -&gt;</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="lab-main">
+    <div class="lab-hero-head">
+      <p class="section-eyebrow">TECHNICAL VERIFICATION LAB // SOVRELT.AI</p>
+      <h1 class="lab-h1">Try to Break the Shield.</h1>
+      <p class="lab-sub">
+        Inject nominal cross-cues, conjunction breaches, adversarial burns, or radiation single-event
+        upsets against the sole-authority convex safety shield. Inspect deterministic SHA-256 verdict
+        trails and full benchmark artifacts below.
+      </p>
+    </div>
+
+    <!-- Interactive Safety Shield Sandbox -->
+    <section class="lab-section" id="sandbox" aria-labelledby="sandboxHeading">
+      <div class="lab-section-head">
+        <h2 id="sandboxHeading" class="lab-h2">Interactive Shield Sandbox</h2>
+        <span class="lab-meta mono">qoco-socp // 4 invariants enforced pre-actuator</span>
+      </div>
+
+      <div class="sbx-panel">
+        <div class="sbx-arm-bar" role="tablist" aria-label="Autonomy benchmark arms">
+          <button type="button" class="sbx-arm-btn" role="tab" aria-selected="false" data-sbx-arm="A">
+            ARM A: UNCUED
+          </button>
+          <button type="button" class="sbx-arm-btn" role="tab" aria-selected="false" data-sbx-arm="B">
+            ARM B: GROUND-PASS
+          </button>
+          <button type="button" class="sbx-arm-btn is-active" role="tab" aria-selected="true" data-sbx-arm="C">
+            ARM C: DECENTRALIZED
+          </button>
+        </div>
+
+        <div id="sbxArmMetrics" class="sbx-metrics" aria-live="polite"></div>
+
+        <div class="sbx-grid">
+          <div class="sbx-left">
+            <div class="sbx-fault-row" role="group" aria-label="Fault injection scenarios">
+              <button type="button" class="sbx-fault-btn is-active" data-sbx-fault="nominal">
+                01 // NOMINAL CUE
+              </button>
+              <button type="button" class="sbx-fault-btn" data-sbx-fault="conjunction">
+                02 // CONJUNCTION 380M
+              </button>
+              <button type="button" class="sbx-fault-btn" data-sbx-fault="adversarial">
+                03 // ADVERSARIAL BURN
+              </button>
+              <button type="button" class="sbx-fault-btn" data-sbx-fault="seu">
+                04 // RADIATION SEU
+              </button>
+            </div>
+
+            <div id="sbxDiagramWrap" class="sbx-diagram"></div>
+          </div>
+
+          <div class="sbx-right">
+            <div class="sbx-verdict-head">
+              <h3 id="sbxScenarioTitle" class="sbx-scenario-title">Loading scenario...</h3>
+              <span id="sbxDecisionBadge" class="decision-pill mono is-nominal">PENDING</span>
+            </div>
+
+            <p id="sbxScenarioDesc" class="sbx-desc">
+              Fetching deterministic safety shield scenario records.
+            </p>
+
+            <div class="sbx-kv-box">
+              <div class="sbx-kv-row">
+                <span>Incoming Proposal</span>
+                <code id="sbxProposalSummary">--</code>
+              </div>
+              <div class="sbx-kv-row">
+                <span>Solve Time</span>
+                <code id="sbxSolveMs">--</code>
+              </div>
+              <div class="sbx-kv-row">
+                <span>Audit Hash (SHA-256)</span>
+                <code id="sbxHash">--</code>
+              </div>
+            </div>
+
+            <div id="sbxCodes" class="sbx-codes"></div>
+          </div>
+        </div>
+
+        <div class="sbx-audit-wrap">
+          <div class="sbx-audit-head mono">
+            <span>RECENT SHA-256 VERDICT TRAIL</span>
+            <span>LATEST FIRST</span>
+          </div>
+          <div id="sbxAuditFeed" class="sbx-audit-feed" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Benchmark Table 1: 100-Seed 6-Hour Monte Carlo -->
+    <section class="lab-section" id="benchmarks" aria-labelledby="mcHeading">
+      <div class="lab-section-head">
+        <h2 id="mcHeading" class="lab-h2">01 // 100-Seed 6-Hour Monte Carlo</h2>
+        <span id="benchMetaNote" class="lab-meta mono">100 seeds | 6.0 h horizon | dt 30 s</span>
+      </div>
+
+      <div class="table-scroll">
+        <table class="bench-table">
+          <thead>
+            <tr>
+              <th>Autonomy Arm</th>
+              <th class="num">Usable Imagery</th>
+              <th class="num">Unique Events</th>
+              <th class="num">Wasted DL (MB)</th>
+              <th class="num">Total dV (m/s)</th>
+              <th class="num">Violations</th>
+              <th class="num">Shield P99 (ms)</th>
+            </tr>
+          </thead>
+          <tbody id="benchMonteCarloBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Benchmark Table 2: 500-Iter Multi-Threat SOCP WCET -->
+    <section class="lab-section" id="socp-wcet" aria-labelledby="wcetHeading">
+      <div class="lab-section-head">
+        <h2 id="wcetHeading" class="lab-h2">02 // 500-Iter Multi-Threat SOCP WCET</h2>
+        <span id="wcetMetaNote" class="lab-meta mono">500 problems | seed 42 | ref qoco-socp</span>
+      </div>
+
+      <div id="sbxSpeedup" class="bench-banner mono">Loading solver speedup ratio...</div>
+
+      <div class="table-scroll">
+        <table class="bench-table">
+          <thead>
+            <tr>
+              <th>Solver Backend</th>
+              <th class="num">Median (ms)</th>
+              <th class="num">P95 (ms)</th>
+              <th class="num">P99 (ms)</th>
+              <th class="num">Max (ms)</th>
+              <th class="num">Feasible</th>
+              <th class="num">Max Diff vs SOCP (m/s)</th>
+            </tr>
+          </thead>
+          <tbody id="benchWcetBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Benchmark Table 3: Wave 2 GNC Benchmarks -->
+    <section class="lab-section" id="wave2-gnc" aria-labelledby="wave2Heading">
+      <div class="lab-section-head">
+        <h2 id="wave2Heading" class="lab-h2">03 // Wave 2 GNC Benchmarks</h2>
+        <span id="wave2MetaNote" class="lab-meta mono">MPC HCW | 6-DOF MEKF vs RTS | CARA Foster/Chan Pc</span>
+      </div>
+
+      <div id="wave2Cards" class="wave2-grid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bar mono" style="border-top: 0; padding-top: 0;">
+        <span>NON-COMMERCIAL RESEARCH SHOWCASE - SINGAPORE</span>
+        <span id="labFooterUtc">--:--:-- UTC</span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./lab.js"></script>
+</body>
+</html>

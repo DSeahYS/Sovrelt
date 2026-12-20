@@ -1,0 +1,56 @@
+{
+  "seed": 42,
+  "mpc": {
+    "backend": "qoco-socp-mpc",
+    "iters": 100,
+    "horizon": 12,
+    "seed": 42,
+    "median_ms": 0.43664999975590035,
+    "p95_ms": 0.48843000004126225,
+    "p99_ms": 0.5546009995669017,
+    "max_ms": 0.6933000004210044,
+    "feasible_rate": 1.0,
+    "max_dynamics_residual": 1.0980965845241604e-09,
+    "max_koz_violation_m": 0.0,
+    "mean_total_dv_ms": 0.4999970010087191
+  },
+  "estimation": {
+    "duration_s": 300.0,
+    "dt_s": 0.2,
+    "blackout_windows_s": [
+      [
+        100.0,
+        190.0
+      ]
+    ],
+    "mekf_rms_deg": 0.25847870791155936,
+    "rts_rms_deg": 0.07481289401557285,
+    "mekf_active_rms_deg": 0.011067657169694156,
+    "rts_active_rms_deg": 0.006894459793520437,
+    "mekf_blackout_rms_deg": 0.4712465359101514,
+    "rts_blackout_rms_deg": 0.1360769671095049,
+    "bias_final_err_deg_s": 0.003672076960279228,
+    "bias_rts_final_err_deg_s": 0.003672076960279228
+  },
+  "cara": {
+    "hbr_m": 20.0,
+    "tca_s": 3600.0,
+    "target_pc": 1e-07,
+    "min_miss_m": 1000.0,
+    "max_dv_ms": 0.5,
+    "pc_foster_initial": 0.0037046940202413834,
+    "pc_chan_initial": 0.0037055554061294557,
+    "pc_foster_vs_chan_rel_diff": 0.0002325120194450617,
+    "avoidance_dv_eci_ms": [
+      0.1909601972582458,
+      0.0,
+      -0.1602346310889347
+    ],
+    "avoidance_dv_mag_ms": 0.2492808334732439,
+    "pc_post": 9.78883482219327e-08,
+    "miss_initial_m": 150.0,
+    "miss_post_m": 1016.8989708244953,
+    "feasible": true,
+    "backend": "qoco-socp"
+  }
+}

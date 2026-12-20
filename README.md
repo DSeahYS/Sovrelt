@@ -13,7 +13,9 @@ Sovrelt builds ITAR-free autonomous flight software, digital verification twins,
 | [docs/open-source-stack-and-licenses.md](docs/open-source-stack-and-licenses.md) | Permissive aerospace open-source catalog and copyleft/non-commercial license traps. |
 | [products/twin/README.md](products/twin/README.md) | Clean-room `Sovrelt Twin` Phase 0 Python simulation, deterministic safety shield, tests, and 100-seed benchmark results. |
 | [products/twin/architecture-spec.md](products/twin/architecture-spec.md) | Typed domain model, module isolation diagram, and benchmark verification criteria. |
-| [site/index.html](site/index.html) | Zero-build static research showcase, interactive Shield Sandbox, and static 3D replay console (`site/console/`). |
+| [site/index.html](site/index.html) | Zero-build flagship showcase with WebGL Earth hero, bespoke orbital plates, and exploded isometric 4-layer stack (`/`). |
+| [site/lab/index.html](site/lab/index.html) | Dedicated Verification Lab hosting the interactive Shield Sandbox and verified benchmark tables (`/lab/`). |
+| [site/console/index.html](site/console/index.html) | Static 3D CesiumJS replay console reading bundled telemetry JSON (`/console/`). |
 
 ## Deployment (`site/` and `products/twin/`)
 
@@ -21,7 +23,7 @@ The `site/` directory deploys directly with zero build step on Vercel or Cloudfl
 
 | Target | Root Directory | Build / Preset | Notes |
 | --- | --- | --- | --- |
-| Flagship showcase + static `/console/` | `site` | Vercel: **Other** (blank build/output) | Zero-404 static JSON replay; security and cache headers in `site/vercel.json` and `site/_headers`. |
+| Flagship showcase (`/`), Verification Lab (`/lab/`), and static replay console (`/console/`) | `site` | Vercel: **Other** (blank build/output) | Zero-404 static JSON replay; security and cache headers in `site/vercel.json` and `site/_headers`. |
 | Live FastAPI Twin console | `products/twin` | Vercel: **Python** (`[tool.vercel] entrypoint = "app:app"`) | Installs `numpy`, `scipy`, `sgp4`, `fastapi` from `pyproject.toml`. |
 
 ## Four-layer stack

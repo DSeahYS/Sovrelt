@@ -173,7 +173,7 @@ function buildScenarioSvg(scenarioKey, sc, env) {
   `;
 }
 
-function hydrateBenchmarkTables(summary, wcet) {
+function hydrateBenchmarkTables(summary, wcet, wave2) {
   const mcBody = document.getElementById("benchMonteCarloBody");
   const mcMeta = document.getElementById("benchMetaNote");
   if (mcBody && summary && Array.isArray(summary.arms)) {
@@ -223,9 +223,77 @@ function hydrateBenchmarkTables(summary, wcet) {
       })
       .join("");
   }
+
+  const wave2Wrap = document.getElementById("wave2Cards");
+  const wave2Meta = document.getElementById("wave2MetaNote");
+  if (wave2Wrap && wave2) {
+    if (wave2Meta) {
+      wave2Meta.textContent = `seed ${wave2.seed} | ${wave2.mpc.horizon}-step MPC | ${wave2.estimation.duration_s.toFixed(0)} s estimation | Foster vs Chan Pc`;
+    }
+    const mpc = wave2.mpc;
+    const est = wave2.estimation;
+    const cara = wave2.cara;
+    const blackout = Array.isArray(est.blackout_windows_s) && est.blackout_windows_s.length
+      ? `${est.blackout_windows_s[0][0].toFixed(0)}-${est.blackout_windows_s[0][1].toFixed(0)} s`
+      : "None";
+
+    wave2Wrap.innerHTML = `
+      <article class="wave2-card">
+        <h3 class="wave2-card-title">12-Step HCW MPC WCET</h3>
+        <div class="wave2-kv"><span>Backend</span><strong>${mpc.backend}</strong></div>
+        <div class="wave2-kv"><span>Iterations / Horizon</span><strong>${mpc.iters} / N=${mpc.horizon}</strong></div>
+        <div class="wave2-kv"><span>Median</span><strong>${mpc.median_ms.toFixed(3)} ms</strong></div>
+        <div class="wave2-kv"><span>P95 / P99</span><strong>${mpc.p95_ms.toFixed(3)} / ${mpc.p99_ms.toFixed(3)} ms</strong></div>
+        <div class="wave2-kv"><span>Max WCET</span><strong>${mpc.max_ms.toFixed(3)} ms</strong></div>
+        <div class="wave2-kv"><span>Feasible Rate</span><strong class="val-cyan">${(mpc.feasible_rate * 100).toFixed(1)}%</strong></div>
+        <div class="wave2-kv"><span>Max Dyn Residual</span><strong>${mpc.max_dynamics_residual.toExponential(2)}</strong></div>
+        <div class="wave2-kv"><span>Max KOZ Violation</span><strong class="val-cyan">${mpc.max_koz_violation_m.toFixed(2)} m</strong></div>
+        <div class="wave2-kv"><span>Mean Total dV</span><strong>${mpc.mean_total_dv_ms.toFixed(3)} m/s</strong></div>
+      </article>
+
+      <article class="wave2-card">
+        <h3 class="wave2-card-title">6-DOF MEKF vs RTS Smoother</h3>
+        <div class="wave2-kv"><span>Window / dt</span><strong>${est.duration_s.toFixed(0)} s / ${est.dt_s.toFixed(1)} s</strong></div>
+        <div class="wave2-kv"><span>Blackout Window</span><strong>${blackout}</strong></div>
+        <div class="wave2-kv"><span>MEKF Full RMS</span><strong>${est.mekf_rms_deg.toFixed(4)} deg</strong></div>
+        <div class="wave2-kv"><span>RTS Full RMS</span><strong class="val-cyan">${est.rts_rms_deg.toFixed(4)} deg</strong></div>
+        <div class="wave2-kv"><span>MEKF Active RMS</span><strong>${est.mekf_active_rms_deg.toFixed(4)} deg</strong></div>
+        <div class="wave2-kv"><span>RTS Active RMS</span><strong class="val-cyan">${est.rts_active_rms_deg.toFixed(4)} deg</strong></div>
+        <div class="wave2-kv"><span>MEKF Blackout RMS</span><strong class="val-amber">${est.mekf_blackout_rms_deg.toFixed(4)} deg</strong></div>
+        <div class="wave2-kv"><span>RTS Blackout RMS</span><strong class="val-cyan">${est.rts_blackout_rms_deg.toFixed(4)} deg</strong></div>
+        <div class="wave2-kv"><span>Final Gyro Bias Err</span><strong>${est.bias_final_err_deg_s.toFixed(5)} deg/s</strong></div>
+      </article>
+
+      <article class="wave2-card">
+        <h3 class="wave2-card-title">CARA Foster vs Chan Pc</h3>
+        <div class="wave2-kv"><span>Backend / Feasible</span><strong class="val-cyan">${cara.backend} (${cara.feasible ? "YES" : "NO"})</strong></div>
+        <div class="wave2-kv"><span>HBR / TCA</span><strong>${cara.hbr_m.toFixed(0)} m / ${cara.tca_s.toFixed(0)} s</strong></div>
+        <div class="wave2-kv"><span>Initial Pc (Foster)</span><strong class="val-red">${cara.pc_foster_initial.toExponential(3)}</strong></div>
+        <div class="wave2-kv"><span>Initial Pc (Chan)</span><strong class="val-red">${cara.pc_chan_initial.toExponential(3)}</strong></div>
+        <div class="wave2-kv"><span>Foster vs Chan Diff</span><strong>${(cara.pc_foster_vs_chan_rel_diff * 100).toFixed(4)}%</strong></div>
+        <div class="wave2-kv"><span>Initial Miss</span><strong class="val-red">${cara.miss_initial_m.toFixed(1)} m</strong></div>
+        <div class="wave2-kv"><span>Post-Burn Miss</span><strong class="val-cyan">${cara.miss_post_m.toFixed(1)} m</strong></div>
+        <div class="wave2-kv"><span>Avoidance dV Mag</span><strong>${cara.avoidance_dv_mag_ms.toFixed(4)} m/s</strong></div>
+        <div class="wave2-kv"><span>Post-Burn Pc</span><strong class="val-cyan">${cara.pc_post.toExponential(3)}</strong></div>
+      </article>
+    `;
+  }
 }
 
-export async function initSandbox() {
+function setupUtcClock() {
+  const el = document.getElementById("labFooterUtc");
+  if (!el) return;
+  const update = () => {
+    const d = new Date();
+    el.textContent = `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}:${String(d.getUTCSeconds()).padStart(2, "0")} UTC`;
+  };
+  update();
+  window.setInterval(update, 1000);
+}
+
+async function initLab() {
+  setupUtcClock();
+
   const armTabs = Array.from(document.querySelectorAll("[data-sbx-arm]"));
   const faultBtns = Array.from(document.querySelectorAll("[data-sbx-fault]"));
   const armMetricsEl = document.getElementById("sbxArmMetrics");
@@ -245,6 +313,7 @@ export async function initSandbox() {
     activeScenario: "nominal",
     summary: null,
     wcet: null,
+    wave2: null,
     scenariosData: null,
     auditLog: [],
   };
@@ -355,14 +424,16 @@ export async function initSandbox() {
   });
 
   try {
-    const [sumRes, wcetRes, scRes] = await Promise.all([
-      fetch("./data/phase0-100seed-summary.json"),
-      fetch("./data/solver-wcet.json"),
-      fetch("./data/sandbox-scenarios.json"),
+    const [sumRes, wcetRes, scRes, w2Res] = await Promise.all([
+      fetch("../data/phase0-100seed-summary.json"),
+      fetch("../data/solver-wcet.json"),
+      fetch("../data/sandbox-scenarios.json"),
+      fetch("../data/gnc-mpc-wcet.json"),
     ]);
     if (sumRes.ok) state.summary = await sumRes.json();
     if (wcetRes.ok) state.wcet = await wcetRes.json();
     if (scRes.ok) state.scenariosData = await scRes.json();
+    if (w2Res.ok) state.wave2 = await w2Res.json();
 
     if (state.scenariosData && Array.isArray(state.scenariosData.recent_verdicts)) {
       state.auditLog = state.scenariosData.recent_verdicts.slice();
@@ -370,9 +441,11 @@ export async function initSandbox() {
     renderArmMetrics();
     renderSpeedup();
     renderScenario(true);
-    hydrateBenchmarkTables(state.summary, state.wcet);
+    hydrateBenchmarkTables(state.summary, state.wcet, state.wave2);
   } catch {
     if (speedupEl) speedupEl.textContent = "Benchmark JSON unavailable on this host.";
-    if (auditFeedEl) auditFeedEl.innerHTML = `<div class="feed-empty mono">Unable to load ./data/sandbox-scenarios.json</div>`;
+    if (auditFeedEl) auditFeedEl.innerHTML = `<div class="feed-empty mono">Unable to load ../data/sandbox-scenarios.json</div>`;
   }
 }
+
+initLab();

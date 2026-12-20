@@ -7,10 +7,16 @@
 /data/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
+/assets/*
+  Cache-Control: public, max-age=86400
+
 /*.css
   Cache-Control: public, max-age=3600
 
 /*.js
+  Cache-Control: public, max-age=3600
+
+/lab/*.js
   Cache-Control: public, max-age=3600
 
 /console/*.css
@@ -20,6 +26,9 @@
   Cache-Control: public, max-age=3600
 
 /index.html
+  Cache-Control: public, max-age=300
+
+/lab/index.html
   Cache-Control: public, max-age=300
 
 /console/index.html
