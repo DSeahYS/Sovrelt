@@ -319,6 +319,11 @@ export function initHeroWebGL(canvasOrContainer, options = {}) {
   let scrollProgress = 0;
   let activeCleanup = null;
   let requestStaticDraw = null;
+  let syncScrollPause = null;
+  const bgImg = stageEl ? stageEl.querySelector(".hero-earth-bg") : null;
+  let lastPx = NaN;
+  let lastPy = NaN;
+  const labelCache = {};
 
   let createdLabelLayer = false;
   let labelLayer = container.querySelector(".hero-3d-labels");
@@ -358,27 +363,50 @@ export function initHeroWebGL(canvasOrContainer, options = {}) {
   }
 
   function applyStageParallax(px, py) {
-    if (!stageEl) return;
-    stageEl.style.setProperty("--hero-px", `${clamp(px, -MAX_PARALLAX_PX, MAX_PARALLAX_PX).toFixed(2)}px`);
-    stageEl.style.setProperty("--hero-py", `${clamp(py, -MAX_PARALLAX_PX, MAX_PARALLAX_PX).toFixed(2)}px`);
+    const cx = clamp(px, -MAX_PARALLAX_PX, MAX_PARALLAX_PX);
+    const cy = clamp(py, -MAX_PARALLAX_PX, MAX_PARALLAX_PX);
+    if (!Number.isNaN(lastPx) && Math.abs(cx - lastPx) <= 0.15 && Math.abs(cy - lastPy) <= 0.15) {
+      return;
+    }
+    lastPx = cx;
+    lastPy = cy;
+    if (bgImg) {
+      bgImg.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) scale(1.03)`;
+    }
   }
 
   function resetStageParallax() {
-    if (!stageEl) return;
-    stageEl.style.setProperty("--hero-px", "0px");
-    stageEl.style.setProperty("--hero-py", "0px");
+    lastPx = NaN;
+    lastPy = NaN;
+    if (bgImg) {
+      bgImg.style.transform = "";
+    }
   }
 
   function positionLabel(id, x, y, width, height, isDesktop, opacityScale = 1) {
     const el = labelEls[id];
     if (!el) return;
+    const prev = labelCache[id] || (labelCache[id] = { t: "", o: "" });
     if (!isTagVisible(x, y, width, height, isDesktop)) {
-      el.style.opacity = "0";
+      if (prev.o !== "0") {
+        prev.o = "0";
+        el.style.opacity = "0";
+      }
       return;
     }
     const yOff = LABEL_Y_OFFSET[id] || "-150%";
-    el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, ${yOff})`;
-    el.style.opacity = clamp(0.92 * opacityScale, 0, 0.94).toFixed(2);
+    const rx = (Math.round(x * 2) / 2).toFixed(1);
+    const ry = (Math.round(y * 2) / 2).toFixed(1);
+    const tStr = `translate3d(${rx}px, ${ry}px, 0) translate(-50%, ${yOff})`;
+    const oStr = (Math.round(clamp(0.92 * opacityScale, 0, 0.94) * 50) / 50).toFixed(2);
+    if (prev.t !== tStr) {
+      prev.t = tStr;
+      el.style.transform = tStr;
+    }
+    if (prev.o !== oStr) {
+      prev.o = oStr;
+      el.style.opacity = oStr;
+    }
   }
 
   async function loadBundle(state) {
@@ -459,7 +487,7 @@ export function initHeroWebGL(canvasOrContainer, options = {}) {
       const rect = container.getBoundingClientRect();
       const w = Math.max(320, Math.round(rect.width));
       const h = Math.max(360, Math.round(rect.height));
-      const dpr = Math.min(1.75, window.devicePixelRatio || 1);
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
       if (w !== state.width || h !== state.height || dpr !== state.dpr) {
         state.width = w;
         state.height = h;
@@ -501,7 +529,6 @@ export function initHeroWebGL(canvasOrContainer, options = {}) {
     }
 
     function drawFrame(nowMs) {
-      measure();
       const t = prefersReduced ? 0 : nowMs * 0.001;
       const w = state.width;
       const h = state.height;
@@ -639,7 +666,7 @@ export function initHeroWebGL(canvasOrContainer, options = {}) {
     }
 
     function startLoop() {
-      if (destroyed || prefersReduced || state.rafId || !state.inView || !state.tabVisible) return;
+      if (destroyed || prefersReduced || state.rafId || !state.inView || !state.tabVisible || scrollProgress >= 0.98) return;
       state.lastMs = 0;
       state.rafId = window.requestAnimationFrame(tick);
     }
@@ -651,12 +678,18 @@ export function initHeroWebGL(canvasOrContainer, options = {}) {
       }
     }
 
+    syncScrollPause = () => {
+      if (scrollProgress >= 0.98) stopLoop();
+      else startLoop();
+    };
+
     function onPointerMove(ev) {
       state.targetMouseX = (ev.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
       state.targetMouseY = (ev.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
     }
 
     function handleWindowResize() {
+      measure();
       drawFrame(performance.now());
     }
 
@@ -695,6 +728,7 @@ export function initHeroWebGL(canvasOrContainer, options = {}) {
       drawFrame(performance.now());
     };
 
+    measure();
     drawFrame(0);
     startLoop();
     loadBundle(state);
@@ -737,7 +771,7 @@ export function initHeroWebGL(canvasOrContainer, options = {}) {
       return;
     }
 
-    const dpr = Math.min(1.75, window.devicePixelRatio || 1);
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
     renderer.setPixelRatio(dpr);
     renderer.setClearColor(0x000000, 0);
 
@@ -1097,7 +1131,6 @@ export function initHeroWebGL(canvasOrContainer, options = {}) {
     }
 
     function updateAndRender(nowMs) {
-      handleResize();
       const t = prefersReduced ? 0 : nowMs * 0.001;
       state.smoothScroll += (scrollProgress - state.smoothScroll) * (prefersReduced ? 1 : 0.1);
       const scrollFade = clamp(1 - state.smoothScroll * 0.68, 0.2, 1);
@@ -1216,7 +1249,7 @@ export function initHeroWebGL(canvasOrContainer, options = {}) {
     }
 
     function startLoop() {
-      if (destroyed || prefersReduced || state.rafId || !state.inView || !state.tabVisible) return;
+      if (destroyed || prefersReduced || state.rafId || !state.inView || !state.tabVisible || scrollProgress >= 0.98) return;
       state.lastMs = 0;
       state.rafId = window.requestAnimationFrame(tick);
     }
@@ -1228,12 +1261,18 @@ export function initHeroWebGL(canvasOrContainer, options = {}) {
       }
     }
 
+    syncScrollPause = () => {
+      if (scrollProgress >= 0.98) stopLoop();
+      else startLoop();
+    };
+
     function onPointerMove(ev) {
       state.targetMouseX = (ev.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
       state.targetMouseY = (ev.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
     }
 
     function handleWindowResize() {
+      handleResize();
       updateAndRender(performance.now());
     }
 
@@ -1272,6 +1311,7 @@ export function initHeroWebGL(canvasOrContainer, options = {}) {
       updateAndRender(performance.now());
     };
 
+    handleResize();
     updateAndRender(0);
     startLoop();
     loadBundle(state);
@@ -1312,6 +1352,7 @@ export function initHeroWebGL(canvasOrContainer, options = {}) {
   return {
     setScrollProgress(val) {
       scrollProgress = clamp(Number(val) || 0, 0, 1);
+      if (syncScrollPause) syncScrollPause();
       if (prefersReduced && requestStaticDraw) requestStaticDraw();
     },
     destroy() {

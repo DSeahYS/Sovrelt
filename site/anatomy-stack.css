@@ -80,6 +80,7 @@
     radial-gradient(ellipse 68% 54% at 50% 52%, rgba(34, 211, 238, 0.05) 0%, rgba(0, 0, 0, 0) 70%),
     linear-gradient(180deg, #000000 0%, #000000 100%);
   overflow: hidden;
+  contain: layout style paint;
 }
 
 .iso-svg {
@@ -148,8 +149,7 @@
 .iso-halo {
   fill: var(--anatomy-halo);
   stroke: none;
-  filter: blur(9px);
-  opacity: var(--anatomy-halo-opacity);
+  opacity: 0.42;
   transform: translateY(3px);
 }
 

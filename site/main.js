@@ -334,62 +334,54 @@ async function setupAnatomyStack() {
   return anatomyCtrl;
 }
 
-function setupOptionalScrollMotion(heroCtrl, anatomyCtrl) {
+function setupScrollBindings(heroCtrl) {
   const prefersReduced =
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (prefersReduced) return;
+  const heroEl = document.getElementById("hero");
+  let heroHeight = heroEl ? Math.max(1, heroEl.offsetHeight) : Math.max(1, window.innerHeight);
+  let rafPending = false;
 
-  const isDesktop = window.innerWidth >= 1024;
-  if (window.Lenis && isDesktop) {
-    try {
-      const lenis = new window.Lenis({ lerp: 0.1, smoothWheel: true });
-      const raf = (time) => {
-        lenis.raf(time);
-        window.requestAnimationFrame(raf);
-      };
-      window.requestAnimationFrame(raf);
-      if (window.ScrollTrigger) {
-        lenis.on("scroll", window.ScrollTrigger.update);
-      }
-    } catch {
-      // Optional smooth scroll disabled gracefully if CDN script fails.
-    }
+  function syncHeroProgress() {
+    rafPending = false;
+    if (!heroCtrl || typeof heroCtrl.setScrollProgress !== "function") return;
+    const y = window.scrollY || 0;
+    const progress = y <= heroHeight * 1.15 ? Math.min(1, Math.max(0, y / heroHeight)) : 1;
+    heroCtrl.setScrollProgress(progress);
   }
 
-  if (!window.gsap || !window.ScrollTrigger || !isDesktop) return;
-
-  try {
-    window.gsap.registerPlugin(window.ScrollTrigger);
-
-    const heroEl = document.getElementById("hero");
-    if (heroEl && heroCtrl && typeof heroCtrl.setScrollProgress === "function") {
-      window.ScrollTrigger.create({
-        trigger: heroEl,
-        start: "top top",
-        end: "bottom top",
-        scrub: true,
-        onUpdate(self) {
-          heroCtrl.setScrollProgress(self.progress);
-        },
-      });
-    }
-
-    const stackEl = document.getElementById("stack");
-    if (stackEl && anatomyCtrl && typeof anatomyCtrl.setExplode === "function") {
-      window.ScrollTrigger.create({
-        trigger: stackEl,
-        start: "top 80%",
-        end: "center 35%",
-        scrub: 0.4,
-        onUpdate(self) {
-          anatomyCtrl.setExplode(self.progress);
-        },
-      });
-    }
-  } catch {
-    // Keep all sections fully visible and interactive without ScrollTrigger.
+  function handleScroll() {
+    if (rafPending) return;
+    rafPending = true;
+    window.requestAnimationFrame(syncHeroProgress);
   }
+
+  function handleResize() {
+    heroHeight = heroEl ? Math.max(1, heroEl.offsetHeight) : Math.max(1, window.innerHeight);
+    handleScroll();
+  }
+
+  function handleAnchorClick(ev) {
+    const link = ev.target && ev.target.closest ? ev.target.closest('a[href^="#"]') : null;
+    if (!link) return;
+    const href = link.getAttribute("href");
+    if (!href || href.length < 2) return;
+    const target = document.getElementById(href.slice(1));
+    if (!target) return;
+    ev.preventDefault();
+    target.scrollIntoView({ behavior: prefersReduced ? "auto" : "smooth" });
+  }
+
+  window.addEventListener("scroll", handleScroll, { passive: true });
+  window.addEventListener("resize", handleResize, { passive: true });
+  document.addEventListener("click", handleAnchorClick);
+  syncHeroProgress();
+
+  return () => {
+    window.removeEventListener("scroll", handleScroll);
+    window.removeEventListener("resize", handleResize);
+    document.removeEventListener("click", handleAnchorClick);
+  };
 }
 
 setupMobileMenu();
@@ -399,17 +391,14 @@ setupCapabilitiesShowcase();
 
 const heroStage = document.getElementById("heroStage");
 const heroCtrl = initHeroWebGL(heroStage || "heroGlobe");
+const cleanupScroll = setupScrollBindings(heroCtrl);
 
 const anatomyPromise = setupAnatomyStack();
-
-window.addEventListener("load", async () => {
-  const anatomyCtrl = await anatomyPromise;
-  setupOptionalScrollMotion(heroCtrl, anatomyCtrl);
-}, { once: true });
 
 window.addEventListener("pagehide", async () => {
   if (clockTimer) window.clearInterval(clockTimer);
   cleanupConfigurator();
+  cleanupScroll();
   if (heroCtrl && typeof heroCtrl.destroy === "function") heroCtrl.destroy();
   const anatomyCtrl = await anatomyPromise;
   if (anatomyCtrl && typeof anatomyCtrl.destroy === "function") anatomyCtrl.destroy();

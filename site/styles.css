@@ -9,7 +9,7 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   background: var(--bg-void);
   color: var(--fg-body);
   font-family: var(--font-sans);
@@ -77,6 +77,7 @@ select {
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   scroll-margin-top: 84px;
   background: var(--bg-void);
+  contain: layout style;
 }
 
 .section-charcoal {
@@ -194,10 +195,8 @@ select {
   right: 0;
   z-index: 60;
   height: var(--nav-height);
-  background: var(--nav-bg);
+  background: rgba(0, 0, 0, 0.94);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
 }
 
 .header-inner {
@@ -291,7 +290,6 @@ select {
   flex-direction: column;
   gap: 4px;
   z-index: 59;
-  backdrop-filter: blur(18px);
 }
 
 .mobile-drawer[hidden] {
@@ -487,10 +485,9 @@ select {
   align-items: center;
   gap: 8px;
   padding: 5px 10px;
-  background: rgba(6, 6, 9, 0.78);
+  background: rgba(6, 6, 9, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 2px;
-  backdrop-filter: blur(12px);
 }
 
 .hero-status-dot {
@@ -503,20 +500,17 @@ select {
 
 .hero-utc-chip {
   padding: 5px 10px;
-  background: rgba(6, 6, 9, 0.78);
+  background: rgba(6, 6, 9, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 2px;
   color: #FFFFFF;
-  backdrop-filter: blur(12px);
 }
 
 .mission-dock {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
   align-items: stretch;
-  background: rgba(6, 6, 9, 0.88);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(6, 6, 9, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 2px;
   box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.95);
@@ -810,13 +804,13 @@ select {
   height: 100%;
   object-fit: cover;
   object-position: center;
-  transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1), filter 400ms ease;
-  filter: contrast(1.06) brightness(0.92);
+  opacity: 0.92;
+  transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease;
 }
 
 .product-card:hover .product-img {
   transform: scale(1.045);
-  filter: contrast(1.08) brightness(1);
+  opacity: 1;
 }
 
 .product-scrim {
@@ -836,10 +830,9 @@ select {
   font-size: 0.66rem;
   letter-spacing: 0.14em;
   color: #FFFFFF;
-  background: rgba(0, 0, 0, 0.72);
+  background: rgba(0, 0, 0, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 2px;
-  backdrop-filter: blur(8px);
 }
 
 .product-match-badge {
@@ -1090,6 +1083,7 @@ select {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  contain: layout style paint;
 }
 
 .cap-stage-bar {
@@ -1137,8 +1131,8 @@ select {
 }
 
 @keyframes pulseRing {
-  0%, 100% { opacity: 0.25; transform: scale(0.96); }
-  50% { opacity: 0.78; transform: scale(1.04); }
+  0%, 100% { opacity: 0.28; }
+  50% { opacity: 0.82; }
 }
 
 @keyframes dashFlow {
@@ -1146,13 +1140,19 @@ select {
 }
 
 .svg-pulse {
-  transform-box: fill-box;
-  transform-origin: center;
+  animation: none;
+}
+
+.cap-panel.is-active .svg-pulse {
   animation: pulseRing 2.8s ease-in-out infinite;
 }
 
 .svg-flow {
   stroke-dasharray: 6 8;
+  animation: none;
+}
+
+.cap-panel.is-active .svg-flow {
   animation: dashFlow 1.6s linear infinite;
 }
 
@@ -1549,9 +1549,8 @@ select {
   top: 0;
   z-index: 60;
   height: 58px;
-  background: rgba(0, 0, 0, 0.84);
+  background: rgba(0, 0, 0, 0.94);
   border-bottom: 1px solid rgba(255, 255, 255, 0.10);
-  backdrop-filter: blur(14px);
 }
 
 .lab-header-inner {
