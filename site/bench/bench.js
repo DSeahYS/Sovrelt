@@ -9,6 +9,22 @@ const SCENARIO_LABELS = {
   orbital_compute_g4_storm: "Orbital Compute G4 Storm",
 };
 
+const LAB_DEEP_LINKS = {
+  nominal_phase0_100seed: "../lab/#benchmarks",
+  shared_ephemeris_bias: "../lab/?preset=ephemeris_bias",
+  star_tracker_blind_90s: "../lab/?preset=star_tracker_blind_90s",
+  thruster_loe_40: "../lab/?preset=thruster_loe_40",
+  dual_operator_tcas: "../lab/?preset=dual_operator_tcas",
+  orbital_compute_g4_storm: "../lab/?preset=orbital_compute_g4_storm",
+};
+
+const CONSOLE_DEEP_LINKS = {
+  nominal_phase0_100seed: "../console/?scenario=swarm",
+  shared_ephemeris_bias: "../console/?scenario=bias_consensus",
+  thruster_loe_40: "../console/?scenario=actuator_fault",
+  dual_operator_tcas: "../console/?scenario=tcas_cooperative",
+};
+
 const STACK_LABELS = {
   ground_pass_baseline: "Ground-Pass Baseline",
   unshielded_ai: "Unshielded AI",
@@ -315,10 +331,20 @@ function renderTable() {
         r.usable_captures !== null && r.attempted_captures !== null
           ? `<span class="row-note">${escapeHtml(r.usable_captures)}/${escapeHtml(r.attempted_captures)}</span>`
           : "";
+      const labHref = LAB_DEEP_LINKS[r.scenario_id] || "";
+      const consoleHref = CONSOLE_DEEP_LINKS[r.scenario_id] || "";
+      const rowClasses = [rowCls, labHref ? "has-lab-link" : ""].filter(Boolean).join(" ");
+      const rowHrefAttr = labHref ? ` data-lab-href="${escapeHtml(labHref)}"` : "";
+      const scenarioHeading = labHref
+        ? `<a class="scenario-link" href="${escapeHtml(labHref)}">${escapeHtml(r.scenario_label)}</a>`
+        : `<span class="scenario-name">${escapeHtml(r.scenario_label)}</span>`;
+      const consoleLink = consoleHref
+        ? `<a class="console-deep-link mono" href="${escapeHtml(consoleHref)}" aria-label="Open ${escapeHtml(r.scenario_label)} in 3D Console">3D -&gt;</a>`
+        : "";
       return `
-        <tr class="${rowCls}">
+        <tr class="${rowClasses}"${rowHrefAttr}>
           <td>
-            <span class="scenario-name">${escapeHtml(r.scenario_label)}</span>
+            <div class="scenario-head-row">${scenarioHeading}${consoleLink}</div>
             ${r.notes ? `<span class="row-note">${escapeHtml(r.notes)}</span>` : ""}
           </td>
           <td><span class="${pillCls}">${escapeHtml(r.stack_label)}</span></td>
@@ -336,6 +362,19 @@ function renderTable() {
 }
 
 function bindEvents() {
+  if (dom.tableBody) {
+    dom.tableBody.addEventListener("click", (ev) => {
+      if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      if (ev.target.closest("a, button")) return;
+      const sel = window.getSelection ? String(window.getSelection()) : "";
+      if (sel.length > 0) return;
+      const row = ev.target.closest("tr[data-lab-href]");
+      if (!row) return;
+      const href = row.getAttribute("data-lab-href");
+      if (href) window.location.href = href;
+    });
+  }
+
   if (dom.tableHead) {
     dom.tableHead.querySelectorAll(".sort-btn").forEach((btn) => {
       btn.addEventListener("click", () => {

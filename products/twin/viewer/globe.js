@@ -1,6 +1,149 @@
-import { WORLD_POLYGONS, createCloudTextureCanvas, createEarthTextureCanvas } from "./earth-data.js";
+import { WORLD_POLYGONS } from "./earth-data.js";
 
 const R_E_KM = 6378.137;
+
+function createVantablackEarthCanvas(width = 2048, height = 1024) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+
+  const toX = (lon) => ((lon + 180) / 360) * width;
+  const toY = (lat) => ((90 - lat) / 180) * height;
+
+  ctx.fillStyle = "#060709";
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+  ctx.lineWidth = 0.85;
+  ctx.beginPath();
+  for (let lon = -180; lon <= 180; lon += 15) {
+    const x = Math.round(toX(lon)) + 0.5;
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, height);
+  }
+  for (let lat = -75; lat <= 75; lat += 15) {
+    const y = Math.round(toY(lat)) + 0.5;
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = "#13161B";
+  ctx.strokeStyle = "#242B35";
+  ctx.lineWidth = 1.3;
+  for (const ring of WORLD_POLYGONS) {
+    ctx.beginPath();
+    ring.forEach(([lon, lat], idx) => {
+      const x = toX(lon);
+      const y = toY(lat);
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  const eqY = Math.round(toY(0)) + 0.5;
+  ctx.moveTo(0, eqY);
+  ctx.lineTo(width, eqY);
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(6, 182, 212, 0.22)";
+  ctx.lineWidth = 1;
+  ctx.setLineDash([8, 8]);
+  ctx.beginPath();
+  for (const lat of [-10, 10]) {
+    const y = Math.round(toY(lat)) + 0.5;
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  return canvas;
+}
+
+function cloudLatWeight(u) {
+  const d = Math.abs(u - 0.5) * 2; // 0 at equator, 1 at band edge
+  if (d >= 0.8) return 0;
+  const gauss = Math.exp(-Math.pow(d / 0.42, 2) * 2.1);
+  const taper = 0.5 * (1 + Math.cos((Math.PI * d) / 0.8));
+  return gauss * taper;
+}
+
+function proceduralCloudCell(lonDeg, latNorm) {
+  const a = (lonDeg * Math.PI) / 180;
+  const b = (latNorm - 0.5) * Math.PI * 2.6;
+  const w1 = 0.5 + 0.5 * Math.sin(a * 5.0 + Math.cos(b * 2.1) * 1.6);
+  const w2 = 0.5 + 0.5 * Math.cos(a * 11.0 - b * 3.4 + Math.sin(a * 3.0) * 1.2);
+  const w3 = 0.5 + 0.5 * Math.sin(a * 23.0 + b * 6.2 + w1 * 1.4);
+  const fbm = 0.48 * w1 + 0.34 * w2 + 0.18 * w3;
+  return Math.max(0, Math.min(1, (fbm - 0.32) / 0.56));
+}
+
+function createFeatheredCloudCanvas(cloudGrid, offsetDeg = 0) {
+  if (!cloudGrid || !Array.isArray(cloudGrid.values) || !cloudGrid.values.length) {
+    return null;
+  }
+  const rows = cloudGrid.rows || cloudGrid.values.length;
+  const cols = cloudGrid.cols || cloudGrid.values[0].length;
+  const outW = 1024;
+  const outH = 256;
+
+  const out = document.createElement("canvas");
+  out.width = outW;
+  out.height = outH;
+  const octx = out.getContext("2d");
+  const img = octx.createImageData(outW, outH);
+  const data = img.data;
+
+  const shiftCols = (offsetDeg / 360) * cols;
+  const sampleGrid = (rFloat, cFloat) => {
+    const r0 = Math.max(0, Math.min(rows - 1, Math.floor(rFloat)));
+    const r1 = Math.max(0, Math.min(rows - 1, r0 + 1));
+    const fr = Math.max(0, Math.min(1, rFloat - r0));
+    const cWrap0 = ((Math.floor(cFloat) % cols) + cols) % cols;
+    const cWrap1 = (cWrap0 + 1) % cols;
+    const fc = cFloat - Math.floor(cFloat);
+    const v00 = Number(cloudGrid.values[r0][cWrap0]) || 0;
+    const v01 = Number(cloudGrid.values[r0][cWrap1]) || 0;
+    const v10 = Number(cloudGrid.values[r1][cWrap0]) || 0;
+    const v11 = Number(cloudGrid.values[r1][cWrap1]) || 0;
+    const top = v00 + (v01 - v00) * fc;
+    const bot = v10 + (v11 - v10) * fc;
+    return top + (bot - top) * fr;
+  };
+
+  for (let y = 0; y < outH; y += 1) {
+    const u = (y + 0.5) / outH;
+    const latEnv = cloudLatWeight(u);
+    if (latEnv <= 0.002) continue;
+    // Flip latitude row so north (lat_max) is at canvas y=0.
+    const rFloat = (1 - u) * (rows - 1);
+    for (let x = 0; x < outW; x += 1) {
+      const lonNorm = (x + 0.5) / outW;
+      const cFloat = lonNorm * cols - shiftCols;
+      const v = sampleGrid(rFloat, cFloat);
+      const cell = proceduralCloudCell(lonNorm * 360 - offsetDeg, u);
+      const density = Math.max(0, Math.min(1, (v - 0.34) / 0.62)) * (0.45 + 0.55 * cell);
+      const alpha = Math.min(0.14, density * latEnv * 0.14);
+      if (alpha < 0.004) continue;
+      const idx = (y * outW + x) * 4;
+      data[idx] = 218;
+      data[idx + 1] = 222;
+      data[idx + 2] = 228;
+      data[idx + 3] = Math.round(alpha * 255);
+    }
+  }
+  octx.putImageData(img, 0, 0);
+  return out;
+}
 
 function visibilityRadiusKm(altKm, minElevDeg) {
   const el = (minElevDeg * Math.PI) / 180;
@@ -181,10 +324,10 @@ function canUseWebGL() {
 }
 
 export class GlobeController {
-  constructor(container, { onSelectSatellite, onRendererReady } = {}) {
+  constructor(container, { onSelectSatellite, onEngineReady } = {}) {
     this.container = container;
     this.onSelectSatellite = onSelectSatellite || (() => {});
-    this.onRendererReady = onRendererReady || (() => {});
+    this.onEngineReady = onEngineReady || (() => {});
     this.mode = "init";
     this.viewer = null;
     this.cesium = null;
@@ -198,13 +341,15 @@ export class GlobeController {
     this.viewZoom = 1.0;
     this.canvas = null;
     this.ctx = null;
-    this.earthCanvas = createEarthTextureCanvas(2048, 1024);
+    this.earthCanvas = createVantablackEarthCanvas(2048, 1024);
     this.cloudCanvas = null;
     this.cloudBucket = -1;
     this.satScreenPts = [];
     this.dragState = null;
     this.czmlSource = null;
     this.extraEntities = [];
+    this._labelEntries = [];
+    this._lastDeclutterMs = 0;
     this.cloudLayer = null;
     this.cloudLayerBucket = -1;
     this.referenceFrame = "FIXED";
@@ -223,7 +368,7 @@ export class GlobeController {
         this.mode = "cesium";
         this.viewMode = "3d";
         window.__SOVRELT_RENDERER__ = "cesium";
-        this.onRendererReady("cesium", this.viewMode);
+        this.onEngineReady("cesium", this.viewMode);
         return;
       } catch (err) {
         console.warn("Cesium WebGL init fell back to tactical canvas:", err);
@@ -235,7 +380,7 @@ export class GlobeController {
     this.mode = "canvas-fallback";
     this.viewMode = "2d";
     window.__SOVRELT_RENDERER__ = "canvas-fallback";
-    this.onRendererReady("canvas-fallback", this.viewMode);
+    this.onEngineReady("canvas-fallback", this.viewMode);
   }
 
   async _initCesium() {
@@ -258,16 +403,28 @@ export class GlobeController {
       baseLayer: false,
       terrainProvider: new Cesium.EllipsoidTerrainProvider(),
       skyBox: false,
-      skyAtmosphere: false,
       contextOptions: {
         webgl: { alpha: false, antialias: true },
       },
     });
 
-    viewer.scene.backgroundColor = Cesium.Color.fromCssColorString("#0B0F17");
-    viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString("#0B0F17");
+    viewer.scene.backgroundColor = Cesium.Color.BLACK;
+    viewer.scene.highDynamicRange = false;
+    viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString("#060709");
     viewer.scene.globe.showGroundAtmosphere = false;
     viewer.scene.globe.enableLighting = false;
+    if (viewer.scene.skyAtmosphere) {
+      try {
+        viewer.scene.skyAtmosphere.hueShift = 0.0;
+        viewer.scene.skyAtmosphere.saturationShift = -0.94;
+        viewer.scene.skyAtmosphere.brightnessShift = -0.68;
+        if ("perFragmentAtmosphere" in viewer.scene.skyAtmosphere) {
+          viewer.scene.skyAtmosphere.perFragmentAtmosphere = true;
+        }
+      } catch {
+        viewer.scene.skyAtmosphere.show = false;
+      }
+    }
 
     const earthDataUrl = this.earthCanvas.toDataURL("image/png");
     const imageryProvider = Cesium.SingleTileImageryProvider.fromUrl
@@ -293,6 +450,8 @@ export class GlobeController {
         }
       }
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+    viewer.scene.preRender.addEventListener(() => this._declutterCesiumLabels());
 
     this.cesium = Cesium;
     this.viewer = viewer;
@@ -392,7 +551,7 @@ export class GlobeController {
     this.bundle = bundle;
     this.cloudBucket = -1;
     this.cloudLayerBucket = -1;
-    this.cloudCanvas = createCloudTextureCanvas(bundle.cloud_grid, 0);
+    this.cloudCanvas = createFeatheredCloudCanvas(bundle.cloud_grid, 0);
     this.czmlCartesians.clear();
     for (const pkt of bundle.czml || []) {
       if (pkt && pkt.id && pkt.position && Array.isArray(pkt.position.cartesian)) {
@@ -429,8 +588,10 @@ export class GlobeController {
       viewer.entities.remove(ent);
     }
     this.extraEntities = [];
+    this._labelEntries = [];
 
     if (this.ricKeepoutEntity) {
+      this._labelEntries = this._labelEntries.filter((le) => le.entity !== this.ricKeepoutEntity);
       viewer.entities.remove(this.ricKeepoutEntity);
       this.ricKeepoutEntity = null;
     }
@@ -469,6 +630,8 @@ export class GlobeController {
       }
     }
 
+    const labelBg = Cesium.Color.fromCssColorString("#050507").withAlpha(0.88);
+    let cnjIdx = 0;
     for (const pkt of bundle.czml || []) {
       if (!pkt || !pkt.id || pkt.id === "document") continue;
       const ent = ds.entities.getById(pkt.id);
@@ -527,26 +690,69 @@ export class GlobeController {
         const colorHex = (pkt.properties && pkt.properties.brandColor) || (isOpB ? "#F59E0B" : "#06B6D4");
         const tubeColor = Cesium.Color.fromCssColorString(colorHex);
         if (ent.ellipsoid) {
-          ent.ellipsoid.material = tubeColor.withAlpha(0.24);
+          ent.ellipsoid.material = tubeColor.withAlpha(0.2);
           ent.ellipsoid.outline = true;
-          ent.ellipsoid.outlineColor = tubeColor.withAlpha(0.88);
-          ent.ellipsoid.outlineWidth = 1.5;
+          ent.ellipsoid.outlineColor = tubeColor.withAlpha(0.84);
+          ent.ellipsoid.outlineWidth = 1.4;
           ent.ellipsoid.slicePartitions = 16;
           ent.ellipsoid.stackPartitions = 12;
         }
         const axes = (pkt.properties && pkt.properties.semiAxesRicM) || null;
         const shortSat = isOpB ? "OP-B" : "OP-A";
         const dimText = axes ? ` ${Math.round(axes[0])}x${Math.round(axes[1])}m` : "";
+        const tubeText = `${shortSat} 3-SIGMA${dimText}`;
+        const baseY = isOpB ? 30 : -30;
         ent.label = new Cesium.LabelGraphics({
-          text: `${shortSat} 3-SIGMA TUBE${dimText}`,
-          font: '700 10px "JetBrains Mono", ui-monospace, monospace',
+          text: tubeText,
+          font: '600 9.5px "JetBrains Mono", ui-monospace, monospace',
           fillColor: tubeColor,
-          pixelOffset: new Cesium.Cartesian2(0, isOpB ? 22 : -22),
+          pixelOffset: new Cesium.Cartesian2(0, baseY),
           horizontalOrigin: Cesium.HorizontalOrigin.CENTER,
           verticalOrigin: Cesium.VerticalOrigin.CENTER,
           showBackground: true,
-          backgroundColor: Cesium.Color.fromCssColorString("#0B0F17").withAlpha(0.84),
+          backgroundColor: labelBg,
           backgroundPadding: new Cesium.Cartesian2(4, 2),
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        });
+        this._labelEntries.push({
+          entity: ent,
+          baseX: 0,
+          baseY,
+          priority: 3,
+          width: Math.max(88, tubeText.length * 6.2 + 8),
+          height: 16,
+          hOrigin: "CENTER",
+          lastX: 0,
+          lastY: baseY,
+        });
+      }
+      if (String(pkt.id).endsWith("-UNMITIGATED") && ent.label) {
+        const isOpBUnmit = String(pkt.id).includes("OP-B");
+        const unmitText = isOpBUnmit ? "OP-B UNMITIGATED" : "OP-A UNMITIGATED";
+        const baseX = isOpBUnmit ? 14 : -14;
+        const baseY = isOpBUnmit ? -42 : -22;
+        ent.label = new Cesium.LabelGraphics({
+          text: unmitText,
+          font: '600 9px "JetBrains Mono", ui-monospace, monospace',
+          fillColor: Cesium.Color.fromCssColorString("#EF4444").withAlpha(0.92),
+          pixelOffset: new Cesium.Cartesian2(baseX, baseY),
+          horizontalOrigin: isOpBUnmit ? Cesium.HorizontalOrigin.LEFT : Cesium.HorizontalOrigin.RIGHT,
+          verticalOrigin: Cesium.VerticalOrigin.CENTER,
+          showBackground: true,
+          backgroundColor: labelBg,
+          backgroundPadding: new Cesium.Cartesian2(4, 2),
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        });
+        this._labelEntries.push({
+          entity: ent,
+          baseX,
+          baseY,
+          priority: 3,
+          width: unmitText.length * 5.8 + 8,
+          height: 15,
+          hOrigin: isOpBUnmit ? "LEFT" : "RIGHT",
+          lastX: baseX,
+          lastY: baseY,
         });
       }
       if (String(pkt.id).startsWith("CNJ-")) {
@@ -562,33 +768,48 @@ export class GlobeController {
           );
         }
         const missUnmit = pkt.properties && pkt.properties.missDistUnmitigatedM;
+        const cnjText =
+          missUnmit !== undefined
+            ? `UNMITIGATED TCA ${Math.round(missUnmit)} m`
+            : "UNMITIGATED TCA";
+        const cnjBaseY = 16 + cnjIdx * 20;
+        cnjIdx += 1;
         ent.label = new Cesium.LabelGraphics({
-          text:
-            missUnmit !== undefined
-              ? `UNMITIGATED TCA ${Math.round(missUnmit)} m`
-              : "UNMITIGATED TCA",
-          font: '700 9.5px "JetBrains Mono", ui-monospace, monospace',
-          fillColor: Cesium.Color.fromCssColorString("#FCA5A5"),
-          pixelOffset: new Cesium.Cartesian2(12, 14),
+          text: cnjText,
+          font: '600 9px "JetBrains Mono", ui-monospace, monospace',
+          fillColor: Cesium.Color.fromCssColorString("#EF4444"),
+          pixelOffset: new Cesium.Cartesian2(12, cnjBaseY),
           horizontalOrigin: Cesium.HorizontalOrigin.LEFT,
           verticalOrigin: Cesium.VerticalOrigin.CENTER,
           showBackground: true,
-          backgroundColor: Cesium.Color.fromCssColorString("#0B0F17").withAlpha(0.84),
+          backgroundColor: labelBg,
           backgroundPadding: new Cesium.Cartesian2(4, 2),
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        });
+        this._labelEntries.push({
+          entity: ent,
+          baseX: 12,
+          baseY: cnjBaseY,
+          priority: 2,
+          width: Math.max(106, cnjText.length * 5.9 + 8),
+          height: 15,
+          hOrigin: "LEFT",
+          lastX: 12,
+          lastY: cnjBaseY,
         });
       }
     }
 
     const satLabelStyles = {
-      "SAR-1": { offset: [12, -18], hOrigin: Cesium.HorizontalOrigin.LEFT },
-      "RF-2": { offset: [12, 18], hOrigin: Cesium.HorizontalOrigin.LEFT },
-      "OPT-1": { offset: [0, -34], hOrigin: Cesium.HorizontalOrigin.CENTER },
-      "OPT-2": { offset: [-10, 18], hOrigin: Cesium.HorizontalOrigin.RIGHT },
-      "OPT-3": { offset: [-14, -14], hOrigin: Cesium.HorizontalOrigin.RIGHT },
+      "SAR-1": { offset: [12, -18], hOrigin: Cesium.HorizontalOrigin.LEFT, align: "LEFT" },
+      "RF-2": { offset: [12, 18], hOrigin: Cesium.HorizontalOrigin.LEFT, align: "LEFT" },
+      "OPT-1": { offset: [0, -34], hOrigin: Cesium.HorizontalOrigin.CENTER, align: "CENTER" },
+      "OPT-2": { offset: [-10, 18], hOrigin: Cesium.HorizontalOrigin.RIGHT, align: "RIGHT" },
+      "OPT-3": { offset: [-14, -14], hOrigin: Cesium.HorizontalOrigin.RIGHT, align: "RIGHT" },
     };
     const fallbackOffsets = [
-      [12, -18],
-      [12, 18],
+      [12, -20],
+      [12, 20],
       [0, -34],
       [-10, 18],
       [-14, -14],
@@ -598,9 +819,10 @@ export class GlobeController {
       if (!ent || !ent.label) return;
       const style = satLabelStyles[spec.sat_id];
       const [ox, oy] = style ? style.offset : fallbackOffsets[idx % fallbackOffsets.length];
+      const align = style ? style.align : ox < 0 ? "RIGHT" : ox > 0 ? "LEFT" : "CENTER";
       ent.label.pixelOffset = new Cesium.Cartesian2(ox, oy);
       ent.label.scale = 0.55;
-      ent.label.font = '700 20px "JetBrains Mono", ui-monospace, monospace';
+      ent.label.font = '600 18px "JetBrains Mono", ui-monospace, monospace';
       ent.label.horizontalOrigin = style
         ? style.hOrigin
         : ox < 0
@@ -610,8 +832,20 @@ export class GlobeController {
             : Cesium.HorizontalOrigin.CENTER;
       ent.label.verticalOrigin = Cesium.VerticalOrigin.CENTER;
       ent.label.showBackground = true;
-      ent.label.backgroundColor = Cesium.Color.fromCssColorString("#0B0F17").withAlpha(0.8);
+      ent.label.backgroundColor = labelBg;
       ent.label.backgroundPadding = new Cesium.Cartesian2(5, 3);
+      ent.label.disableDepthTestDistance = Number.POSITIVE_INFINITY;
+      this._labelEntries.push({
+        entity: ent,
+        baseX: ox,
+        baseY: oy,
+        priority: 1,
+        width: Math.max(46, String(spec.sat_id).length * 6.4 + 10),
+        height: 15,
+        hOrigin: align,
+        lastX: ox,
+        lastY: oy,
+      });
     });
 
     await this._updateCesiumCloudLayer(0);
@@ -620,36 +854,46 @@ export class GlobeController {
       const rKm = visibilityRadiusKm(550, gs.min_elevation_deg || 10);
       const rMeters = rKm * 1000;
       if (!ds.entities.getById(gs.station_id)) {
-        this.extraEntities.push(
-          viewer.entities.add({
-            id: `gs-${gs.station_id}`,
-            position: Cesium.Cartesian3.fromDegrees(gs.lon_deg, gs.lat_deg, 2000),
-            point: {
-              pixelSize: 9,
-              color: Cesium.Color.fromCssColorString("#38BDF8"),
-              outlineColor: Cesium.Color.fromCssColorString("#0B0F17"),
-              outlineWidth: 2,
-            },
-            label: {
-              text: gs.station_id,
-              font: '700 11px "JetBrains Mono", ui-monospace, monospace',
-              fillColor: Cesium.Color.fromCssColorString("#38BDF8"),
-              pixelOffset: new Cesium.Cartesian2(12, 12),
-              horizontalOrigin: Cesium.HorizontalOrigin.LEFT,
-              verticalOrigin: Cesium.VerticalOrigin.CENTER,
-              showBackground: true,
-              backgroundColor: Cesium.Color.fromCssColorString("#0B0F17").withAlpha(0.84),
-              backgroundPadding: new Cesium.Cartesian2(4, 2),
-            },
-            ellipse: {
-              semiMajorAxis: rMeters,
-              semiMinorAxis: rMeters,
-              height: 0,
-              material: Cesium.Color.fromCssColorString("#06B6D4").withAlpha(0.07),
-              outline: false,
-            },
-          })
-        );
+        const gsEnt = viewer.entities.add({
+          id: `gs-${gs.station_id}`,
+          position: Cesium.Cartesian3.fromDegrees(gs.lon_deg, gs.lat_deg, 2000),
+          point: {
+            pixelSize: 8,
+            color: Cesium.Color.WHITE,
+            outlineColor: Cesium.Color.BLACK,
+            outlineWidth: 2,
+          },
+          label: {
+            text: gs.station_id,
+            font: '600 10px "JetBrains Mono", ui-monospace, monospace',
+            fillColor: Cesium.Color.fromCssColorString("#E4E4E7"),
+            pixelOffset: new Cesium.Cartesian2(10, 12),
+            horizontalOrigin: Cesium.HorizontalOrigin.LEFT,
+            verticalOrigin: Cesium.VerticalOrigin.CENTER,
+            showBackground: true,
+            backgroundColor: labelBg,
+            backgroundPadding: new Cesium.Cartesian2(4, 2),
+          },
+          ellipse: {
+            semiMajorAxis: rMeters,
+            semiMinorAxis: rMeters,
+            height: 0,
+            material: Cesium.Color.fromCssColorString("#06B6D4").withAlpha(0.045),
+            outline: false,
+          },
+        });
+        this.extraEntities.push(gsEnt);
+        this._labelEntries.push({
+          entity: gsEnt,
+          baseX: 10,
+          baseY: 12,
+          priority: 4,
+          width: Math.max(44, String(gs.station_id).length * 6.1 + 8),
+          height: 14,
+          hOrigin: "LEFT",
+          lastX: 10,
+          lastY: 12,
+        });
       }
       this.extraEntities.push(
         viewer.entities.add({
@@ -658,10 +902,10 @@ export class GlobeController {
             positions: Cesium.Cartesian3.fromDegreesArrayHeights(
               visibilityRingDegrees(gs.lat_deg, gs.lon_deg, rKm, 5)
             ),
-            width: 1.5,
+            width: 1.2,
             material: new Cesium.PolylineDashMaterialProperty({
-              color: Cesium.Color.fromCssColorString("#06B6D4").withAlpha(0.85),
-              dashLength: 12,
+              color: Cesium.Color.fromCssColorString("#06B6D4").withAlpha(0.58),
+              dashLength: 10,
             }),
           },
         })
@@ -670,15 +914,15 @@ export class GlobeController {
 
     for (const ev of bundle.events || []) {
       const colorHex =
-        ev.status === "CAPTURED" ? "#10B981" : ev.status === "DETECTED" ? "#F59E0B" : "#475569";
+        ev.status === "CAPTURED" ? "#10B981" : ev.status === "DETECTED" ? "#F59E0B" : "#52525B";
       this.extraEntities.push(
         viewer.entities.add({
           id: `evt-${ev.event_id}`,
           position: Cesium.Cartesian3.fromDegrees(ev.lon_deg, ev.lat_deg, 2000),
           point: {
-            pixelSize: ev.status === "CAPTURED" ? 7 : ev.status === "DETECTED" ? 6 : 3.5,
+            pixelSize: ev.status === "CAPTURED" ? 6.5 : ev.status === "DETECTED" ? 5.5 : 3,
             color: Cesium.Color.fromCssColorString(colorHex),
-            outlineColor: Cesium.Color.fromCssColorString("#0B0F17"),
+            outlineColor: Cesium.Color.BLACK,
             outlineWidth: 1,
           },
         })
@@ -686,6 +930,63 @@ export class GlobeController {
     }
 
     this._syncCesiumCues(this.t_s);
+  }
+
+  _declutterCesiumLabels() {
+    if (!this.viewer || !this.cesium || !this._labelEntries.length) return;
+    const now = performance.now();
+    if (now - this._lastDeclutterMs < 60) return;
+    this._lastDeclutterMs = now;
+
+    const Cesium = this.cesium;
+    const scene = this.viewer.scene;
+    const time = this.viewer.clock.currentTime;
+    const toWindow = Cesium.SceneTransforms.worldToWindowCoordinates || Cesium.SceneTransforms.wgs84ToWindowCoordinates;
+    if (!toWindow) return;
+
+    const placed = [];
+    const ordered = [...this._labelEntries].sort((a, b) => a.priority - b.priority);
+    const staggerY = [0, -18, 18, -36, 36, -54, 54, -72, 72, -90, 90, -108, 108];
+    const pad = 4;
+
+    const makeBox = (sx, sy, ox, oy, entry) => {
+      const x = sx + ox;
+      const y = sy + oy;
+      let x0 = x;
+      if (entry.hOrigin === "CENTER") x0 = x - entry.width / 2;
+      else if (entry.hOrigin === "RIGHT") x0 = x - entry.width;
+      const y0 = y - entry.height / 2;
+      return [x0 - pad, y0 - pad, x0 + entry.width + pad, y0 + entry.height + pad];
+    };
+
+    const overlaps = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+
+    for (const entry of ordered) {
+      const ent = entry.entity;
+      if (!ent || !ent.label || !ent.position) continue;
+      const pos = ent.position.getValue ? ent.position.getValue(time) : null;
+      if (!pos) continue;
+      const win = toWindow(scene, pos);
+      if (!win || !Number.isFinite(win.x) || !Number.isFinite(win.y)) continue;
+
+      let chosenY = entry.baseY;
+      let chosenBox = makeBox(win.x, win.y, entry.baseX, chosenY, entry);
+      for (const delta of staggerY) {
+        const candY = entry.baseY + delta;
+        const candBox = makeBox(win.x, win.y, entry.baseX, candY, entry);
+        if (!placed.some((p) => overlaps(candBox, p))) {
+          chosenY = candY;
+          chosenBox = candBox;
+          break;
+        }
+      }
+      placed.push(chosenBox);
+      if (Math.abs(chosenY - entry.lastY) > 1 || Math.abs(entry.baseX - entry.lastX) > 1) {
+        entry.lastX = entry.baseX;
+        entry.lastY = chosenY;
+        ent.label.pixelOffset = new Cesium.Cartesian2(entry.baseX, chosenY);
+      }
+    }
   }
 
   async _updateCesiumCloudLayer(bucket) {
@@ -697,7 +998,7 @@ export class GlobeController {
     this.cloudLayerBucket = bucket;
     const cg = this.bundle.cloud_grid;
     const driftDeg = (cg.drift_deg_per_s || 0) * (bucket * 1200);
-    const canvas = createCloudTextureCanvas(cg, driftDeg);
+    const canvas = createFeatheredCloudCanvas(cg, driftDeg);
     if (!canvas) return;
     const Cesium = this.cesium;
     const url = canvas.toDataURL("image/png");
@@ -796,7 +1097,7 @@ export class GlobeController {
     if (bucket !== this.cloudBucket && this.bundle.cloud_grid) {
       this.cloudBucket = bucket;
       const driftDeg = (this.bundle.cloud_grid.drift_deg_per_s || 0) * (bucket * 1200);
-      this.cloudCanvas = createCloudTextureCanvas(this.bundle.cloud_grid, driftDeg);
+      this.cloudCanvas = createFeatheredCloudCanvas(this.bundle.cloud_grid, driftDeg);
     }
     this._renderCanvas();
   }
@@ -820,7 +1121,7 @@ export class GlobeController {
         this.viewZoom = preset === "3d" ? 1.05 : 1.0;
         this._renderCanvas();
       }
-      this.onRendererReady(this.mode, this.viewMode);
+      this.onEngineReady(this.mode, this.viewMode);
       return;
     }
 
@@ -841,7 +1142,8 @@ export class GlobeController {
       this.viewZoom = 1.0;
       if (this.mode === "cesium" && this.viewer) {
         this.viewer.trackedEntity = undefined;
-        const destination = this.cesium.Cartesian3.fromDegrees(103.8, 1.35, 18500000);
+        const eqHeight = this.container.clientWidth && this.container.clientWidth < 520 ? 24500000 : 18500000;
+        const destination = this.cesium.Cartesian3.fromDegrees(103.8, 1.35, eqHeight);
         if (instant) this.viewer.camera.setView({ destination });
         else this.viewer.camera.flyTo({ destination, duration: 0.6 });
         return;
@@ -869,7 +1171,8 @@ export class GlobeController {
     this.viewCenterLat = Math.max(-25, Math.min(25, center.latDeg));
     this.viewZoom = 1.0;
     if (this.mode === "cesium" && this.viewer) {
-      const destination = this.cesium.Cartesian3.fromDegrees(center.lonDeg, center.latDeg, 18500000);
+      const eqHeight = this.container.clientWidth && this.container.clientWidth < 520 ? 24500000 : 18500000;
+      const destination = this.cesium.Cartesian3.fromDegrees(center.lonDeg, center.latDeg, eqHeight);
       if (instant) this.viewer.camera.setView({ destination });
       else this.viewer.camera.flyTo({ destination, duration: 0.6 });
       return;
@@ -895,6 +1198,7 @@ export class GlobeController {
     const viewer = this.viewer;
 
     if (this.ricKeepoutEntity) {
+      this._labelEntries = this._labelEntries.filter((le) => le.entity !== this.ricKeepoutEntity);
       viewer.entities.remove(this.ricKeepoutEntity);
       this.ricKeepoutEntity = null;
     }
@@ -938,13 +1242,27 @@ export class GlobeController {
           },
           label: {
             text: `KOZ ${Math.round(floorM)} m`,
-            font: '700 10px "JetBrains Mono", ui-monospace, monospace',
+            font: '600 9.5px "JetBrains Mono", ui-monospace, monospace',
             fillColor: ringColor,
-            pixelOffset: new Cesium.Cartesian2(18, -18),
+            pixelOffset: new Cesium.Cartesian2(20, -24),
+            horizontalOrigin: Cesium.HorizontalOrigin.LEFT,
+            verticalOrigin: Cesium.VerticalOrigin.CENTER,
             showBackground: true,
-            backgroundColor: Cesium.Color.fromCssColorString("#0B0F17").withAlpha(0.84),
+            backgroundColor: Cesium.Color.fromCssColorString("#050507").withAlpha(0.88),
             backgroundPadding: new Cesium.Cartesian2(4, 2),
+            disableDepthTestDistance: Number.POSITIVE_INFINITY,
           },
+        });
+        this._labelEntries.push({
+          entity: this.ricKeepoutEntity,
+          baseX: 20,
+          baseY: -24,
+          priority: 2,
+          width: `KOZ ${Math.round(floorM)} m`.length * 6.0 + 8,
+          height: 15,
+          hOrigin: "LEFT",
+          lastX: 20,
+          lastY: -24,
         });
         const viewRange = isTcas ? Math.max(4800, Math.min(6200, floorM * 5.2)) : 216000;
         targetEnt.viewFrom = new Cesium.ConstantProperty(
@@ -978,6 +1296,10 @@ export class GlobeController {
   focusSatellite(satId) {
     this.selectedSatId = satId;
     if (!this.bundle) return;
+    if (this.referenceFrame === "RIC") {
+      if (this.mode !== "cesium") this._renderCanvas();
+      return;
+    }
     const st = interpolateSatAt(this.bundle.timeline, satId, this.t_s);
     if (!st) return;
     if (this.mode === "cesium" && this.viewer) {
@@ -1024,7 +1346,7 @@ export class GlobeController {
 
     ctx.save();
     ctx.scale(dpr, dpr);
-    ctx.fillStyle = "#0B0F17";
+    ctx.fillStyle = "#000000";
     ctx.fillRect(0, 0, w, h);
 
     if (this.referenceFrame === "RIC" && this.bundle) {
@@ -1054,7 +1376,7 @@ export class GlobeController {
     const cy = h / 2;
     const radiusPx = Math.min(w, h) * 0.39;
 
-    ctx.strokeStyle = "#162032";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
     ctx.lineWidth = 1;
     for (let x = cx % 60; x < w; x += 60) {
       ctx.beginPath();
@@ -1070,7 +1392,7 @@ export class GlobeController {
     }
 
     if (!basis) {
-      ctx.fillStyle = "#64748B";
+      ctx.fillStyle = "#71717A";
       ctx.font = '11px "JetBrains Mono", ui-monospace, monospace';
       ctx.fillText(`RIC frame awaiting CZML cartesian samples for ${targetId}`, 20, cy);
       return;
@@ -1110,12 +1432,13 @@ export class GlobeController {
         maxSpanKm = Math.min(maxSpanKm, 5.0);
       }
     }
-    const scaleKm = isTcas
+    const baseScaleKm = isTcas
       ? Math.max(2.1, (maxSpanKm * 1.32) / Math.max(0.4, this.viewZoom))
       : Math.max(25, (maxSpanKm * 1.18) / Math.max(0.6, this.viewZoom));
+    const scaleKm = baseScaleKm;
     const pxPerKm = radiusPx / scaleKm;
 
-    ctx.strokeStyle = "rgba(203, 213, 225, 0.25)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(cx - radiusPx * 1.1, cy);
@@ -1125,14 +1448,14 @@ export class GlobeController {
     ctx.stroke();
 
     ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = "rgba(6, 182, 212, 0.22)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
     [0.33, 0.66, 1.0].forEach((frac) => {
       const rr = radiusPx * frac;
       ctx.beginPath();
       ctx.arc(cx, cy, rr, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.fillStyle = "#64748B";
-      ctx.font = '9.5px "JetBrains Mono", ui-monospace, monospace';
+      ctx.fillStyle = "#71717A";
+      ctx.font = '9px "JetBrains Mono", ui-monospace, monospace';
       const ringDist = scaleKm * frac;
       const ringLbl = scaleKm < 10 ? `${Math.round(ringDist * 1000)} m` : `${ringDist.toFixed(0)} km`;
       ctx.fillText(ringLbl, cx + rr + 4, cy - 4);
@@ -1144,32 +1467,32 @@ export class GlobeController {
     const kozPx = kozClamped ? 12 : trueKozPx;
     ctx.save();
     ctx.strokeStyle = "#EF4444";
-    ctx.fillStyle = "rgba(239, 68, 68, 0.12)";
+    ctx.fillStyle = "rgba(239, 68, 68, 0.10)";
     ctx.setLineDash([3, 3]);
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.arc(cx, cy, kozPx, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = "#FCA5A5";
-    ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
+    ctx.fillStyle = "#EF4444";
+    ctx.font = '600 9px "JetBrains Mono", ui-monospace, monospace';
     ctx.fillText(
       kozClamped ? `KOZ ${Math.round(floorM)} m (NOT TO SCALE)` : `KOZ ${Math.round(floorM)} m`,
       cx + kozPx + 6,
       cy + 12
     );
 
-    ctx.fillStyle = "#CBD5E1";
-    ctx.font = '600 10px "JetBrains Mono", ui-monospace, monospace';
+    ctx.fillStyle = "#D4D4D8";
+    ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
     ctx.fillText("+R (RADIAL)", cx + 6, cy - radiusPx * 1.02 + 10);
     ctx.fillText("+I (IN-TRACK)", cx + radiusPx * 0.72, cy + 14);
     const spanLbl = scaleKm < 10 ? `±${Math.round(scaleKm * 1000)} m` : `±${scaleKm.toFixed(0)} km`;
     const tcasSuffix = isTcas
       ? `  |  TCAS ${String(tcasMeta.peer_mode || "").toUpperCase()}  |  POST-MISS ${Math.round(Number(tcasMeta.post_miss_m || 0))} m`
       : "";
-    ctx.fillStyle = "#06B6D4";
-    ctx.fillText(`RIC / LVLH RELATIVE TO ${targetId}  |  SPAN ${spanLbl}${tcasSuffix}`, 16, h - 14);
+    ctx.fillStyle = "#A1A1AA";
+    ctx.fillText(`RIC / LVLH RELATIVE TO ${targetId}  |  SPAN ${spanLbl}${tcasSuffix}`, 14, h - 42);
 
     if (isTcas) {
       const tcaBasis = computeRicBasis(targetCart, tcaS) || basis;
@@ -1228,11 +1551,11 @@ export class GlobeController {
         ctx.lineTo(cpx - 5, cpy + 5);
         ctx.stroke();
         ctx.font = '600 8.5px "JetBrains Mono", ui-monospace, monospace';
-        ctx.fillStyle = "rgba(11, 15, 23, 0.84)";
+        ctx.fillStyle = "rgba(5, 5, 7, 0.9)";
         const cnjLbl = `PIERCING TCA ${Math.round(Number(tcasMeta.pre_miss_m || 120))} m`;
         const cw = ctx.measureText(cnjLbl).width;
         ctx.fillRect(cpx + 7, cpy - 7, cw + 6, 12);
-        ctx.fillStyle = "#FCA5A5";
+        ctx.fillStyle = "#EF4444";
         ctx.fillText(cnjLbl, cpx + 10, cpy + 2);
         ctx.restore();
       }
@@ -1258,23 +1581,23 @@ export class GlobeController {
         const rx = Math.max(8, (axes[1] / 1000) * pxPerKm);
         const ry = Math.max(8, (axes[0] / 1000) * pxPerKm);
         const stroke = isOpB ? "#F59E0B" : "#06B6D4";
-        const fill = isOpB ? "rgba(245, 158, 11, 0.22)" : "rgba(6, 182, 212, 0.22)";
+        const fill = isOpB ? "rgba(245, 158, 11, 0.16)" : "rgba(6, 182, 212, 0.16)";
 
         ctx.save();
         ctx.fillStyle = fill;
         ctx.strokeStyle = stroke;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.4;
         ctx.setLineDash([4, 3]);
         ctx.beginPath();
         ctx.ellipse(tx, ty, rx, ry, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.font = '700 8.5px "JetBrains Mono", ui-monospace, monospace';
+        ctx.font = '600 8.5px "JetBrains Mono", ui-monospace, monospace';
         const lbl = `${isOpB ? "OP-B" : "OP-A"} 3-SIGMA TUBE`;
         const lw = ctx.measureText(lbl).width;
-        const ly = isOpB ? ty - ry - 14 : ty + ry + 5;
-        ctx.fillStyle = "rgba(11, 15, 23, 0.86)";
+        const ly = isOpB ? ty - ry - 15 : ty + ry + 5;
+        ctx.fillStyle = "rgba(5, 5, 7, 0.9)";
         ctx.fillRect(tx - lw / 2 - 3, ly, lw + 6, 12);
         ctx.fillStyle = stroke;
         ctx.fillText(lbl, tx - lw / 2, ly + 9);
@@ -1288,8 +1611,8 @@ export class GlobeController {
         if (!cart) continue;
         const isScout = spec.role !== "OPTICAL_IMAGER";
         ctx.save();
-        ctx.strokeStyle = isScout ? "rgba(6, 182, 212, 0.55)" : "rgba(203, 213, 225, 0.45)";
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = isScout ? "rgba(6, 182, 212, 0.62)" : "rgba(212, 212, 216, 0.36)";
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
         let started = false;
         let lastTs = -1;
@@ -1320,6 +1643,8 @@ export class GlobeController {
     }
 
     this.satScreenPts = [];
+    const ricPlaced = [];
+    const ricOverlaps = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
     for (const item of relStates) {
       const { spec, rKm, iKm, cKm } = item;
       const isTarget = spec.sat_id === targetId;
@@ -1330,8 +1655,8 @@ export class GlobeController {
       this.satScreenPts.push({ satId: spec.sat_id, x: px, y: py });
 
       ctx.save();
-      ctx.fillStyle = isOpB ? "#F59E0B" : isTarget ? "#06B6D4" : isScout ? "#22D3EE" : "#F1F5F9";
-      ctx.strokeStyle = "#0B0F17";
+      ctx.fillStyle = isOpB ? "#F59E0B" : isTarget ? "#06B6D4" : isScout ? "#06B6D4" : "#FFFFFF";
+      ctx.strokeStyle = "#000000";
       ctx.lineWidth = 1.5;
       if (isScout || isTarget) {
         ctx.translate(px, py);
@@ -1349,12 +1674,21 @@ export class GlobeController {
       const label = isTarget
         ? `${spec.sat_id} (ORIGIN)`
         : `${spec.sat_id}  C:${cKm >= 0 ? "+" : ""}${cUnit}`;
-      ctx.font = '700 9.5px "JetBrains Mono", ui-monospace, monospace';
-      ctx.fillStyle = "rgba(11, 15, 23, 0.85)";
+      ctx.font = '600 9px "JetBrains Mono", ui-monospace, monospace';
       const tw = ctx.measureText(label).width;
-      ctx.fillRect(px + 9, py - 9, tw + 6, 13);
-      ctx.fillStyle = isOpB ? "#F59E0B" : isTarget ? "#22D3EE" : isScout ? "#06B6D4" : "#F1F5F9";
-      ctx.fillText(label, px + 12, py + 1);
+      let ly = py - 9;
+      for (const dy of [0, -16, 16, -32, 32]) {
+        const box = [px + 9, py - 9 + dy, px + 15 + tw, py + 4 + dy];
+        if (!ricPlaced.some((p) => ricOverlaps(box, p))) {
+          ly = py - 9 + dy;
+          ricPlaced.push(box);
+          break;
+        }
+      }
+      ctx.fillStyle = "rgba(5, 5, 7, 0.9)";
+      ctx.fillRect(px + 9, ly, tw + 6, 13);
+      ctx.fillStyle = isOpB ? "#F59E0B" : isTarget ? "#06B6D4" : isScout ? "#06B6D4" : "#FFFFFF";
+      ctx.fillText(label, px + 12, ly + 10);
     }
   }
 
@@ -1378,11 +1712,11 @@ export class GlobeController {
       }
     }
 
-    ctx.fillStyle = "#475569";
-    ctx.font = '9px "JetBrains Mono", ui-monospace, monospace';
+    ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.font = '8.5px "JetBrains Mono", ui-monospace, monospace';
     for (const lat of [-10, 0, 10]) {
       const py = h / 2 - (lat - this.viewCenterLat) * pxPerDeg;
-      if (py > 44 && py < h - 30) {
+      if (py > 70 && py < h - 42) {
         ctx.fillText(lat === 0 ? "EQ 0°" : `${lat > 0 ? "+" : ""}${lat}°`, 10, py - 3);
       }
     }
@@ -1393,18 +1727,26 @@ export class GlobeController {
     const cx = w / 2;
     const cy = h / 2;
 
+    // Restrained monochrome atmospheric limb glow
+    const limb = ctx.createRadialGradient(cx, cy, Math.max(1, r * 0.94), cx, cy, r + 18);
+    limb.addColorStop(0, "rgba(255, 255, 255, 0.0)");
+    limb.addColorStop(0.55, "rgba(212, 212, 216, 0.11)");
+    limb.addColorStop(0.75, "rgba(6, 182, 212, 0.045)");
+    limb.addColorStop(1, "rgba(0, 0, 0, 0.0)");
+    ctx.fillStyle = limb;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 18, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = "#0D1320";
+    ctx.fillStyle = "#060709";
     ctx.fill();
-    ctx.strokeStyle = "#1E293B";
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
     ctx.clip();
 
-    ctx.strokeStyle = "#172235";
-    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+    ctx.lineWidth = 0.75;
     for (let lon = -180; lon < 180; lon += 30) {
       ctx.beginPath();
       let pen = false;
@@ -1430,8 +1772,8 @@ export class GlobeController {
       ctx.stroke();
     }
 
-    ctx.fillStyle = "#131C2E";
-    ctx.strokeStyle = "#2B3B55";
+    ctx.fillStyle = "#13161B";
+    ctx.strokeStyle = "#242B35";
     ctx.lineWidth = 1.0;
     for (const ring of WORLD_POLYGONS) {
       ctx.beginPath();
@@ -1455,9 +1797,9 @@ export class GlobeController {
     }
 
     ctx.save();
-    ctx.strokeStyle = "rgba(6, 182, 212, 0.36)";
-    ctx.setLineDash([5, 5]);
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(6, 182, 212, 0.22)";
+    ctx.setLineDash([5, 6]);
+    ctx.lineWidth = 0.9;
     for (const lat of [-10, 10]) {
       ctx.beginPath();
       let pen = false;
@@ -1478,18 +1820,28 @@ export class GlobeController {
       const cols = cg.cols;
       const driftDeg = (cg.drift_deg_per_s || 0) * (this.cloudBucket >= 0 ? this.cloudBucket * 1200 : 0);
       for (let rIdx = 0; rIdx < rows; rIdx += 1) {
-        const lat = cg.lat_min + ((rIdx + 0.5) / rows) * (cg.lat_max - cg.lat_min);
+        const u = (rIdx + 0.5) / rows;
+        const latEnv = cloudLatWeight(u);
+        if (latEnv <= 0.02) continue;
+        const lat = cg.lat_min + u * (cg.lat_max - cg.lat_min);
         const row = cg.values[rIdx];
         for (let cIdx = 0; cIdx < cols; cIdx += 1) {
           const v = row[cIdx];
-          if (v < 0.42) continue;
+          if (v < 0.44) continue;
           const lon = wrapLon(cg.lon_min + ((cIdx + 0.5) / cols) * 360 + driftDeg);
           const p = this._project(lon, lat, w, h);
           if (!p.visible) continue;
-          const alpha = Math.min(0.45, (v - 0.32) * 0.62);
-          ctx.fillStyle = `rgba(203, 213, 225, ${alpha.toFixed(2)})`;
-          const sz = Math.max(2.5, (r * 0.09) / 2.2);
-          ctx.fillRect(p.x - sz * 0.6, p.y - sz * 0.35, sz * 1.2, sz * 0.7);
+          const cell = proceduralCloudCell(lon - driftDeg, u);
+          const alpha = Math.min(0.12, Math.max(0, (v - 0.36) / 0.64) * (0.4 + 0.6 * cell) * latEnv * 0.14);
+          if (alpha < 0.008) continue;
+          const rad = Math.max(5, r * 0.045);
+          const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+          grad.addColorStop(0, `rgba(218, 222, 228, ${alpha.toFixed(3)})`);
+          grad.addColorStop(1, "rgba(218, 222, 228, 0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
     }
@@ -1497,8 +1849,8 @@ export class GlobeController {
     ctx.restore();
     ctx.beginPath();
     ctx.arc(cx, cy, r + 0.5, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(6, 182, 212, 0.28)";
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+    ctx.lineWidth = 0.9;
     ctx.stroke();
   }
 
@@ -1532,11 +1884,11 @@ export class GlobeController {
           pen = false;
         }
       }
-      ctx.fillStyle = "rgba(6, 182, 212, 0.06)";
+      ctx.fillStyle = "rgba(6, 182, 212, 0.04)";
       if (this.viewMode === "2d") ctx.fill();
-      ctx.strokeStyle = "rgba(6, 182, 212, 0.78)";
+      ctx.strokeStyle = "rgba(6, 182, 212, 0.55)";
       ctx.setLineDash([4, 4]);
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.1;
       ctx.stroke();
       ctx.restore();
 
@@ -1545,12 +1897,12 @@ export class GlobeController {
         ctx.save();
         ctx.translate(gp.x, gp.y);
         ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = "#38BDF8";
-        ctx.fillRect(-3.5, -3.5, 7, 7);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(-3, -3, 6, 6);
         ctx.restore();
-        ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
-        ctx.fillStyle = "#38BDF8";
-        ctx.fillText(gs.station_id, gp.x + 8, gp.y + 12);
+        ctx.font = '600 9px "JetBrains Mono", ui-monospace, monospace';
+        ctx.fillStyle = "#E4E4E7";
+        ctx.fillText(gs.station_id, gp.x + 8, gp.y + 11);
       }
     }
 
@@ -1563,7 +1915,7 @@ export class GlobeController {
       ctx.save();
       if (ev.status === "CAPTURED") {
         ctx.fillStyle = isCapturedNow ? "#10B981" : "#F59E0B";
-        ctx.strokeStyle = "#0B0F17";
+        ctx.strokeStyle = "#000000";
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(ep.x, ep.y - 4);
@@ -1586,7 +1938,7 @@ export class GlobeController {
           ctx.stroke();
         }
       } else {
-        ctx.fillStyle = isActive ? "rgba(148, 163, 184, 0.6)" : "rgba(100, 116, 139, 0.35)";
+        ctx.fillStyle = isActive ? "rgba(161, 161, 170, 0.55)" : "rgba(113, 113, 122, 0.28)";
         ctx.beginPath();
         ctx.arc(ep.x, ep.y, 2, 0, Math.PI * 2);
         ctx.fill();
@@ -1600,7 +1952,7 @@ export class GlobeController {
       const isScout = spec.role !== "OPTICAL_IMAGER";
       const trailStart = Math.max(0, t - 2400);
       ctx.save();
-      ctx.strokeStyle = isScout ? "rgba(6, 182, 212, 0.22)" : "rgba(203, 213, 225, 0.16)";
+      ctx.strokeStyle = isScout ? "rgba(6, 182, 212, 0.22)" : "rgba(212, 212, 216, 0.14)";
       ctx.lineWidth = 1;
       ctx.beginPath();
       let pen = false;
@@ -1620,7 +1972,7 @@ export class GlobeController {
       }
       ctx.stroke();
 
-      ctx.strokeStyle = isScout ? "rgba(6, 182, 212, 0.72)" : "rgba(203, 213, 225, 0.58)";
+      ctx.strokeStyle = isScout ? "rgba(6, 182, 212, 0.78)" : "rgba(212, 212, 216, 0.5)";
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       pen = false;
@@ -1671,7 +2023,7 @@ export class GlobeController {
           ctx.moveTo(sp.x, sp.y);
           ctx.quadraticCurveTo(mx, my, dp.x, dp.y);
           ctx.stroke();
-          ctx.fillStyle = "#67E8F9";
+          ctx.fillStyle = "#06B6D4";
           const frac = Math.max(0.1, Math.min(0.9, (t - cue.t_s + 60) / 300));
           const px = (1 - frac) * (1 - frac) * sp.x + 2 * (1 - frac) * frac * mx + frac * frac * dp.x;
           const py = (1 - frac) * (1 - frac) * sp.y + 2 * (1 - frac) * frac * my + frac * frac * dp.y;
@@ -1697,8 +2049,10 @@ export class GlobeController {
       }
     }
 
-    // Satellites
+    // Satellites with deterministic 2D label decluttering
     this.satScreenPts = [];
+    const placedLabels = [];
+    const overlaps = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
     const labelOffsets = [
       [10, -10],
       [10, 12],
@@ -1719,7 +2073,7 @@ export class GlobeController {
       const isSafe = st.mode === "SAFE_HOLD" || st.seu_active;
       const conjFloor = (bundle.envelope && bundle.envelope.conjunction_floor_m) || 1000;
       const hasConj = st.min_conjunction_dist_m < conjFloor * 2.5;
-      const baseColor = isSafe ? "#EF4444" : isScout ? "#06B6D4" : "#F1F5F9";
+      const baseColor = isSafe ? "#EF4444" : isScout ? "#06B6D4" : "#FFFFFF";
 
       ctx.save();
       if (hasConj || isSafe) {
@@ -1741,13 +2095,13 @@ export class GlobeController {
         ctx.translate(p.x, p.y);
         ctx.rotate(Math.PI / 4);
         ctx.fillStyle = baseColor;
-        ctx.strokeStyle = "#0B0F17";
+        ctx.strokeStyle = "#000000";
         ctx.lineWidth = 1.2;
         ctx.fillRect(-4.5, -4.5, 9, 9);
         ctx.strokeRect(-4.5, -4.5, 9, 9);
       } else {
         ctx.fillStyle = baseColor;
-        ctx.strokeStyle = "#0B0F17";
+        ctx.strokeStyle = "#000000";
         ctx.lineWidth = 1.2;
         ctx.fillRect(p.x - 4, p.y - 4, 8, 8);
         ctx.strokeRect(p.x - 4, p.y - 4, 8, 8);
@@ -1756,11 +2110,22 @@ export class GlobeController {
 
       const [ox, oy] = labelOffsets[idx % labelOffsets.length];
       ctx.save();
-      ctx.font = '700 9.5px "JetBrains Mono", ui-monospace, monospace';
-      ctx.fillStyle = "rgba(11, 15, 23, 0.82)";
-      ctx.fillRect(p.x + ox - 2, p.y + oy - 8, 38, 11);
+      ctx.font = '600 9px "JetBrains Mono", ui-monospace, monospace';
+      const tw = ctx.measureText(sid).width;
+      const bx = p.x + ox - 3;
+      let by = p.y + oy - 8;
+      for (const dy of [0, -14, 14, -28, 28, -42, 42]) {
+        const box = [bx - 2, by + dy - 2, bx + tw + 8, by + dy + 13];
+        if (!placedLabels.some((prev) => overlaps(box, prev))) {
+          by = by + dy;
+          placedLabels.push(box);
+          break;
+        }
+      }
+      ctx.fillStyle = "rgba(5, 5, 7, 0.9)";
+      ctx.fillRect(bx, by, tw + 6, 11);
       ctx.fillStyle = baseColor;
-      ctx.fillText(sid, p.x + ox, p.y + oy);
+      ctx.fillText(sid, bx + 3, by + 8.5);
       ctx.restore();
     });
   }

@@ -2,6 +2,10 @@
  * Pure #000000 obsidian system aligned with tokens.css
  */
 
+:root {
+  --nav-height: 56px;
+}
+
 *,
 *::before,
 *::after {
@@ -1724,7 +1728,7 @@ select {
   position: sticky;
   top: 0;
   z-index: 60;
-  height: 58px;
+  height: var(--nav-height);
   background: rgba(0, 0, 0, 0.94);
   border-bottom: 1px solid rgba(255, 255, 255, 0.10);
 }
@@ -1776,6 +1780,7 @@ select {
 .lab-main {
   max-width: 1320px;
   margin: 0 auto;
+  min-width: 0;
   padding: clamp(36px, 5vw, 60px) clamp(16px, 3vw, 32px) 84px;
 }
 
@@ -2091,9 +2096,11 @@ select {
 }
 
 .sbx-audit-feed {
+  max-width: 100%;
   max-height: 220px;
   overflow-y: auto;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .feed-row {
@@ -2128,7 +2135,10 @@ select {
 }
 
 .table-scroll {
+  width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--border-grid);
   border-radius: 2px;
   background: var(--bg-charcoal);

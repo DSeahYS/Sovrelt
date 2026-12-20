@@ -1,0 +1,78 @@
+/* Sovrelt 3-Layer Design Tokens: Primitive -> Semantic -> Component
+ * Vantablack commercial aerospace flagship system for Sovrelt (sovrelt-site.vercel.app)
+ */
+
+:root {
+  /* Layer 1: Primitive palette */
+  --p-deep-void: #000000;
+  --p-orbital-charcoal: #050507;
+  --p-panel-surface: #0A0A0E;
+  --p-elevated-surface: #121218;
+  --p-text-primary: #FFFFFF;
+  --p-titanium-silver: #D4D4D8;
+  --p-text-subtle: #A1A1AA;
+  --p-text-muted: #71717A;
+  --p-equatorial-cyan: #06B6D4;
+  --p-cyan-bright: #22D3EE;
+  --p-cyan-dim: #0E7490;
+  --p-status-nominal: #06B6D4;
+  --p-status-warning: #F59E0B;
+  --p-status-violation: #EF4444;
+  --p-telemetry-grid: rgba(255, 255, 255, 0.10);
+  --p-row-rule: rgba(255, 255, 255, 0.06);
+
+  /* Layer 1: Primitive typography and geometry */
+  --p-font-hero: "Barlow Condensed", "Space Grotesk", system-ui, sans-serif;
+  --p-font-display: "Space Grotesk", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --p-font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --p-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --p-stroke-grid: 1px;
+  --p-stroke-orbit: 1.5px;
+  --p-radius-xs: 2px;
+
+  /* Layer 2: Semantic tokens */
+  --bg-void: var(--p-deep-void);
+  --bg-canvas: var(--p-deep-void);
+  --bg-charcoal: var(--p-orbital-charcoal);
+  --bg-surface: var(--p-panel-surface);
+  --bg-elevated: var(--p-elevated-surface);
+  --fg-strong: var(--p-text-primary);
+  --fg-body: var(--p-titanium-silver);
+  --fg-subtle: var(--p-text-subtle);
+  --fg-muted: var(--p-text-muted);
+  --accent-primary: var(--p-equatorial-cyan);
+  --accent-bright: var(--p-cyan-bright);
+  --accent-secondary: var(--p-cyan-dim);
+  --state-nominal: var(--p-status-nominal);
+  --state-warning: var(--p-status-warning);
+  --state-violation: var(--p-status-violation);
+  --border-grid: var(--p-telemetry-grid);
+  --border-active: var(--p-equatorial-cyan);
+  --border-subtle: var(--p-row-rule);
+  --font-hero: var(--p-font-hero);
+  --font-display: var(--p-font-display);
+  --font-sans: var(--p-font-sans);
+  --font-mono: var(--p-font-mono);
+
+  /* Layer 3: Component tokens */
+  --nav-height: 64px;
+  --nav-bg: rgba(0, 0, 0, 0.72);
+  --nav-border: rgba(255, 255, 255, 0.08);
+  --panel-bg: var(--bg-surface);
+  --panel-border: var(--border-grid);
+  --panel-radius: var(--p-radius-xs);
+  --btn-radius: var(--p-radius-xs);
+  --btn-primary-bg: #FFFFFF;
+  --btn-primary-border: #FFFFFF;
+  --btn-primary-fg: #000000;
+  --btn-secondary-bg: rgba(255, 255, 255, 0.04);
+  --btn-secondary-border: rgba(255, 255, 255, 0.16);
+  --btn-secondary-fg: #F4F4F5;
+  --badge-nominal-bg: rgba(6, 182, 212, 0.12);
+  --badge-warning-bg: rgba(245, 158, 11, 0.12);
+  --badge-violation-bg: rgba(239, 68, 68, 0.14);
+  --table-header-bg: var(--bg-charcoal);
+  --table-row-hover: rgba(18, 18, 24, 0.85);
+  --container-max: 1240px;
+  --section-pad: clamp(80px, 10vw, 144px);
+}

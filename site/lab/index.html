@@ -11,6 +11,12 @@
   <meta property="og:url" content="https://sovrelt-site.vercel.app/lab/" />
   <meta property="og:title" content="Sovrelt Lab | Safety Shield Sandbox &amp; Benchmarks" />
   <meta property="og:description" content="Try to break the convex safety shield live and audit deterministic orbital benchmark tables." />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+  <meta property="og:image" content="https://sovrelt-site.vercel.app/assets/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -399,6 +405,9 @@
     .meth-note {
       margin: 0;
       padding: 12px 14px;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       border-left: 2px solid var(--state-warning);
@@ -518,7 +527,59 @@
     }
 
     .sbx-detail-row span { color: var(--fg-muted); }
-    .sbx-detail-row strong { color: var(--fg-strong); font-variant-numeric: tabular-nums; }
+    .sbx-detail-row strong { color: var(--fg-strong); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: right; }
+
+    .sbx-field-focus {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      padding: 10px 13px;
+      border: 1px solid rgba(34, 211, 238, 0.48);
+      border-left: 3px solid var(--accent-bright);
+      border-radius: 2px;
+      background: rgba(6, 182, 212, 0.09);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--fg-body);
+    }
+
+    .sbx-field-focus-kicker {
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-bright);
+    }
+
+    .sbx-field-focus code {
+      padding: 2px 7px;
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      border-radius: 2px;
+      background: #000000;
+      color: #FFFFFF;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .sbx-field-focus-note {
+      color: var(--fg-subtle);
+      flex: 1 1 220px;
+      min-width: 0;
+    }
+
+    .sbx-field-focus-link {
+      margin-left: auto;
+      color: var(--accent-bright);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+
+    .sbx-field-focus-link:hover,
+    .sbx-field-focus-link:focus-visible {
+      color: #FFFFFF;
+    }
 
     .verifier-panel {
       border-top: 1px solid var(--border-grid);
@@ -830,12 +891,18 @@
       }
       .lab-header {
         height: auto;
-        min-height: 58px;
+        min-height: var(--nav-height);
         padding: 8px 0;
       }
       .lab-header-inner {
         flex-wrap: wrap;
         gap: 8px;
+      }
+      .lab-nav-links {
+        max-width: 100%;
+      }
+      .sbx-field-focus-link {
+        margin-left: 0;
       }
     }
   </style>

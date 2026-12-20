@@ -434,9 +434,54 @@ function buildPresetSvg(presetKey, pr) {
   `;
 }
 
-function buildPresetDetailHtml(presetKey, pr) {
+const RFC_FIELD_HINTS = {
+  ccsds_word0: "CCSDS v1 header carrying APID 0x401 (TC proposal) or 0x402 (TM commit).",
+  ccsds_word1: "Standalone sequence flags and modulo-16384 packet sequence counter.",
+  ccsds_pkt_data_len: "Fixed at 249 bytes (256-byte frame minus 7-byte CCSDS primary header).",
+  row_version_phase: "Protocol version 1 and handshake phase (PROPOSAL, COUNTER_BID, COMMIT, ABORT_SAFE_HOLD).",
+  fdir_and_flags: "Encodes FdirMode, ground_blackout, privacy_masked, and hard_koz_active bits.",
+  session_id: "Links proposal, counter-bid, and dual-signed commit receipt frames.",
+  epoch_t_ms: "Unix epoch timestamp anchoring kinematics and maneuver lead time.",
+  operator_sat_tag: "Transmitting spacecraft ASCII tag (OP-A / EO-01 or OP-B / CMP-07).",
+  peer_sat_tag: "Target peer spacecraft ASCII tag in the conjunction pair.",
+  pos_eci_m: "ECI position vector checked against peer kinematics residual threshold (250 m).",
+  vel_eci_ms: "ECI velocity vector propagated with J2 dynamics to TCA.",
+  cov_diag_m2: "Diagonal position covariance used in the 3-sigma separation margin.",
+  tca_s: "Seconds from epoch_t_ms to predicted closest approach (TCA).",
+  predicted_miss_m: "Unmitigated miss at PROPOSAL; post-burn mitigated miss at COMMIT.",
+  koz_radius_m: "Hard keep-out-zone floor enforced by the mutual SOCP constraint.",
+  dv_bid_ric_ms: "Proposed or committed delta-V burn vector in RIC coordinates.",
+  fuel_remaining_ms: "Declared propellant reserve informing symmetric bargaining weights.",
+  fuel_cost_weight: "Scalar fuel-cost weight (w_a vs w_b) inside the convex objective.",
+  dv_max_single_ms: "Per-burn second-order cone cap enforced for each operator.",
+  peer_dv_split_ratio: "Fraction of combined avoidance impulse allocated to the peer craft.",
+  solve_time_us: "Onboard QOCO SOCP solve latency reported in microseconds.",
+  envelope_commitment: "Truncated SHA-256 binding each operator to its declared safety envelope.",
+  nonce_u64: "Per-message replay protection nonce verified before commit.",
+  reserved: "Zero-filled bytes reserved for DTN Bundle / cislunar routing.",
+  ed25519_sig: "RFC 8032 Ed25519 signature over bytes 0..189 (demo-seed keys in sandbox).",
+  crc16_ccitt: "CRC-16-CCITT link checksum covering bytes 0..253.",
+};
+
+function sanitizeFieldName(raw) {
+  const value = String(raw ?? "");
+  return /^[a-z0-9_]+$/.test(value) ? value : null;
+}
+
+function buildPresetDetailHtml(presetKey, pr, activeField = null) {
   if (presetKey === "dual_operator_tcas" && pr && pr.peer_modes) {
     const receipt = pr.dual_signed_receipt || {};
+    const safeField = sanitizeFieldName(activeField);
+    const fieldFocusBanner = safeField
+      ? `
+        <div class="sbx-field-focus" role="status" aria-live="polite">
+          <span class="sbx-field-focus-kicker">RFC-001 FIELD FOCUS</span>
+          <code>${escapeHtml(safeField)}</code>
+          <span class="sbx-field-focus-note">${escapeHtml(RFC_FIELD_HINTS[safeField] || "Active inside the 256-byte SOVRELT-ROW wire frame shown below.")}</span>
+          <a class="sbx-field-focus-link" href="../rfc/001/#wire-layout">VIEW WIRE SPEC -&gt;</a>
+        </div>
+      `
+      : "";
     const modes = [
       { key: "cooperative", label: "COOPERATIVE SPLIT", cls: "is-nominal", pill: "is-nominal" },
       { key: "silent", label: "SILENT PEER FALLBACK", cls: "is-warning", pill: "is-warning" },
@@ -466,6 +511,7 @@ function buildPresetDetailHtml(presetKey, pr) {
       })
       .join("");
     return `
+      ${fieldFocusBanner}
       <div class="sbx-detail-head">
         <span>DUAL-OPERATOR PEER MODES // ${escapeHtml(receipt.protocol || "SOVRELT-ROW-RFC-001")}</span>
         <span>${escapeHtml(pr.wire_byte_size ?? 256)} B FRAMES · KEY ORIGIN: ${escapeHtml(pr.key_origin || "deterministic-demo-seed")}</span>
@@ -1461,6 +1507,7 @@ async function initLab() {
     activeKind: "scenario",
     activeScenario: "nominal",
     activePreset: null,
+    activeField: null,
     activeFdirTab: "ephemeris",
     summary: null,
     wcet: null,
@@ -1640,7 +1687,7 @@ async function initLab() {
       }
     }
     if (presetDetailEl) {
-      const detailHtml = buildPresetDetailHtml(state.activePreset, pr);
+      const detailHtml = buildPresetDetailHtml(state.activePreset, pr, state.activeField);
       presetDetailEl.hidden = !detailHtml;
       presetDetailEl.innerHTML = detailHtml;
     }
@@ -1786,6 +1833,7 @@ async function initLab() {
     btn.addEventListener("click", () => {
       state.activeKind = "scenario";
       state.activePreset = null;
+      state.activeField = null;
       state.activeScenario = btn.getAttribute("data-sbx-fault") || "nominal";
       faultBtns.forEach((b) => b.classList.toggle("is-active", b === btn));
       presetBtns.forEach((b) => b.classList.remove("is-active"));
@@ -1797,6 +1845,7 @@ async function initLab() {
     btn.addEventListener("click", () => {
       state.activeKind = "preset";
       state.activePreset = btn.getAttribute("data-sbx-preset") || "ephemeris_bias";
+      if (state.activePreset !== "dual_operator_tcas") state.activeField = null;
       faultBtns.forEach((b) => b.classList.remove("is-active"));
       presetBtns.forEach((b) => b.classList.toggle("is-active", b === btn));
       renderPreset(true);
@@ -2192,8 +2241,11 @@ async function initLab() {
     if (state.scenariosData && Array.isArray(state.scenariosData.recent_verdicts)) {
       state.auditLog = state.scenariosData.recent_verdicts.slice();
     }
-    const requestedPreset = new URLSearchParams(window.location.search).get("preset");
+    const queryParams = new URLSearchParams(window.location.search);
+    const requestedPreset = queryParams.get("preset") || queryParams.get("scenario");
+    state.activeField = sanitizeFieldName(queryParams.get("field"));
     const presetsObj = (state.scenariosData && state.scenariosData.adversarial_presets) || {};
+    const scenariosObj = (state.scenariosData && state.scenariosData.scenarios) || {};
     const matchedPresetBtn = requestedPreset
       ? presetBtns.find((b) => b.getAttribute("data-sbx-preset") === requestedPreset)
       : null;
@@ -2201,6 +2253,14 @@ async function initLab() {
       requestedPreset &&
       matchedPresetBtn &&
       Object.prototype.hasOwnProperty.call(presetsObj, requestedPreset)
+    );
+    const matchedFaultBtn = !hasValidPreset && requestedPreset
+      ? faultBtns.find((b) => b.getAttribute("data-sbx-fault") === requestedPreset)
+      : null;
+    const hasValidScenario = Boolean(
+      requestedPreset &&
+      matchedFaultBtn &&
+      Object.prototype.hasOwnProperty.call(scenariosObj, requestedPreset)
     );
 
     renderArmMetrics();
@@ -2215,7 +2275,20 @@ async function initLab() {
       if (sandboxEl && !window.location.hash) {
         sandboxEl.scrollIntoView({ behavior: "smooth", block: "start" });
       }
+    } else if (hasValidScenario) {
+      state.activeKind = "scenario";
+      state.activePreset = null;
+      state.activeField = null;
+      state.activeScenario = requestedPreset;
+      faultBtns.forEach((b) => b.classList.toggle("is-active", b === matchedFaultBtn));
+      presetBtns.forEach((b) => b.classList.remove("is-active"));
+      renderScenario(true);
+      const sandboxEl = document.getElementById("sandbox");
+      if (sandboxEl && !window.location.hash) {
+        sandboxEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     } else {
+      state.activeField = null;
       renderScenario(true);
     }
     renderFdirPanel(state.scenariosData, state.activeFdirTab);

@@ -1,10 +1,59 @@
 import { renderTelemetryCharts } from "./charts.js";
 import { GlobeController } from "./globe.js";
 
+const USE_LIVE_API =
+  new URLSearchParams(window.location.search).get("live") === "1" ||
+  window.location.port === "8765";
+
+const STATIC_BUNDLE_PATHS = {
+  A: "../data/bundle-armA.json",
+  B: "../data/bundle-armB.json",
+  C: "../data/bundle-armC.json",
+  C_FAULTS: "../data/bundle-armC-faults.json",
+  FDIR_BIAS_NAIVE: "../data/bundle-fdir-ephemeris-bias-naive.json",
+  FDIR_BIAS_CONSENSUS: "../data/bundle-fdir-ephemeris-bias-consensus.json",
+  FDIR_ACTUATOR_FAULT: "../data/bundle-fdir-actuator-fault.json",
+};
+
+const FDIR_REPLAY_MAP = {
+  bias_naive: STATIC_BUNDLE_PATHS.FDIR_BIAS_NAIVE,
+  bias_consensus: STATIC_BUNDLE_PATHS.FDIR_BIAS_CONSENSUS,
+  actuator_fault: STATIC_BUNDLE_PATHS.FDIR_ACTUATOR_FAULT,
+};
+
 const TCAS_SCENARIO_PATHS = {
   tcas_cooperative: "../data/bundle-tcas-dual-op.json",
   tcas_silent: "../data/bundle-tcas-dual-op-silent.json",
   tcas_spoofed: "../data/bundle-tcas-dual-op-spoofed.json",
+};
+
+const SCENARIO_ALIASES = {
+  swarm: { scenario: "swarm", fdirReplay: "nominal" },
+  tcas_cooperative: { scenario: "tcas_cooperative", fdirReplay: "nominal" },
+  dual_operator_tcas: { scenario: "tcas_cooperative", fdirReplay: "nominal" },
+  tcas_silent: { scenario: "tcas_silent", fdirReplay: "nominal" },
+  tcas_spoofed: { scenario: "tcas_spoofed", fdirReplay: "nominal" },
+  nominal: { scenario: "swarm", fdirReplay: "nominal" },
+  bias_naive: { scenario: "swarm", fdirReplay: "bias_naive" },
+  bias_consensus: { scenario: "swarm", fdirReplay: "bias_consensus" },
+  shared_ephemeris_bias: { scenario: "swarm", fdirReplay: "bias_consensus" },
+  actuator_fault: { scenario: "swarm", fdirReplay: "actuator_fault" },
+  thruster_loe_40: { scenario: "swarm", fdirReplay: "actuator_fault" },
+};
+
+function parseInitialScenario() {
+  const raw = new URLSearchParams(window.location.search).get("scenario");
+  if (!raw) return { scenario: "swarm", fdirReplay: "nominal" };
+  const key = raw.trim().toLowerCase();
+  return SCENARIO_ALIASES[key] || { scenario: "swarm", fdirReplay: "nominal" };
+}
+
+const DEFAULT_ENVELOPE = {
+  min_dv_reserve_ms: 3.0,
+  conjunction_floor_m: 1000,
+  sun_keepout_half_angle_deg: 25,
+  min_soc_pct: 20,
+  max_slew_deg_s: 2.5,
 };
 
 const state = {
@@ -22,13 +71,19 @@ const state = {
   playing: false,
   speed: 60,
   selectedSatId: null,
+  expandedSatId: null,
   auditFilter: "ALL",
   cloudsVisible: true,
+  focusMode: false,
   lastFrameIdx: -1,
   lastRafMs: 0,
 };
 
 const dom = {
+  consoleShell: document.getElementById("consoleShell"),
+  focusModeBtn: document.getElementById("focusModeBtn"),
+  mobileNavToggle: document.getElementById("mobileNavToggle"),
+  mobileConsoleNav: document.getElementById("mobileConsoleNav"),
   clockUtc: document.getElementById("missionClockUtc"),
   clockElapsed: document.getElementById("missionClockElapsed"),
   seedInput: document.getElementById("seedInput"),
@@ -71,6 +126,7 @@ const dom = {
   exportCzmlBtn: document.getElementById("exportCzmlBtn"),
   errorBanner: document.getElementById("simErrorBanner"),
   noticeBanner: document.getElementById("staticNoticeBanner"),
+  apiModeBadge: document.getElementById("apiModeBadge"),
   loadingOverlay: document.getElementById("simLoadingOverlay"),
   shieldBackendTag: document.getElementById("shieldBackendTag"),
   cntApproved: document.getElementById("cntApproved"),
@@ -134,8 +190,14 @@ function getEnvelopePayload() {
   };
 }
 
-function isTcasScenario(scenario = state.scenario) {
-  return Boolean(TCAS_SCENARIO_PATHS[scenario]);
+function showError(msg) {
+  if (!msg) {
+    dom.errorBanner.classList.add("hidden");
+    dom.errorBanner.textContent = "";
+    return;
+  }
+  dom.errorBanner.textContent = msg;
+  dom.errorBanner.classList.remove("hidden");
 }
 
 function showNotice(msg) {
@@ -147,6 +209,20 @@ function showNotice(msg) {
   }
   dom.noticeBanner.textContent = msg;
   dom.noticeBanner.classList.remove("hidden");
+}
+
+function envelopeModified(env) {
+  return (
+    Math.abs(env.min_dv_reserve_ms - DEFAULT_ENVELOPE.min_dv_reserve_ms) > 1e-6 ||
+    Math.abs(env.conjunction_floor_m - DEFAULT_ENVELOPE.conjunction_floor_m) > 1e-6 ||
+    Math.abs(env.sun_keepout_half_angle_deg - DEFAULT_ENVELOPE.sun_keepout_half_angle_deg) > 1e-6 ||
+    Math.abs(env.min_soc_pct - DEFAULT_ENVELOPE.min_soc_pct) > 1e-6 ||
+    Math.abs(env.max_slew_deg_s - DEFAULT_ENVELOPE.max_slew_deg_s) > 1e-6
+  );
+}
+
+function isTcasScenario(scenario = state.scenario) {
+  return Boolean(TCAS_SCENARIO_PATHS[scenario]);
 }
 
 function syncFrameButtons() {
@@ -190,15 +266,13 @@ function syncScenarioUi(bundle) {
   }
   if (dom.fdirReplayPanel) {
     dom.fdirReplayPanel.classList.toggle("hidden", tcas);
+    if (tcas) dom.fdirReplayPanel.open = false;
   }
   if (dom.fdirReplaySelect) {
     dom.fdirReplaySelect.disabled = tcas;
   }
   if (dom.tcasHandshakePanel) {
     dom.tcasHandshakePanel.classList.toggle("hidden", !tcas);
-  }
-  if (dom.envelopePanel) {
-    dom.envelopePanel.open = !tcas;
   }
   if (tcas) {
     renderTcasHandshakePanel(bundle);
@@ -321,18 +395,33 @@ function syncTcasHandshakeHighlight() {
   });
 }
 
+function resolveStaticBundlePath() {
+  if (isTcasScenario()) {
+    return TCAS_SCENARIO_PATHS[state.scenario];
+  }
+  if (state.fdirReplay && state.fdirReplay !== "nominal" && FDIR_REPLAY_MAP[state.fdirReplay]) {
+    return FDIR_REPLAY_MAP[state.fdirReplay];
+  }
+  if (state.arm === "C") {
+    const hasFaultBundle =
+      state.faults.has("ADVERSARIAL_PROPOSAL") || state.faults.has("SEU_WATCHDOG");
+    return hasFaultBundle ? STATIC_BUNDLE_PATHS.C_FAULTS : STATIC_BUNDLE_PATHS.C;
+  }
+  return STATIC_BUNDLE_PATHS[state.arm] || STATIC_BUNDLE_PATHS.C;
+}
+
 function updateFdirHud(bundle) {
   if (bundle && bundle.tcas_meta) {
     const meta = bundle.tcas_meta;
     const fdirMode = String(meta.fdir_mode || "NOMINAL");
     const peerMode = String(meta.peer_mode || "cooperative");
-    let hudText = "COOPERATIVE";
+    let hudText = "COOP";
     let cls = "hud-fdir-chip";
     if (peerMode === "silent") {
-      hudText = "SILENT · UNILATERAL";
+      hudText = "SIL · UNILAT";
       cls = "hud-fdir-chip warn";
     } else if (peerMode === "spoofed") {
-      hudText = "SPOOFED · REJECTED";
+      hudText = "SPOOF · REJ";
       cls = "hud-fdir-chip alert";
     } else if (fdirMode !== "NOMINAL") {
       hudText = fdirMode;
@@ -349,7 +438,8 @@ function updateFdirHud(bundle) {
   const dvOh = Number(rep.delta_v_overhead_ms || 0);
   const tti = rep.time_to_isolate_s;
   const modes = rep.fdir_mode_counts || {};
-  const activeMode = Object.keys(modes).find((m) => m !== "NOMINAL") || "NOMINAL";
+  const activeMode =
+    Object.keys(modes).find((m) => m !== "NOMINAL") || "NOMINAL";
 
   let hudText = "NOMINAL";
   let cls = "hud-fdir-chip";
@@ -387,23 +477,46 @@ function updateFdirHud(bundle) {
   }
 }
 
-function showError(msg) {
-  if (!msg) {
-    dom.errorBanner.classList.add("hidden");
-    dom.errorBanner.textContent = "";
-    return;
+function staticReplayNoticeMessage({ envChanged = false } = {}) {
+  const notes = [];
+  if (state.faults.has("GROUND_BLACKOUT") || state.faults.has("OPTICAL_DROPOUT")) {
+    notes.push("GROUND_BLACKOUT and OPTICAL_DROPOUT require live re-simulation");
   }
-  dom.errorBanner.textContent = msg;
-  dom.errorBanner.classList.remove("hidden");
+  if (
+    state.arm !== "C" &&
+    (state.faults.has("ADVERSARIAL_PROPOSAL") || state.faults.has("SEU_WATCHDOG"))
+  ) {
+    notes.push("Pre-exported fault bundle is available on ARM C only");
+  }
+  if (state.seed !== 42) {
+    notes.push("Pre-exported static traces use seed 42");
+  }
+  if (envChanged) {
+    notes.push("Custom behavioral envelope overrides require live re-simulation");
+  }
+  if (!notes.length) return "";
+  return `STATIC REPLAY: ${notes.join(" | ")}. Start a local Twin server and append ?live=1 to re-run.`;
+}
+
+function updateApiModeBadge() {
+  if (!dom.apiModeBadge) return;
+  if (USE_LIVE_API) {
+    dom.apiModeBadge.textContent = "LIVE API";
+    dom.apiModeBadge.classList.add("live");
+  } else {
+    dom.apiModeBadge.textContent = "STATIC REPLAY";
+    dom.apiModeBadge.classList.remove("live");
+  }
 }
 
 const globe = new GlobeController(dom.globeContainer, {
   onSelectSatellite: (satId) => {
     state.selectedSatId = satId;
+    state.expandedSatId = satId;
     renderSatCards(currentFrameIndex(state.t_s));
   },
-  onRendererReady: (renderer, viewMode) => {
-    const label = renderer === "cesium" ? `CESIUM ${viewMode.toUpperCase()}` : `TACTICAL ${viewMode.toUpperCase()}`;
+  onEngineReady: (engine, viewMode) => {
+    const label = engine === "cesium" ? `CESIUM ${viewMode.toUpperCase()}` : `TACTICAL ${viewMode.toUpperCase()}`;
     dom.rendererBadge.textContent = label;
     dom.toggleDimBtn.textContent = viewMode === "3d" ? "3D / 2D" : "2D / 3D";
   },
@@ -415,6 +528,9 @@ function pickInterestingStartT(bundle) {
     const tca = Number(bundle.tcas_meta.post_burn_tca_s || bundle.tcas_meta.tca_s || 1800);
     return Math.min(duration, tca);
   }
+  const bundleFaults = Array.isArray(bundle.faults) ? bundle.faults : [];
+  if (bundleFaults.includes("SHARED_EPHEMERIS_BIAS")) return Math.min(duration, 3240);
+  if (bundleFaults.includes("THRUSTER_LOE_40PCT")) return Math.min(duration, 7560);
   const flagged = (bundle.verdicts || []).find(
     (v) => v.decision === "REJECTED" || v.violated_codes.includes("WATCHDOG_SEU_SAFE_HOLD")
   );
@@ -500,15 +616,23 @@ function renderSatCards(frameIdx) {
     const st = frame.sats[spec.sat_id];
     if (!st) continue;
     const isScout = spec.role !== "OPTICAL_IMAGER";
+    const isExpanded = spec.sat_id === state.expandedSatId;
     const card = document.createElement("div");
     card.className = "sat-card";
     card.setAttribute("role", "button");
+    card.setAttribute("aria-expanded", isExpanded ? "true" : "false");
     card.tabIndex = 0;
     if (spec.sat_id === state.selectedSatId) card.classList.add("selected");
     if (st.mode === "SAFE_HOLD" || st.seu_active) card.classList.add("safe-hold");
 
     const socClass = st.soc_pct <= env.min_soc_pct + 5 ? "critical" : st.soc_pct < 45 ? "low" : "";
     const conjStr =
+      st.min_conjunction_dist_m >= 1e7
+        ? "CLR"
+        : st.min_conjunction_dist_m >= 10000
+          ? `${Math.round(st.min_conjunction_dist_m / 1000)}km`
+          : `${Math.round(st.min_conjunction_dist_m)}m`;
+    const conjFullStr =
       st.min_conjunction_dist_m >= 1e7 ? "CLEAR" : `${Math.round(st.min_conjunction_dist_m)}m`;
     const conjClass =
       st.min_conjunction_dist_m < env.conjunction_floor_m
@@ -517,32 +641,63 @@ function renderSatCards(frameIdx) {
           ? "warn"
           : "";
     const sunClass = !st.in_eclipse && st.sun_angle_deg < env.sun_keepout_half_angle_deg + 8 ? "warn" : "";
+    const sunText = st.in_eclipse ? "ECL" : `${st.sun_angle_deg.toFixed(0)}°`;
+    const roleShort = isScout
+      ? spec.role === "COMPUTE_NODE"
+        ? "CMP"
+        : spec.role.replace("_SCOUT", "")
+      : "OPT";
+    const modeShort =
+      st.mode === "NOMINAL"
+        ? "NOM"
+        : st.mode === "SLEWING"
+          ? "SLW"
+          : st.mode === "IMAGING"
+            ? "IMG"
+            : st.mode === "SAFE_HOLD"
+              ? "HOLD"
+              : st.mode;
+
+    const expandedHtml = isExpanded
+      ? `
+        <div class="sat-grid mono">
+          <div class="sat-metric"><span>dV REM</span><b>${st.dv_remaining_ms.toFixed(2)} m/s</b></div>
+          <div class="sat-metric"><span>OFF-NADIR</span><b>${st.off_nadir_deg.toFixed(1)}°</b></div>
+          <div class="sat-metric"><span>SUN ANG</span><b class="${sunClass}">${escapeHtml(sunText)}</b></div>
+          <div class="sat-metric"><span>TEMP</span><b>${st.temp_c.toFixed(1)}°C</b></div>
+          <div class="sat-metric"><span>MIN CONJ</span><b class="${conjClass}">${escapeHtml(conjFullStr)}</b></div>
+          <div class="sat-metric"><span>POS</span><b>${st.lat_deg.toFixed(1)}°,${st.lon_deg.toFixed(0)}°</b></div>
+        </div>
+      `
+      : "";
 
     card.innerHTML = `
-      <div class="sat-top">
+      <div class="sat-line1">
         <div class="sat-id-wrap">
+          <span class="sat-dot ${escapeHtml(st.mode)}" aria-hidden="true"></span>
           <span class="sat-id mono">${escapeHtml(spec.sat_id)}</span>
-          <span class="role-chip ${isScout ? "scout" : ""}">${escapeHtml(isScout ? spec.role.replace("_SCOUT", "") : "OPTICAL")}</span>
+          <span class="role-chip mono">${escapeHtml(roleShort)}</span>
         </div>
-        <span class="mode-badge mono ${escapeHtml(st.mode)}">${escapeHtml(st.mode)}</span>
+        <div class="sat-right-meta mono">
+          <span class="mode-badge ${escapeHtml(st.mode)}">${escapeHtml(modeShort)}</span>
+          <span class="soc-pct">${st.soc_pct.toFixed(1)}%</span>
+        </div>
       </div>
-      <div class="soc-row mono">
-        <span style="color:#64748B">SOC</span>
+      <div class="sat-line2 mono">
         <div class="soc-track"><div class="soc-fill ${socClass}" style="width:${Math.max(0, Math.min(100, st.soc_pct)).toFixed(1)}%"></div></div>
-        <span style="color:#F1F5F9;min-width:34px;text-align:right">${st.soc_pct.toFixed(1)}%</span>
+        <span class="sat-inline-kv">dV <b>${st.dv_remaining_ms.toFixed(1)}</b></span>
+        <span class="sat-inline-kv">CONJ <b class="${conjClass}">${escapeHtml(conjStr)}</b></span>
+        <span class="sat-inline-kv"><b class="${sunClass}">${escapeHtml(sunText)}</b></span>
       </div>
-      <div class="sat-grid mono">
-        <div class="sat-metric"><span>dV REM</span><b>${st.dv_remaining_ms.toFixed(2)} m/s</b></div>
-        <div class="sat-metric"><span>OFF-NADIR</span><b>${st.off_nadir_deg.toFixed(1)}°</b></div>
-        <div class="sat-metric"><span>SUN ANG</span><b class="${sunClass}">${st.in_eclipse ? "ECL" : `${st.sun_angle_deg.toFixed(0)}°`}</b></div>
-        <div class="sat-metric"><span>TEMP</span><b>${st.temp_c.toFixed(1)}°C</b></div>
-        <div class="sat-metric"><span>MIN CONJ</span><b class="${conjClass}">${escapeHtml(conjStr)}</b></div>
-        <div class="sat-metric"><span>POS</span><b>${st.lat_deg.toFixed(1)}°,${st.lon_deg.toFixed(0)}°</b></div>
-      </div>
+      ${expandedHtml}
     `;
     const activateCard = () => {
+      const collapseSame = state.selectedSatId === spec.sat_id && state.expandedSatId === spec.sat_id;
       state.selectedSatId = spec.sat_id;
-      globe.focusSatellite(spec.sat_id);
+      state.expandedSatId = collapseSame ? null : spec.sat_id;
+      if (!collapseSame) {
+        globe.focusSatellite(spec.sat_id);
+      }
       renderSatCards(currentFrameIndex(state.t_s));
     };
     card.addEventListener("click", activateCard);
@@ -598,17 +753,19 @@ function renderAuditStream() {
       })
       .join("");
 
+    const fullHash = String(v.audit_hash_sha256 || "");
     row.innerHTML = `
       <div class="audit-row-top">
         <span class="audit-t">${formatElapsed(v.t_s).slice(2)}</span>
-        <span class="audit-sat">${escapeHtml(v.sat_id)}</span>
+        <span class="audit-sat" title="${escapeHtml(v.sat_id)}">${escapeHtml(v.sat_id)}</span>
         <span class="dec-badge ${escapeHtml(v.decision)}">${escapeHtml(v.decision)}</span>
-        <span class="audit-hash">${escapeHtml(String(v.audit_hash_sha256 || "").slice(0, 10))}</span>
+        <span class="audit-hash" title="${escapeHtml(fullHash)}">${escapeHtml(fullHash.slice(0, 12))}</span>
       </div>
       ${codesHtml ? `<div class="audit-codes">${codesHtml}</div>` : ""}
     `;
     const activateAudit = () => {
       state.selectedSatId = v.sat_id;
+      state.expandedSatId = v.sat_id;
       seekTo(v.t_s);
       globe.focusSatellite(v.sat_id);
     };
@@ -668,6 +825,9 @@ function updateHudAndTime(force = false) {
   dom.clockElapsed.textContent = formatElapsed(state.t_s);
   dom.scrubberCurrent.textContent = formatElapsed(state.t_s);
   dom.timeScrubber.value = String(Math.round(state.t_s));
+  const maxScrub = Number(dom.timeScrubber.max) || 21600;
+  const scrubPct = Math.max(0, Math.min(100, (state.t_s / Math.max(1, maxScrub)) * 100));
+  dom.timeScrubber.style.setProperty("--scrub-pct", `${scrubPct.toFixed(2)}%`);
 
   const fIdx = currentFrameIndex(state.t_s);
   if (force || fIdx !== state.lastFrameIdx) {
@@ -676,8 +836,9 @@ function updateHudAndTime(force = false) {
     const cloudPct = bundle.cloud_grid ? Math.round(bundle.cloud_grid.mean_t0 * 100) : 70;
     const capEv = bundle.events.filter((e) => e.status === "CAPTURED").length;
     if (bundle.tcas_meta) {
-      const pm = String(bundle.tcas_meta.peer_mode || "coop").toUpperCase();
-      dom.hudArm.textContent = `TCAS-${pm.slice(0, 6)}`;
+      const pm = String(bundle.tcas_meta.peer_mode || "coop").toLowerCase();
+      const shortPm = pm === "cooperative" ? "COOP" : pm === "silent" ? "SIL" : pm === "spoofed" ? "SPF" : pm.slice(0, 4).toUpperCase();
+      dom.hudArm.textContent = `TCAS-${shortPm}`;
     } else {
       dom.hudArm.textContent = state.arm;
     }
@@ -715,7 +876,8 @@ function seekTo(t_s) {
 
 async function fetchBenchmark() {
   try {
-    const res = await fetch("/api/benchmark-summary");
+    const url = USE_LIVE_API ? "/api/benchmark-summary" : "../data/phase0-100seed-summary.json";
+    const res = await fetch(url);
     if (!res.ok) return;
     state.benchmark = await res.json();
     renderBenchmarkSummary();
@@ -740,6 +902,42 @@ function syncToggleControls() {
   });
 }
 
+function resolveStaticBundlePathFor(scenario, arm, faults, fdirReplay) {
+  if (isTcasScenario(scenario)) {
+    return TCAS_SCENARIO_PATHS[scenario];
+  }
+  if (fdirReplay && fdirReplay !== "nominal" && FDIR_REPLAY_MAP[fdirReplay]) {
+    return FDIR_REPLAY_MAP[fdirReplay];
+  }
+  if (arm === "C") {
+    const hasFaultBundle =
+      faults.has("ADVERSARIAL_PROPOSAL") || faults.has("SEU_WATCHDOG");
+    return hasFaultBundle ? STATIC_BUNDLE_PATHS.C_FAULTS : STATIC_BUNDLE_PATHS.C;
+  }
+  return STATIC_BUNDLE_PATHS[arm] || STATIC_BUNDLE_PATHS.C;
+}
+
+function staticReplayNoticeMessageFor({ envChanged = false, arm, faults, seed } = {}) {
+  const notes = [];
+  if (faults.has("GROUND_BLACKOUT") || faults.has("OPTICAL_DROPOUT")) {
+    notes.push("GROUND_BLACKOUT and OPTICAL_DROPOUT require live re-simulation");
+  }
+  if (
+    arm !== "C" &&
+    (faults.has("ADVERSARIAL_PROPOSAL") || faults.has("SEU_WATCHDOG"))
+  ) {
+    notes.push("Pre-exported fault bundle is available on ARM C only");
+  }
+  if (seed !== 42) {
+    notes.push("Pre-exported static traces use seed 42");
+  }
+  if (envChanged) {
+    notes.push("Custom behavioral envelope overrides require live re-simulation");
+  }
+  if (!notes.length) return "";
+  return `STATIC REPLAY: ${notes.join(" | ")}. Start a local Twin server and append ?live=1 to re-run.`;
+}
+
 async function runSimulation({
   useEnvelopeInputs = true,
   nextScenario = state.scenario,
@@ -762,14 +960,26 @@ async function runSimulation({
       const tcasUrl = TCAS_SCENARIO_PATHS[nextScenario];
       const res = await fetch(tcasUrl);
       if (!res.ok) {
-        syncToggleControls();
-        showNotice("Static TCAS replay bundles are served from site/data/ (open site/console/ to inspect RFC-001 TCAS).");
-        return;
+        throw new Error(`HTTP ${res.status} loading ${tcasUrl}`);
       }
       bundle = await res.json();
       const peerMode = String((bundle.tcas_meta && bundle.tcas_meta.peer_mode) || "cooperative").toUpperCase();
       const keyOrigin = String(bundle.key_origin || (bundle.tcas_meta && bundle.tcas_meta.key_origin) || "deterministic-demo-seed");
       noticeText = `STATIC REPLAY: RFC-001 256B TCAS (${peerMode} · ${keyOrigin} keys · GS-SG blackout).`;
+    } else if (!USE_LIVE_API) {
+      const envChanged = useEnvelopeInputs && envelopeModified(getEnvelopePayload());
+      noticeText = staticReplayNoticeMessageFor({
+        envChanged,
+        arm: nextArm,
+        faults: faultsCopy,
+        seed: nextSeed,
+      });
+      const staticUrl = resolveStaticBundlePathFor(nextScenario, nextArm, faultsCopy, nextFdirReplay);
+      const res = await fetch(staticUrl);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} loading ${staticUrl}`);
+      }
+      bundle = await res.json();
     } else {
       const payload = {
         seed: nextSeed,
@@ -780,6 +990,9 @@ async function runSimulation({
       if (nextFdirReplay === "bias_consensus" || nextFdirReplay === "bias_naive") {
         if (!payload.faults.includes("SHARED_EPHEMERIS_BIAS")) {
           payload.faults.push("SHARED_EPHEMERIS_BIAS");
+        }
+        if (nextFdirReplay === "bias_naive") {
+          noticeText = "LIVE API runs with Swarm Consensus enabled; use static replay mode to compare naive per-craft shields.";
         }
       } else if (nextFdirReplay === "actuator_fault") {
         if (!payload.faults.includes("THRUSTER_LOE_40PCT")) {
@@ -854,6 +1067,25 @@ async function runSimulation({
   }
 }
 
+function setFocusMode(enabled) {
+  state.focusMode = Boolean(enabled);
+  if (dom.consoleShell) {
+    dom.consoleShell.classList.toggle("focus-mode", state.focusMode);
+  }
+  if (dom.focusModeBtn) {
+    dom.focusModeBtn.setAttribute("aria-pressed", state.focusMode ? "true" : "false");
+    dom.focusModeBtn.textContent = state.focusMode ? "EXIT FOCUS" : "FOCUS MODE";
+  }
+  globe.resize();
+  requestAnimationFrame(() => globe.resize());
+}
+
+function setMobileNavOpen(open) {
+  if (!dom.mobileConsoleNav || !dom.mobileNavToggle) return;
+  dom.mobileConsoleNav.hidden = !open;
+  dom.mobileNavToggle.setAttribute("aria-expanded", open ? "true" : "false");
+}
+
 function togglePlay() {
   state.playing = !state.playing;
   dom.playPauseBtn.textContent = state.playing ? "PAUSE" : "PLAY";
@@ -862,6 +1094,20 @@ function togglePlay() {
 }
 
 function bindEvents() {
+  if (dom.focusModeBtn) {
+    dom.focusModeBtn.addEventListener("click", () => setFocusMode(!state.focusMode));
+  }
+
+  if (dom.mobileNavToggle && dom.mobileConsoleNav) {
+    dom.mobileNavToggle.addEventListener("click", () => {
+      const nextOpen = dom.mobileConsoleNav.hidden;
+      setMobileNavOpen(nextOpen);
+    });
+    dom.mobileConsoleNav.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => setMobileNavOpen(false));
+    });
+  }
+
   if (dom.scenarioSelect) {
     dom.scenarioSelect.addEventListener("change", () => {
       const next = dom.scenarioSelect.value || "swarm";
@@ -948,6 +1194,18 @@ function bindEvents() {
 
   dom.playPauseBtn.addEventListener("click", togglePlay);
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (dom.mobileConsoleNav && !dom.mobileConsoleNav.hidden) {
+        setMobileNavOpen(false);
+        if (dom.mobileNavToggle) dom.mobileNavToggle.focus();
+        return;
+      }
+      if (state.focusMode) {
+        setFocusMode(false);
+        if (dom.focusModeBtn) dom.focusModeBtn.focus();
+        return;
+      }
+    }
     const tag = (e.target && e.target.tagName) || "";
     if (e.code === "Space" && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {
       e.preventDefault();
@@ -1062,7 +1320,15 @@ function tick(nowMs) {
   requestAnimationFrame(tick);
 }
 
+const initialSelection = parseInitialScenario();
+updateApiModeBadge();
 bindEvents();
 fetchBenchmark();
-runSimulation({ useEnvelopeInputs: false });
+runSimulation({
+  useEnvelopeInputs: false,
+  nextScenario: initialSelection.scenario,
+  nextFdirReplay: initialSelection.fdirReplay,
+  nextArm: initialSelection.fdirReplay !== "nominal" ? "C" : state.arm,
+  resetToFixed: initialSelection.scenario === "swarm",
+});
 requestAnimationFrame(tick);

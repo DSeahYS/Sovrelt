@@ -119,12 +119,16 @@ def test_static_viewer_served_and_hygiene_clean() -> None:
     assert r_index.status_code == 200
     assert "SOVRELT" in r_index.text
 
+    r_tokens = client.get("/tokens.css")
+    assert r_tokens.status_code == 200
+    assert "#000000" in r_tokens.text
+
     r_css = client.get("/styles.css")
     assert r_css.status_code == 200
-    assert "#0B0F17" in r_css.text
+    assert "var(--bg-void, #000000)" in r_css.text
 
     files = sorted(p for p in VIEWER_ROOT.rglob("*") if p.is_file())
-    assert len(files) == 6
+    assert len(files) == 7
     for path in files:
         text = path.read_text(encoding="utf-8")
         lowered = text.lower()

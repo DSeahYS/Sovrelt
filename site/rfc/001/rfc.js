@@ -173,10 +173,12 @@
       );
     }).join("");
     return (
-      '<table class="wire-bitfield-table" aria-label="Bit layout for ' + escapeHtml(fieldName) + '">' +
-        "<thead><tr><th>Bits</th><th>Sub-field</th><th>Encoding</th></tr></thead>" +
-        "<tbody>" + body + "</tbody>" +
-      "</table>"
+      '<div class="wire-table-scroll">' +
+        '<table class="wire-bitfield-table" aria-label="Bit layout for ' + escapeHtml(fieldName) + '">' +
+          "<thead><tr><th>Bits</th><th>Sub-field</th><th>Encoding</th></tr></thead>" +
+          "<tbody>" + body + "</tbody>" +
+        "</table>" +
+      "</div>"
     );
   }
 
@@ -256,6 +258,12 @@
         cellButtons[clamped].focus();
       }
 
+      var rawFieldName = String(field.name || "");
+      var safeFieldName = /^[a-z0-9_]+$/.test(rawFieldName) ? rawFieldName : "";
+      var labInspectHref = safeFieldName
+        ? "../../lab/?preset=dual_operator_tcas&field=" + encodeURIComponent(safeFieldName)
+        : "../../lab/?preset=dual_operator_tcas";
+
       inspectorEl.innerHTML =
         '<div class="wire-inspector-head">' +
           '<div class="wire-inspector-title-wrap">' +
@@ -306,6 +314,9 @@
         '<div class="wire-inspector-body">' +
           '<p class="wire-inspector-desc">' + escapeHtml(field.description) + "</p>" +
           renderBitfieldHtml(field.name) +
+          '<div class="wire-inspector-actions">' +
+            '<a class="wire-deep-link" href="' + escapeHtml(labInspectHref) + '">INSPECT LIVE IN /LAB/ -&gt;</a>' +
+          "</div>" +
         "</div>";
 
       var prevBtn = document.getElementById("wirePrevBtn");
