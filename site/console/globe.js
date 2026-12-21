@@ -1,4 +1,10 @@
 import { WORLD_POLYGONS } from "./earth-data.js";
+import {
+  Layers3DManager,
+  LAYER_REGISTRY,
+  createDefaultLayerState,
+} from "./layers3d.js";
+import { computeTerminatorRing, subsolarPoint } from "./astro.js";
 
 const R_E_KM = 6378.137;
 
@@ -369,10 +375,13 @@ function canUseWebGL() {
 }
 
 export class GlobeController {
-  constructor(container, { onSelectSatellite, onEngineReady } = {}) {
+  constructor(container, { onSelectSatellite, onEngineReady, onSelectEonet } = {}) {
     this.container = container;
     this.onSelectSatellite = onSelectSatellite || (() => {});
     this.onEngineReady = onEngineReady || (() => {});
+    this.onSelectEonet = onSelectEonet || (() => {});
+    this.layers3d = new Layers3DManager();
+    this.dataMode = "replay";
     this.mode = "init";
     this.viewer = null;
     this.cesium = null;
@@ -492,11 +501,19 @@ export class GlobeController {
     const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
     handler.setInputAction((click) => {
       const picked = viewer.scene.pick(click.position);
-      if (picked && picked.id && this.bundle) {
-        const sid = picked.id.id;
-        if (this.bundle.sat_specs.some((s) => s.sat_id === sid)) {
-          this.selectedSatId = sid;
-          this.onSelectSatellite(sid);
+      if (picked && picked.id) {
+        const pickedId = String(picked.id.id || "");
+        if (pickedId.startsWith("w3-eonet-")) {
+          const suffix = pickedId.slice("w3-eonet-".length);
+          const match = this.layers3d.eonetEvents.find(
+            (ev) => ev.id.replace(/[^A-Za-z0-9_-]/g, "_") === suffix
+          );
+          this.onSelectEonet(match ? match.id : suffix);
+          return;
+        }
+        if (this.bundle && (this.bundle.sat_specs || []).some((s) => s.sat_id === pickedId)) {
+          this.selectedSatId = pickedId;
+          this.onSelectSatellite(pickedId);
         }
       }
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
@@ -505,6 +522,7 @@ export class GlobeController {
 
     this.cesium = Cesium;
     this.viewer = viewer;
+    this.layers3d.attachCesium(viewer, Cesium);
     this.setViewPreset("equatorial", { instant: true });
   }
 
@@ -616,10 +634,14 @@ export class GlobeController {
       this.relativeTargetId = bundle.sat_specs[0].sat_id;
     }
 
+    this.layers3d.setBundle(bundle);
+
     if (this.mode === "cesium" && this.viewer) {
       await this._loadBundleCesium(bundle);
       if (this.referenceFrame === "RIC") {
         this._applyCesiumReferenceFrame();
+      } else {
+        this._updateWave3Overlays();
       }
     } else {
       this._renderCanvas();
@@ -900,68 +922,6 @@ export class GlobeController {
 
     await this._updateCesiumCloudLayer(0);
 
-    for (const gs of bundle.ground_stations || []) {
-      const rKm = visibilityRadiusKm(550, gs.min_elevation_deg || 10);
-      const rMeters = rKm * 1000;
-      if (!ds.entities.getById(gs.station_id)) {
-        const gsEnt = viewer.entities.add({
-          id: `gs-${gs.station_id}`,
-          position: Cesium.Cartesian3.fromDegrees(gs.lon_deg, gs.lat_deg, 2000),
-          point: {
-            pixelSize: 8,
-            color: Cesium.Color.WHITE,
-            outlineColor: Cesium.Color.BLACK,
-            outlineWidth: 2,
-          },
-          label: {
-            text: gs.station_id,
-            font: '600 10px "JetBrains Mono", ui-monospace, monospace',
-            fillColor: Cesium.Color.fromCssColorString("#E4E4E7"),
-            pixelOffset: new Cesium.Cartesian2(10, 12),
-            horizontalOrigin: Cesium.HorizontalOrigin.LEFT,
-            verticalOrigin: Cesium.VerticalOrigin.CENTER,
-            showBackground: true,
-            backgroundColor: labelBg,
-            backgroundPadding: new Cesium.Cartesian2(4, 2),
-          },
-          ellipse: {
-            semiMajorAxis: rMeters,
-            semiMinorAxis: rMeters,
-            height: 0,
-            material: Cesium.Color.fromCssColorString("#06B6D4").withAlpha(0.045),
-            outline: false,
-          },
-        });
-        this.extraEntities.push(gsEnt);
-        this._labelEntries.push({
-          entity: gsEnt,
-          baseX: 10,
-          baseY: 12,
-          priority: 4,
-          width: Math.max(44, String(gs.station_id).length * 6.1 + 8),
-          height: 14,
-          hOrigin: "LEFT",
-          lastX: 10,
-          lastY: 12,
-        });
-      }
-      this.extraEntities.push(
-        viewer.entities.add({
-          id: `gs-ring-${gs.station_id}`,
-          polyline: {
-            positions: Cesium.Cartesian3.fromDegreesArrayHeights(
-              visibilityRingDegrees(gs.lat_deg, gs.lon_deg, rKm, 5)
-            ),
-            width: 1.2,
-            material: new Cesium.PolylineDashMaterialProperty({
-              color: Cesium.Color.fromCssColorString("#06B6D4").withAlpha(0.58),
-              dashLength: 10,
-            }),
-          },
-        })
-      );
-    }
-
     for (const ev of bundle.events || []) {
       const colorHex =
         ev.status === "CAPTURED" ? "#10B981" : ev.status === "DETECTED" ? "#F59E0B" : "#52525B";
@@ -1105,29 +1065,7 @@ export class GlobeController {
     for (const cue of activeCues) {
       const src = interpolateSatAt(this.bundle.timeline, cue.source_sat_id, t_s);
       if (!src) continue;
-      if (cue.delivered_via === "ISL" && cue.target_sat_ids.length) {
-        for (const dstId of cue.target_sat_ids) {
-          const dst = interpolateSatAt(this.bundle.timeline, dstId, t_s);
-          if (!dst) continue;
-          this.extraEntities.push(
-            this.viewer.entities.add({
-              id: `cue-arc-${cue.cue_id}-${dstId}`,
-              polyline: {
-                positions: Cesium.Cartesian3.fromDegreesArrayHeights([
-                  src.lon_deg,
-                  src.lat_deg,
-                  src.alt_km * 1000,
-                  dst.lon_deg,
-                  dst.lat_deg,
-                  dst.alt_km * 1000,
-                ]),
-                width: 2.2,
-                material: Cesium.Color.fromCssColorString("#06B6D4"),
-              },
-            })
-          );
-        }
-      } else if (cue.delivered_via === "GS" && (this.bundle.ground_stations || []).length) {
+      if (cue.delivered_via === "GS" && (this.bundle.ground_stations || []).length) {
         const gs = this.bundle.ground_stations[0];
         this.extraEntities.push(
           this.viewer.entities.add({
@@ -1152,18 +1090,261 @@ export class GlobeController {
     }
   }
 
+  _bundleEpochIso() {
+    const interval = this.bundle?.czml?.[0]?.clock?.interval;
+    if (interval && typeof interval === "string") {
+      const start = interval.split("/")[0];
+      if (start && Number.isFinite(Date.parse(start))) return start;
+    }
+    const firstUtc = this.bundle?.timeline?.[0]?.epoch_utc;
+    if (firstUtc && Number.isFinite(Date.parse(firstUtc))) return firstUtc;
+    return "2026-06-01T00:00:00Z";
+  }
+
+  _frameIndexAt(t_s) {
+    const tl = this.bundle?.timeline;
+    if (!Array.isArray(tl) || !tl.length) return -1;
+    let idx = 0;
+    for (let i = 1; i < tl.length; i += 1) {
+      if (tl[i].t_s <= t_s) idx = i;
+      else break;
+    }
+    return idx;
+  }
+
+  _sampleCloudFraction(latDeg, lonDeg, tS) {
+    const cg = this.bundle?.cloud_grid;
+    if (!cg || !Array.isArray(cg.values) || !cg.values.length) return null;
+    const rows = cg.rows || cg.values.length;
+    const cols = cg.cols || cg.values[0]?.length || 0;
+    if (!rows || !cols) return null;
+    const latMin = Number.isFinite(Number(cg.lat_min)) ? Number(cg.lat_min) : -90;
+    const latMax = Number.isFinite(Number(cg.lat_max)) ? Number(cg.lat_max) : 90;
+    const lonMin = Number.isFinite(Number(cg.lon_min)) ? Number(cg.lon_min) : -180;
+    if (latDeg < latMin || latDeg > latMax) return 0;
+    const latSpan = Math.max(1e-6, latMax - latMin);
+    const driftDeg = (Number(cg.drift_deg_per_s) || 0) * (Number(tS) || 0);
+    const rFloat = Math.max(0, Math.min(rows - 1, ((latDeg - latMin) / latSpan) * (rows - 1)));
+    const shiftedLon = wrapLon(lonDeg - driftDeg);
+    const cFloat = (((shiftedLon - lonMin) % 360) + 360) % 360 / 360 * cols;
+    const r0 = Math.floor(rFloat);
+    const r1 = Math.min(rows - 1, r0 + 1);
+    const fr = rFloat - r0;
+    const c0 = ((Math.floor(cFloat) % cols) + cols) % cols;
+    const c1 = (c0 + 1) % cols;
+    const fc = cFloat - Math.floor(cFloat);
+    const v00 = Number(cg.values[r0]?.[c0]) || 0;
+    const v01 = Number(cg.values[r0]?.[c1]) || 0;
+    const v10 = Number(cg.values[r1]?.[c0]) || 0;
+    const v11 = Number(cg.values[r1]?.[c1]) || 0;
+    const top = v00 + (v01 - v00) * fc;
+    const bot = v10 + (v11 - v10) * fc;
+    return Math.max(0, Math.min(1, top + (bot - top) * fr));
+  }
+
+  _getSatWorldCartesian(satId, tS) {
+    if (this.cesium && this.czmlSource && this.bundle) {
+      const ent = this.czmlSource.entities.getById(satId);
+      if (ent && ent.position && typeof ent.position.getValue === "function") {
+        const epoch = this.cesium.JulianDate.fromIso8601(this._bundleEpochIso());
+        const jd = this.cesium.JulianDate.addSeconds(epoch, tS, new this.cesium.JulianDate());
+        const val = ent.position.getValue(jd);
+        if (val && Number.isFinite(val.x) && Number.isFinite(val.y) && Number.isFinite(val.z)) {
+          return val;
+        }
+      }
+    }
+    const cart = this.czmlCartesians.get(satId);
+    const interp = interpolateCzmlCartesian(cart, tS);
+    return interp && this.cesium?.Cartesian3
+      ? new this.cesium.Cartesian3(interp[0], interp[1], interp[2])
+      : interp;
+  }
+
+  _computeWorldRicBasis(satId, tS) {
+    const toArr = (v) => {
+      if (!v) return null;
+      if (Array.isArray(v) && v.length >= 3) return [v[0], v[1], v[2]];
+      if (Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z)) return [v.x, v.y, v.z];
+      return null;
+    };
+    if (this.cesium && this.czmlSource && this.bundle) {
+      const ent = this.czmlSource.entities.getById(satId);
+      if (ent && ent.position && typeof ent.position.getValue === "function") {
+        const tl = this.bundle.timeline;
+        const maxT = Array.isArray(tl) && tl.length ? Number(tl[tl.length - 1].t_s) || 0 : tS + 10;
+        const tC = Math.max(0, Math.min(maxT, tS));
+        const dt = 5;
+        const t0 = Math.max(0, tC - dt);
+        const t1 = Math.min(maxT, tC + dt);
+        const p = toArr(this._getSatWorldCartesian(satId, tC));
+        const pPrev = toArr(this._getSatWorldCartesian(satId, t0));
+        const pNext = toArr(this._getSatWorldCartesian(satId, t1));
+        if (p && pPrev && pNext && t1 > t0) {
+          const v = vecSub(pNext, pPrev);
+          const rHat = vecUnit(p);
+          const cHat = vecUnit(vecCross(p, v));
+          const iHat = vecUnit(vecCross(cHat, rHat));
+          return { p, rHat, iHat, cHat };
+        }
+      }
+    }
+    return computeRicBasis(this.czmlCartesians.get(satId), tS);
+  }
+
+  _updateWave3Overlays() {
+    if (!this.layers3d || this.mode !== "cesium" || !this.viewer) return;
+    const fIdx = this._frameIndexAt(this.t_s);
+    const frameState = fIdx >= 0 ? this.bundle.timeline[fIdx] : null;
+    this.layers3d.updateCesium(this.t_s, {
+      frame: this.referenceFrame,
+      targetSatId: this.relativeTargetId,
+      satPositionFn: (satId, tS) => this._getSatWorldCartesian(satId, tS),
+      ricBasisFn: (satId, tS) => this._computeWorldRicBasis(satId, tS),
+      frameState,
+      cloudFractionFn: (latDeg, lonDeg, tS) => this._sampleCloudFraction(latDeg, lonDeg, tS),
+    });
+  }
+
+  setLayerState(key, enabled) {
+    if (!Object.prototype.hasOwnProperty.call(LAYER_REGISTRY, key)) return false;
+    const result = this.layers3d.setLayerState(key, enabled);
+    if (this.mode === "cesium" && this.viewer) {
+      this._updateWave3Overlays();
+      this.viewer.scene?.requestRender?.();
+    } else {
+      this._renderCanvas();
+    }
+    return result;
+  }
+
+  getLayerState() {
+    return { ...this.layers3d.state };
+  }
+
+  setDataMode(mode) {
+    this.dataMode = mode === "live" ? "live" : "replay";
+    this.layers3d.setDataMode(this.dataMode);
+    if (this.mode === "cesium" && this.viewer) {
+      this._updateWave3Overlays();
+      this.viewer.scene?.requestRender?.();
+    } else {
+      this._renderCanvas();
+    }
+    return this.dataMode;
+  }
+
+  setEonetEvents(events) {
+    const sanitized = this.layers3d.setEonetEvents(events);
+    if (this.mode === "cesium" && this.viewer) {
+      this.viewer.scene?.requestRender?.();
+    } else {
+      this._renderCanvas();
+    }
+    return sanitized;
+  }
+
+  getOverlaySummary() {
+    return this.layers3d.getOverlaySummary();
+  }
+
+  flyToLatLon(latDeg, lonDeg, altM = 3_200_000, { instant = false } = {}) {
+    const lat = Number(latDeg);
+    const lon = Number(lonDeg);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+    const clampedLat = Math.max(-89, Math.min(89, lat));
+    const wrappedLon = wrapLon(lon);
+    const alt = Number.isFinite(Number(altM)) && Number(altM) > 1000 ? Number(altM) : 3_200_000;
+    if (this.layers3d.state.boresight) {
+      this.layers3d.setLayerState("boresight", false);
+    }
+    this.viewCenterLat = Math.max(-65, Math.min(65, clampedLat));
+    this.viewCenterLon = wrappedLon;
+    this.viewZoom = Math.max(1.0, Math.min(4.5, 11_000_000 / alt));
+    if (this.mode === "cesium" && this.viewer && this.cesium) {
+      this.viewer.trackedEntity = undefined;
+      const destination = this.cesium.Cartesian3.fromDegrees(wrappedLon, clampedLat, alt);
+      if (instant) this.viewer.camera.setView({ destination });
+      else this.viewer.camera.flyTo({ destination, duration: 0.65 });
+      return;
+    }
+    this._renderCanvas();
+  }
+
+  applyCameraHotkey(hotkeyId) {
+    if (hotkeyId === "global") {
+      this.layers3d.setLayerState("boresight", false);
+      if (this.referenceFrame === "RIC") {
+        this.setReferenceFrame("FIXED", this.relativeTargetId);
+      }
+      this.setViewPreset("equatorial");
+      return true;
+    }
+    if (hotkeyId === "asean") {
+      this.layers3d.setLayerState("boresight", false);
+      if (this.referenceFrame === "RIC") {
+        this.setReferenceFrame("FIXED", this.relativeTargetId);
+      }
+      this.flyToLatLon(1.35, 103.82, 4_200_000);
+      return true;
+    }
+    if (hotkeyId === "boresight") {
+      if (this.referenceFrame === "RIC") {
+        this.setReferenceFrame("FIXED", this.relativeTargetId);
+      }
+      if (!this.layers3d.state.boresight) {
+        this.setLayerState("boresight", true);
+      } else if (this.mode === "cesium" && this.viewer) {
+        this._updateWave3Overlays();
+        this.viewer.scene?.requestRender?.();
+      } else {
+        this._renderCanvas();
+      }
+      return this.layers3d.state.boresight;
+    }
+    if (hotkeyId === "ric") {
+      this.layers3d.setLayerState("boresight", false);
+      this.setReferenceFrame("RIC", this.relativeTargetId);
+      return true;
+    }
+    if (hotkeyId === "terminator") {
+      this.layers3d.setLayerState("boresight", false);
+      if (this.referenceFrame === "RIC") {
+        this.setReferenceFrame("FIXED", this.relativeTargetId);
+      }
+      const baseMs = Date.parse(this._bundleEpochIso()) || Date.UTC(2026, 5, 1, 0, 0, 0);
+      const epochDate = new Date(baseMs + (Number(this.t_s) || 0) * 1000);
+      const sub = subsolarPoint(epochDate);
+      const ring = computeTerminatorRing(epochDate, 72);
+      let targetLon = wrapLon(sub.lon_deg + 90);
+      let targetLat = 0;
+      let bestAbsLat = Infinity;
+      for (const [lon, lat] of ring) {
+        if (Math.abs(lat) < bestAbsLat) {
+          bestAbsLat = Math.abs(lat);
+          targetLon = lon;
+          targetLat = lat;
+        }
+      }
+      this.flyToLatLon(targetLat, targetLon, 16_000_000);
+      return true;
+    }
+    return false;
+  }
+
   setTime(t_s) {
     this.t_s = t_s;
     if (!this.bundle) return;
     if (this.mode === "cesium" && this.viewer) {
       const Cesium = this.cesium;
-      const epoch = Cesium.JulianDate.fromIso8601(this.bundle.czml[0].clock.interval.split("/")[0]);
+      const epoch = Cesium.JulianDate.fromIso8601(this._bundleEpochIso());
       this.viewer.clock.currentTime = Cesium.JulianDate.addSeconds(epoch, t_s, new Cesium.JulianDate());
       const bucket = Math.floor(t_s / 1200);
-      if (bucket !== this.cloudLayerBucket) {
+      if (bucket !== this.cloudLayerBucket && this.bundle.cloud_grid) {
         this._updateCesiumCloudLayer(bucket);
       }
       this._syncCesiumCues(t_s);
+      this._updateWave3Overlays();
       return;
     }
     const bucket = Math.floor(t_s / 1200);
@@ -1393,6 +1574,7 @@ export class GlobeController {
         );
         viewer.trackedEntity = targetEnt;
       }
+      this._updateWave3Overlays();
       return;
     }
 
@@ -1414,6 +1596,7 @@ export class GlobeController {
     }
     viewer.trackedEntity = undefined;
     this.setViewPreset("equatorial");
+    this._updateWave3Overlays();
   }
 
   focusSatellite(satId) {
@@ -1486,6 +1669,16 @@ export class GlobeController {
 
     if (this.bundle) {
       this._renderOverlays(ctx, w, h);
+      const fIdx = this._frameIndexAt(this.t_s);
+      const frameState = fIdx >= 0 ? this.bundle.timeline[fIdx] : null;
+      this.layers3d.render2D(ctx, {
+        project: (lon, lat, pw, ph) => this._project(lon, lat, pw, ph),
+        w,
+        h,
+        t_s: this.t_s,
+        frame: this.referenceFrame,
+        frameState,
+      });
     }
 
     ctx.restore();
@@ -2017,53 +2210,6 @@ export class GlobeController {
     const timeline = bundle.timeline || [];
     const t = this.t_s;
 
-    // Ground station visibility rings and markers
-    for (const gs of bundle.ground_stations || []) {
-      const rKm = visibilityRadiusKm(550, gs.min_elevation_deg || 10);
-      const angularDeg = (rKm / R_E_KM) * (180 / Math.PI);
-      ctx.save();
-      ctx.beginPath();
-      let pen = false;
-      let prevX = 0;
-      for (let az = 0; az <= 360; az += 8) {
-        const rad = (az * Math.PI) / 180;
-        const lat = gs.lat_deg + angularDeg * Math.cos(rad);
-        const lon = wrapLon(gs.lon_deg + (angularDeg * Math.sin(rad)) / Math.max(0.2, Math.cos((gs.lat_deg * Math.PI) / 180)));
-        const p = this._project(lon, lat, w, h);
-        if (p.visible) {
-          if (!pen || Math.abs(p.x - prevX) > w * 0.4) {
-            ctx.moveTo(p.x, p.y);
-            pen = true;
-          } else {
-            ctx.lineTo(p.x, p.y);
-          }
-          prevX = p.x;
-        } else {
-          pen = false;
-        }
-      }
-      ctx.fillStyle = "rgba(6, 182, 212, 0.04)";
-      if (this.viewMode === "2d") ctx.fill();
-      ctx.strokeStyle = "rgba(6, 182, 212, 0.55)";
-      ctx.setLineDash([4, 4]);
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
-      ctx.restore();
-
-      const gp = this._project(gs.lon_deg, gs.lat_deg, w, h);
-      if (gp.visible) {
-        ctx.save();
-        ctx.translate(gp.x, gp.y);
-        ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = "#FFFFFF";
-        ctx.fillRect(-3, -3, 6, 6);
-        ctx.restore();
-        ctx.font = '600 9px "JetBrains Mono", ui-monospace, monospace';
-        ctx.fillStyle = "#E4E4E7";
-        ctx.fillText(gs.station_id, gp.x + 8, gp.y + 11);
-      }
-    }
-
     // Maritime events
     for (const ev of bundle.events || []) {
       const ep = this._project(ev.lon_deg, ev.lat_deg, w, h);
@@ -2159,38 +2305,14 @@ export class GlobeController {
       ctx.restore();
     }
 
-    // Active ISL and GS cross-cue arcs
+    // Active GS cross-cue arcs (ISL beams owned by Layers3DManager)
     const activeCues = (bundle.cues || []).filter((c) => t >= c.t_s - 60 && t <= c.t_s + 240);
     for (const cue of activeCues) {
       const src = interpolateSatAt(timeline, cue.source_sat_id, t);
       if (!src) continue;
       const sp = this._project(src.lon_deg, src.lat_deg, w, h);
       if (!sp.visible) continue;
-      if (cue.delivered_via === "ISL" && cue.target_sat_ids.length) {
-        for (const dstId of cue.target_sat_ids) {
-          const dst = interpolateSatAt(timeline, dstId, t);
-          if (!dst) continue;
-          const dp = this._project(dst.lon_deg, dst.lat_deg, w, h);
-          if (!dp.visible || Math.abs(sp.x - dp.x) > w * 0.5) continue;
-          ctx.save();
-          const mx = (sp.x + dp.x) / 2;
-          const my = (sp.y + dp.y) / 2 - 22;
-          ctx.strokeStyle = "#06B6D4";
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(sp.x, sp.y);
-          ctx.quadraticCurveTo(mx, my, dp.x, dp.y);
-          ctx.stroke();
-          ctx.fillStyle = "#06B6D4";
-          const frac = Math.max(0.1, Math.min(0.9, (t - cue.t_s + 60) / 300));
-          const px = (1 - frac) * (1 - frac) * sp.x + 2 * (1 - frac) * frac * mx + frac * frac * dp.x;
-          const py = (1 - frac) * (1 - frac) * sp.y + 2 * (1 - frac) * frac * my + frac * frac * dp.y;
-          ctx.beginPath();
-          ctx.arc(px, py, 2.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-      } else if (cue.delivered_via === "GS" && bundle.ground_stations.length) {
+      if (cue.delivered_via === "GS" && (bundle.ground_stations || []).length) {
         const gs = bundle.ground_stations[0];
         const gp = this._project(gs.lon_deg, gs.lat_deg, w, h);
         if (gp.visible && Math.abs(sp.x - gp.x) <= w * 0.5) {

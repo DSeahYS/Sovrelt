@@ -3,6 +3,40 @@ export const SWPC_ENDPOINTS = Object.freeze({
   flare: "https://services.swpc.noaa.gov/json/goes/primary/xray-flares-latest.json",
   alerts: "https://services.swpc.noaa.gov/products/alerts.json",
   aurora: "https://services.swpc.noaa.gov/json/ovation_aurora_latest.json",
+  rtswMag: "https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json",
+  rtswWind: "https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json",
+  xray6h: "https://services.swpc.noaa.gov/json/goes/primary/xrays-6-hour.json",
+  eonet: "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=25",
+});
+
+export const GIBS_WMTS_LAYERS = Object.freeze({
+  irCloudsDay: Object.freeze({
+    id: "VIIRS_NOAA20_Brightness_Temp_BandI5_Day",
+    matrix: "250m",
+    ext: "png",
+    maxLevel: 8,
+    dateOffsetDays: 2,
+    label: "VIIRS IR Clouds (Day)",
+    alpha: 0.22,
+  }),
+  irCloudsNight: Object.freeze({
+    id: "VIIRS_NOAA20_Brightness_Temp_BandI5_Night",
+    matrix: "250m",
+    ext: "png",
+    maxLevel: 8,
+    dateOffsetDays: 2,
+    label: "VIIRS IR Clouds (Night)",
+    alpha: 0.22,
+  }),
+  blackMarble: Object.freeze({
+    id: "VIIRS_Black_Marble",
+    matrix: "500m",
+    ext: "png",
+    maxLevel: 7,
+    fixedDate: "2016-01-01",
+    label: "VIIRS Black Marble",
+    alpha: 0.42,
+  }),
 });
 
 export const LIVE_SOURCE_TAG = "LIVE SWPC";
@@ -14,6 +48,16 @@ const MAX_ALERTS = 5;
 const MIN_AURORA_INTENSITY = 12;
 const MAX_AURORA_POINTS = 600;
 const CONJUNCTION_SCHEMA = "sovrelt-live-conjunctions-v1";
+const EONET_SOURCE_TAG = "NASA EONET";
+const SPACE_FEED_GP_GROUPS = new Set([
+  "stations",
+  "active",
+  "resource",
+  "visual",
+  "starlink",
+  "planet",
+  "geo",
+]);
 
 const STORM_DRAG_MULTIPLIERS = Object.freeze({
   G0: 1.0,
@@ -43,6 +87,59 @@ export function stormScaleToDragMultiplier(scale) {
   return Object.prototype.hasOwnProperty.call(STORM_DRAG_MULTIPLIERS, key)
     ? STORM_DRAG_MULTIPLIERS[key]
     : null;
+}
+
+function toFiniteNumber(raw) {
+  if (raw === null || raw === undefined || raw === "" || typeof raw === "boolean") return null;
+  const val = Number(raw);
+  return Number.isFinite(val) ? val : null;
+}
+
+/**
+ * Convert GOES 0.1-0.8 nm X-ray flux (W/m^2) into standard flare class (e.g. "B2.7").
+ */
+export function fluxToFlareClass(fluxWm2) {
+  const flux = toFiniteNumber(fluxWm2);
+  if (flux === null || flux <= 0) return null;
+  let letter;
+  let base;
+  if (flux < 1e-7) {
+    letter = "A";
+    base = 1e-8;
+  } else if (flux < 1e-6) {
+    letter = "B";
+    base = 1e-7;
+  } else if (flux < 1e-5) {
+    letter = "C";
+    base = 1e-6;
+  } else if (flux < 1e-4) {
+    letter = "M";
+    base = 1e-5;
+  } else {
+    letter = "X";
+    base = 1e-4;
+  }
+  return `${letter}${(flux / base).toFixed(1)}`;
+}
+
+/**
+ * Build a NASA GIBS EPSG:4326 WMTS URL template preserving Cesium {z}/{y}/{x} tokens.
+ */
+export function buildGibsTileUrl(layerKey, dateInput = new Date()) {
+  if (typeof layerKey !== "string" || !Object.prototype.hasOwnProperty.call(GIBS_WMTS_LAYERS, layerKey)) {
+    throw new Error(`Unknown GIBS WMTS layer: ${String(layerKey)}`);
+  }
+  const layer = GIBS_WMTS_LAYERS[layerKey];
+  let dateStr = layer.fixedDate;
+  if (!dateStr) {
+    const baseDate = dateInput instanceof Date ? dateInput : new Date(dateInput);
+    if (Number.isNaN(baseDate.getTime())) {
+      throw new Error("Invalid dateInput for buildGibsTileUrl");
+    }
+    const offsetDays = Number.isFinite(layer.dateOffsetDays) ? layer.dateOffsetDays : 0;
+    dateStr = new Date(baseDate.getTime() - offsetDays * 86400000).toISOString().slice(0, 10);
+  }
+  return `https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/${layer.id}/default/${dateStr}/${layer.matrix}/{z}/{y}/{x}.${layer.ext}`;
 }
 
 function normalizeUtcTimestamp(raw) {
@@ -292,6 +389,99 @@ function parseAuroraPayload(payload, maxPoints = MAX_AURORA_POINTS) {
   };
 }
 
+function parseRtswEntry(payload, requiredField, label) {
+  if (!Array.isArray(payload)) {
+    throw new Error(`Expected ${label} JSON array`);
+  }
+  let bestActive = null;
+  let bestActiveStamp = -Infinity;
+  let bestFallback = null;
+  let bestFallbackStamp = -Infinity;
+
+  for (const entry of payload) {
+    if (!entry || typeof entry !== "object") continue;
+    if (toFiniteNumber(entry[requiredField]) === null) continue;
+    const timeTag = normalizeUtcTimestamp(entry.time_tag);
+    const parsedTime = timeTag ? Date.parse(timeTag) : NaN;
+    const stamp = Number.isFinite(parsedTime) ? parsedTime : -Infinity;
+
+    if (entry.active === true && (bestActive === null || stamp > bestActiveStamp)) {
+      bestActive = entry;
+      bestActiveStamp = stamp;
+    }
+    if (bestFallback === null || stamp > bestFallbackStamp) {
+      bestFallback = entry;
+      bestFallbackStamp = stamp;
+    }
+  }
+  const chosen = bestActive || bestFallback;
+  if (!chosen) {
+    throw new Error(`No valid ${label} entry found`);
+  }
+  return chosen;
+}
+
+function parseRtswMagPayload(payload) {
+  const chosen = parseRtswEntry(payload, "bz_gsm", "rtsw_mag_1m");
+  return {
+    bt_nt: toFiniteNumber(chosen.bt),
+    bz_gsm_nt: toFiniteNumber(chosen.bz_gsm),
+    bz_gse_nt: toFiniteNumber(chosen.bz_gse),
+    source_sc: sanitizePlainText(chosen.source, 32) || null,
+    time_tag: normalizeUtcTimestamp(chosen.time_tag),
+  };
+}
+
+function parseRtswWindPayload(payload) {
+  const chosen = parseRtswEntry(payload, "proton_speed", "rtsw_wind_1m");
+  return {
+    speed_kms: toFiniteNumber(chosen.proton_speed),
+    density_cm3: toFiniteNumber(chosen.proton_density),
+    temp_k: toFiniteNumber(chosen.proton_temperature),
+    source_sc: sanitizePlainText(chosen.source, 32) || null,
+    time_tag: normalizeUtcTimestamp(chosen.time_tag),
+  };
+}
+
+function parseXray6hPayload(payload) {
+  if (!Array.isArray(payload)) {
+    throw new Error("Expected xrays-6-hour JSON array");
+  }
+  let sampleCount = 0;
+  let maxFlux = -Infinity;
+  let latestFlux = null;
+  let latestTimeTag = null;
+  let latestStamp = -Infinity;
+
+  for (const entry of payload) {
+    if (!entry || typeof entry !== "object") continue;
+    if (entry.energy !== "0.1-0.8nm") continue;
+    const flux = toFiniteNumber(entry.flux);
+    if (flux === null || flux <= 0) continue;
+    sampleCount += 1;
+    if (flux > maxFlux) maxFlux = flux;
+    const timeTag = normalizeUtcTimestamp(entry.time_tag);
+    const parsedTime = timeTag ? Date.parse(timeTag) : NaN;
+    const stamp = Number.isFinite(parsedTime) ? parsedTime : -Infinity;
+    if (latestFlux === null || stamp >= latestStamp) {
+      latestStamp = stamp;
+      latestFlux = flux;
+      latestTimeTag = timeTag;
+    }
+  }
+  if (sampleCount === 0) {
+    throw new Error("No valid 0.1-0.8nm X-ray flux entries found");
+  }
+  return {
+    latest_flux_wm2: latestFlux,
+    latest_class: fluxToFlareClass(latestFlux),
+    max_flux_6h_wm2: maxFlux,
+    max_class_6h: fluxToFlareClass(maxFlux),
+    time_tag: latestTimeTag,
+    sample_count: sampleCount,
+  };
+}
+
 function errorMessage(reason) {
   if (reason instanceof Error) return sanitizePlainText(reason.message, 200) || "fetch failed";
   return sanitizePlainText(reason, 200) || "fetch failed";
@@ -301,11 +491,14 @@ export async function fetchLiveSpaceWeather({ timeoutMs = DEFAULT_TIMEOUT_MS } =
   const fetchedUtc = new Date().toISOString();
   const safeTimeout = normalizeTimeoutMs(timeoutMs);
 
-  const [kpRes, flareRes, alertsRes, auroraRes] = await Promise.allSettled([
+  const [kpRes, flareRes, alertsRes, auroraRes, rtswMagRes, rtswWindRes, xray6hRes] = await Promise.allSettled([
     fetchJsonWithTimeout(SWPC_ENDPOINTS.kp, safeTimeout).then(parseKpPayload),
     fetchJsonWithTimeout(SWPC_ENDPOINTS.flare, safeTimeout).then(parseFlarePayload),
     fetchJsonWithTimeout(SWPC_ENDPOINTS.alerts, safeTimeout).then(parseAlertsPayload),
     fetchJsonWithTimeout(SWPC_ENDPOINTS.aurora, safeTimeout).then(parseAuroraPayload),
+    fetchJsonWithTimeout(SWPC_ENDPOINTS.rtswMag, safeTimeout).then(parseRtswMagPayload),
+    fetchJsonWithTimeout(SWPC_ENDPOINTS.rtswWind, safeTimeout).then(parseRtswWindPayload),
+    fetchJsonWithTimeout(SWPC_ENDPOINTS.xray6h, safeTimeout).then(parseXray6hPayload),
   ]);
 
   const endpointsOk = {
@@ -313,27 +506,39 @@ export async function fetchLiveSpaceWeather({ timeoutMs = DEFAULT_TIMEOUT_MS } =
     flare: flareRes.status === "fulfilled",
     alerts: alertsRes.status === "fulfilled",
     aurora: auroraRes.status === "fulfilled",
+    rtswMag: rtswMagRes.status === "fulfilled",
+    rtswWind: rtswWindRes.status === "fulfilled",
+    xray6h: xray6hRes.status === "fulfilled",
   };
   const errors = {};
   if (kpRes.status === "rejected") errors.kp = errorMessage(kpRes.reason);
   if (flareRes.status === "rejected") errors.flare = errorMessage(flareRes.reason);
   if (alertsRes.status === "rejected") errors.alerts = errorMessage(alertsRes.reason);
   if (auroraRes.status === "rejected") errors.aurora = errorMessage(auroraRes.reason);
+  if (rtswMagRes.status === "rejected") errors.rtswMag = errorMessage(rtswMagRes.reason);
+  if (rtswWindRes.status === "rejected") errors.rtswWind = errorMessage(rtswWindRes.reason);
+  if (xray6hRes.status === "rejected") errors.xray6h = errorMessage(xray6hRes.reason);
 
   const okCount = Object.values(endpointsOk).filter(Boolean).length;
-  const status = okCount === 4 ? "LIVE" : okCount > 0 ? "PARTIAL" : "OFFLINE";
+  const status = okCount === 7 ? "LIVE" : okCount > 0 ? "PARTIAL" : "OFFLINE";
   const source = okCount === 0 ? OFFLINE_FALLBACK_TAG : LIVE_SOURCE_TAG;
   const sources = {
     kp: endpointsOk.kp ? LIVE_SOURCE_TAG : UNAVAILABLE_SOURCE_TAG,
     flare: endpointsOk.flare ? LIVE_SOURCE_TAG : UNAVAILABLE_SOURCE_TAG,
     alerts: endpointsOk.alerts ? LIVE_SOURCE_TAG : UNAVAILABLE_SOURCE_TAG,
     aurora: endpointsOk.aurora ? LIVE_SOURCE_TAG : UNAVAILABLE_SOURCE_TAG,
+    rtswMag: endpointsOk.rtswMag ? LIVE_SOURCE_TAG : UNAVAILABLE_SOURCE_TAG,
+    rtswWind: endpointsOk.rtswWind ? LIVE_SOURCE_TAG : UNAVAILABLE_SOURCE_TAG,
+    xray6h: endpointsOk.xray6h ? LIVE_SOURCE_TAG : UNAVAILABLE_SOURCE_TAG,
   };
 
   const kpData = kpRes.status === "fulfilled" ? kpRes.value : null;
   const flareData = flareRes.status === "fulfilled" ? flareRes.value : null;
   const alertsData = alertsRes.status === "fulfilled" ? alertsRes.value : [];
   const auroraData = auroraRes.status === "fulfilled" ? auroraRes.value : null;
+  const imfData = rtswMagRes.status === "fulfilled" ? rtswMagRes.value : null;
+  const solarWindData = rtswWindRes.status === "fulfilled" ? rtswWindRes.value : null;
+  const xray6hData = xray6hRes.status === "fulfilled" ? xray6hRes.value : null;
 
   return {
     status,
@@ -348,6 +553,9 @@ export async function fetchLiveSpaceWeather({ timeoutMs = DEFAULT_TIMEOUT_MS } =
     alerts: alertsData,
     aurora_points: auroraData ? auroraData.aurora_points : [],
     aurora_observation_time: auroraData ? auroraData.aurora_observation_time : null,
+    imf: imfData,
+    solar_wind: solarWindData,
+    xray_6h: xray6hData,
     endpoints_ok: endpointsOk,
     errors,
   };
@@ -429,6 +637,211 @@ export async function fetchLiveConjunctions(
       fetched_utc: null,
       source: UNAVAILABLE_SOURCE_TAG,
       conjunctions: [],
+    };
+  }
+}
+
+function extractEonetLatLon(geom) {
+  if (!geom || typeof geom !== "object") return null;
+  const coords = geom.coordinates;
+  if (!Array.isArray(coords) || coords.length === 0) return null;
+  if (geom.type === "Point") {
+    const lon = toFiniteNumber(coords[0]);
+    const lat = toFiniteNumber(coords[1]);
+    if (lon === null || lat === null || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+      return null;
+    }
+    return {
+      lat_deg: Math.round(lat * 10000) / 10000,
+      lon_deg: Math.round(lon * 10000) / 10000,
+    };
+  }
+  if (geom.type === "Polygon") {
+    const ring = Array.isArray(coords[0]) && Array.isArray(coords[0][0]) ? coords[0] : coords;
+    const pts = [];
+    for (const pt of ring) {
+      if (!Array.isArray(pt) || pt.length < 2) continue;
+      const lon = toFiniteNumber(pt[0]);
+      const lat = toFiniteNumber(pt[1]);
+      if (lon === null || lat === null || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+        continue;
+      }
+      pts.push([lon, lat]);
+    }
+    if (pts.length === 0) return null;
+    let count = pts.length;
+    if (count > 1 && pts[0][0] === pts[count - 1][0] && pts[0][1] === pts[count - 1][1]) {
+      count -= 1;
+    }
+    let sumLon = 0;
+    let sumLat = 0;
+    for (let i = 0; i < count; i += 1) {
+      sumLon += pts[i][0];
+      sumLat += pts[i][1];
+    }
+    return {
+      lat_deg: Math.round((sumLat / count) * 10000) / 10000,
+      lon_deg: Math.round((sumLon / count) * 10000) / 10000,
+    };
+  }
+  return null;
+}
+
+function parseEonetPayload(payload) {
+  if (!payload || typeof payload !== "object" || !Array.isArray(payload.events)) {
+    throw new Error("Expected EONET v3 events array");
+  }
+  const events = [];
+  for (const ev of payload.events) {
+    if (!ev || typeof ev !== "object") continue;
+    const id = sanitizePlainText(ev.id, 64);
+    const title = sanitizePlainText(ev.title, 200);
+    if (!id || !title || !Array.isArray(ev.geometry)) continue;
+
+    let bestPos = null;
+    let bestDate = null;
+    let bestStamp = -Infinity;
+    for (const geom of ev.geometry) {
+      const pos = extractEonetLatLon(geom);
+      if (!pos) continue;
+      const dateUtc = normalizeUtcTimestamp(geom.date);
+      const parsedTime = dateUtc ? Date.parse(dateUtc) : NaN;
+      const stamp = Number.isFinite(parsedTime) ? parsedTime : -Infinity;
+      if (bestPos === null || stamp >= bestStamp) {
+        bestPos = pos;
+        bestDate = dateUtc;
+        bestStamp = stamp;
+      }
+    }
+    if (!bestPos) continue;
+
+    const firstCat = Array.isArray(ev.categories) && ev.categories.length > 0 ? ev.categories[0] : null;
+    const category = firstCat ? sanitizePlainText(firstCat.title || firstCat.id, 80) || null : null;
+    const rawLink = sanitizePlainText(ev.link, 500);
+    const link = /^https?:\/\//i.test(rawLink) ? rawLink : null;
+
+    events.push({
+      id,
+      title,
+      category,
+      lat_deg: bestPos.lat_deg,
+      lon_deg: bestPos.lon_deg,
+      date_utc: bestDate,
+      link,
+      source: EONET_SOURCE_TAG,
+    });
+  }
+  return events;
+}
+
+/**
+ * Fetch open natural events from NASA EONET v3.
+ * Note: EONET responds with JSON even though its Content-Type header can be application/rss+xml.
+ */
+export async function fetchLiveEonetEvents({ limit = 25, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+  const fetchedUtc = new Date().toISOString();
+  const numLimit = toFiniteNumber(limit);
+  const safeLimit = numLimit !== null && numLimit > 0 ? Math.min(100, Math.floor(numLimit)) : 25;
+  const url =
+    safeLimit === 25
+      ? SWPC_ENDPOINTS.eonet
+      : `https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=${safeLimit}`;
+
+  try {
+    const payload = await fetchJsonWithTimeout(url, timeoutMs);
+    const events = parseEonetPayload(payload);
+    return {
+      status: "LIVE",
+      source: EONET_SOURCE_TAG,
+      fetched_utc: fetchedUtc,
+      events,
+    };
+  } catch {
+    return {
+      status: "OFFLINE",
+      source: UNAVAILABLE_SOURCE_TAG,
+      fetched_utc: fetchedUtc,
+      events: [],
+    };
+  }
+}
+
+export async function fetchSpaceFeed(params, { endpoint = "/api/space-feed", timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+  if (!params || typeof params !== "object") {
+    return { status: "UNAVAILABLE", source: UNAVAILABLE_SOURCE_TAG, data: [], error: "Invalid params object" };
+  }
+
+  const query = new URLSearchParams();
+  let defaultSource = UNAVAILABLE_SOURCE_TAG;
+
+  if (params.feed === "gp") {
+    if (typeof params.group !== "string" || !SPACE_FEED_GP_GROUPS.has(params.group)) {
+      return { status: "UNAVAILABLE", source: UNAVAILABLE_SOURCE_TAG, data: [], error: "Invalid gp group" };
+    }
+    query.set("feed", "gp");
+    query.set("group", params.group);
+    defaultSource = "CelesTrak GP";
+  } else if (params.feed === "satnogs") {
+    const rawId = params.norad_cat_id;
+    const noradId =
+      typeof rawId === "number"
+        ? rawId
+        : typeof rawId === "string" && /^\d+$/.test(rawId.trim())
+          ? Number(rawId.trim())
+          : NaN;
+    if (!Number.isSafeInteger(noradId) || noradId <= 0) {
+      return {
+        status: "UNAVAILABLE",
+        source: UNAVAILABLE_SOURCE_TAG,
+        data: [],
+        error: "Invalid norad_cat_id: expected positive integer",
+      };
+    }
+    query.set("feed", "satnogs");
+    query.set("norad_cat_id", String(noradId));
+    defaultSource = "SatNOGS";
+  } else {
+    return { status: "UNAVAILABLE", source: UNAVAILABLE_SOURCE_TAG, data: [], error: "Unsupported feed" };
+  }
+
+  const base = typeof endpoint === "string" && endpoint.trim() ? endpoint.trim() : "/api/space-feed";
+  const sep = base.includes("?") ? "&" : "?";
+  const url = `${base}${sep}${query.toString()}`;
+
+  try {
+    const payload = await fetchJsonWithTimeout(url, timeoutMs);
+    if (Array.isArray(payload)) {
+      return { status: "LIVE", source: defaultSource, data: payload };
+    }
+    if (payload && typeof payload === "object") {
+      if (payload.status === "UNAVAILABLE" || payload.error) {
+        return {
+          status: "UNAVAILABLE",
+          source: sanitizePlainText(payload.source, 80) || UNAVAILABLE_SOURCE_TAG,
+          data: [],
+          error: sanitizePlainText(payload.error, 200) || "feed unavailable",
+        };
+      }
+      if (Array.isArray(payload.data)) {
+        return {
+          status: "LIVE",
+          source: sanitizePlainText(payload.source, 80) || defaultSource,
+          data: payload.data,
+        };
+      }
+    }
+    return {
+      status: "UNAVAILABLE",
+      source: UNAVAILABLE_SOURCE_TAG,
+      data: [],
+      error: "Unexpected space-feed payload shape",
+    };
+  } catch (err) {
+    return {
+      status: "UNAVAILABLE",
+      source: UNAVAILABLE_SOURCE_TAG,
+      data: [],
+      error: errorMessage(err),
     };
   }
 }

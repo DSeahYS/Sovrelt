@@ -10,6 +10,9 @@ import {
   RE_EARTH_M,
   gmstFromDate,
   simulateCustomSwarm,
+  REFERENCE_GROUND_STATIONS,
+  computeTimelineWindows,
+  estSolarInputW,
 } from "./astro.js";
 import {
   projectToBPlane,
@@ -21,7 +24,15 @@ import {
 import {
   fetchLiveSpaceWeather,
   fetchLiveConjunctions,
+  fetchLiveEonetEvents,
+  fetchSpaceFeed,
 } from "./live.js";
+import {
+  LAYER_REGISTRY,
+  createDefaultLayerState,
+} from "./layers3d.js";
+import { GanttStrip } from "./gantt.js";
+import { CommandPalette, CAMERA_HOTKEYS } from "./palette.js";
 
 const USE_LIVE_API =
   new URLSearchParams(window.location.search).get("live") === "1" ||
@@ -157,9 +168,19 @@ const state = {
   relativeTargetId: "OPT-1",
   viewPreset: "equatorial",
   dataMode: "replay",
+  layers: createDefaultLayerState("replay"),
   dragScale: 1.0,
   liveWeather: null,
   liveConjunctions: null,
+  liveEonetEvents: [],
+  liveCatalogGroup: null,
+  liveCatalogObjects: [],
+  liveCatalogStatus: "Select a group to query CelesTrak GP feed.",
+  liveCatalogWarn: false,
+  liveSatnogsData: null,
+  liveSatnogsTarget: null,
+  lastOverlayChipsSig: "",
+  lastBoresightSig: "",
   activeEncounter: null,
   activeEncounterSource: null,
   activeOmmCatalog: null,
@@ -198,7 +219,21 @@ let dragDepth = 0;
 
 const dom = {
   consoleShell: document.getElementById("consoleShell"),
+  cmdPaletteBtn: document.getElementById("cmdPaletteBtn"),
   focusModeBtn: document.getElementById("focusModeBtn"),
+  layersBtn: document.getElementById("layersBtn"),
+  layersPopover: document.getElementById("layersPopover"),
+  hudTopStack: document.querySelector(".hud-top-stack"),
+  ganttHost: document.getElementById("ganttHost"),
+  boresightHud: document.getElementById("boresightHud"),
+  bsSatId: document.getElementById("bsSatId"),
+  bsAlt: document.getElementById("bsAlt"),
+  bsGsd: document.getElementById("bsGsd"),
+  bsOffNadir: document.getElementById("bsOffNadir"),
+  bsCloud: document.getElementById("bsCloud"),
+  bsPower: document.getElementById("bsPower"),
+  exitBoresightBtn: document.getElementById("exitBoresightBtn"),
+  overlayTelemetryChips: document.getElementById("overlayTelemetryChips"),
   mobileNavToggle: document.getElementById("mobileNavToggle"),
   mobileConsoleNav: document.getElementById("mobileConsoleNav"),
   clockUtc: document.getElementById("missionClockUtc"),
@@ -270,6 +305,15 @@ const dom = {
   liveFlareVal: document.getElementById("liveFlareVal"),
   liveAuroraVal: document.getElementById("liveAuroraVal"),
   liveSrcVal: document.getElementById("liveSrcVal"),
+  liveImfBzVal: document.getElementById("liveImfBzVal"),
+  liveWindVal: document.getElementById("liveWindVal"),
+  liveGoes6hVal: document.getElementById("liveGoes6hVal"),
+  liveEonetCount: document.getElementById("liveEonetCount"),
+  liveEonetList: document.getElementById("liveEonetList"),
+  liveCatalogTag: document.getElementById("liveCatalogTag"),
+  liveCatalogStatus: document.getElementById("liveCatalogStatus"),
+  liveCatalogList: document.getElementById("liveCatalogList"),
+  liveSatnogsBox: document.getElementById("liveSatnogsBox"),
   swpcAlertsWrap: document.getElementById("swpcAlertsWrap"),
   swpcAlertsList: document.getElementById("swpcAlertsList"),
   refreshLiveBtn: document.getElementById("refreshLiveBtn"),
@@ -758,6 +802,7 @@ async function loadEncounterBundleOnGlobe(encounter, solution, { preserveOffset 
   renderScrubberTicks(bundle);
 
   await globe.loadBundle(bundle);
+  refreshGanttWindows();
   state.referenceFrame = "RIC";
   const primaryId = bundle.sat_specs[0] ? bundle.sat_specs[0].sat_id : globe.relativeTargetId;
   state.relativeTargetId = primaryId;
@@ -915,9 +960,124 @@ async function loadSyntheticSampleCdm() {
   showToast("SYNTHETIC SAMPLE CDM LOADED", "info");
 }
 
+function formatFreqMhz(hz) {
+  const n = Number(hz);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return `${(n / 1e6).toFixed(3)} MHz`;
+}
+
+function renderLiveCatalog() {
+  if (dom.liveCatalogTag) {
+    dom.liveCatalogTag.textContent = state.liveCatalogGroup
+      ? state.liveCatalogGroup.toUpperCase()
+      : "IDLE";
+  }
+  document.querySelectorAll(".catalog-btn[data-gp-group]").forEach((btn) => {
+    const active = btn.dataset.gpGroup === state.liveCatalogGroup;
+    btn.classList.toggle("active", active);
+  });
+  if (dom.liveCatalogStatus) {
+    dom.liveCatalogStatus.textContent = state.liveCatalogStatus || "Select a group to query CelesTrak GP feed.";
+    dom.liveCatalogStatus.classList.toggle("warn", Boolean(state.liveCatalogWarn));
+  }
+  if (dom.liveCatalogList) {
+    const objects = Array.isArray(state.liveCatalogObjects) ? state.liveCatalogObjects : [];
+    if (!objects.length) {
+      dom.liveCatalogList.classList.add("hidden");
+      dom.liveCatalogList.innerHTML = "";
+    } else {
+      dom.liveCatalogList.classList.remove("hidden");
+      const frag = document.createDocumentFragment();
+      objects.slice(0, 16).forEach((obj) => {
+        const name = String(obj.OBJECT_NAME || obj.NORAD_CAT_ID || "UNKNOWN");
+        const norad = String(obj.NORAD_CAT_ID ?? "--");
+        const inc = Number.isFinite(Number(obj.INCLINATION)) ? `${Number(obj.INCLINATION).toFixed(1)}°` : "--";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "live-catalog-item mono";
+        btn.innerHTML = `<b>${escapeHtml(name)}</b><span>NORAD ${escapeHtml(norad)} · INC ${escapeHtml(inc)}</span>`;
+        btn.addEventListener("click", () => selectCatalogObject(obj));
+        frag.appendChild(btn);
+      });
+      dom.liveCatalogList.replaceChildren(frag);
+    }
+  }
+  if (dom.liveSatnogsBox) {
+    if (!state.liveSatnogsTarget) {
+      dom.liveSatnogsBox.classList.add("hidden");
+      dom.liveSatnogsBox.innerHTML = "";
+    } else {
+      dom.liveSatnogsBox.classList.remove("hidden");
+      const header = `<b>${escapeHtml(state.liveSatnogsTarget)} RF</b>`;
+      const txList = Array.isArray(state.liveSatnogsData) ? state.liveSatnogsData : [];
+      if (state.liveSatnogsData === "LOADING") {
+        dom.liveSatnogsBox.innerHTML = `${header}<span>Querying SatNOGS...</span>`;
+      } else if (!txList.length) {
+        dom.liveSatnogsBox.innerHTML = `${header}<span>NO SATNOGS DATA</span>`;
+      } else {
+        const lines = txList.slice(0, 5).map((tx) => {
+          const dl = formatFreqMhz(tx.downlink_low);
+          const ul = formatFreqMhz(tx.uplink_low);
+          const freq = dl ? `DL ${dl}` : (ul ? `UL ${ul}` : "RF --");
+          const mode = tx.mode || tx.description || "UNKNOWN";
+          return `<div>${escapeHtml(`${freq} · ${mode}`)}</div>`;
+        });
+        dom.liveSatnogsBox.innerHTML = `${header}${lines.join("")}`;
+      }
+    }
+  }
+}
+
+async function loadCatalogGroup(group) {
+  if (state.dataMode !== "live") return;
+  state.liveCatalogGroup = group;
+  state.liveCatalogObjects = [];
+  state.liveCatalogStatus = `Querying ${group}...`;
+  state.liveCatalogWarn = false;
+  state.liveSatnogsData = null;
+  state.liveSatnogsTarget = null;
+  renderLiveCatalog();
+
+  const res = await fetchSpaceFeed({ feed: "gp", group });
+  if (state.dataMode !== "live" || state.liveCatalogGroup !== group) return;
+  if (res.status === "UNAVAILABLE") {
+    state.liveCatalogStatus = "EDGE PROXY UNAVAILABLE (STATIC DEV)";
+    state.liveCatalogWarn = true;
+    state.liveCatalogObjects = [];
+    renderLiveCatalog();
+    return;
+  }
+  const items = Array.isArray(res.data) ? res.data : [];
+  state.liveCatalogObjects = items;
+  state.liveCatalogWarn = items.length === 0;
+  state.liveCatalogStatus = items.length
+    ? `${items.length} objects loaded (${res.source || "CelesTrak GP"}). Click for SatNOGS RF.`
+    : "0 objects returned.";
+  renderLiveCatalog();
+}
+
+async function selectCatalogObject(obj) {
+  if (state.dataMode !== "live" || !obj) return;
+  const noradId = obj.NORAD_CAT_ID;
+  const label = String(obj.OBJECT_NAME || noradId || "OBJECT");
+  state.liveSatnogsTarget = `${label} (${noradId})`;
+  state.liveSatnogsData = "LOADING";
+  renderLiveCatalog();
+
+  const res = await fetchSpaceFeed({ feed: "satnogs", norad_cat_id: noradId });
+  if (state.dataMode !== "live") return;
+  if (res.status === "UNAVAILABLE" || !Array.isArray(res.data) || !res.data.length) {
+    state.liveSatnogsData = [];
+  } else {
+    state.liveSatnogsData = res.data;
+  }
+  renderLiveCatalog();
+}
+
 function renderLiveOrbitPanel() {
   const w = state.liveWeather;
   const c = state.liveConjunctions;
+  const eonet = Array.isArray(state.liveEonetEvents) ? state.liveEonetEvents : [];
   if (dom.swpcStatusTag) {
     if (!w) {
       dom.swpcStatusTag.textContent = "FETCHING...";
@@ -941,6 +1101,48 @@ function renderLiveOrbitPanel() {
   }
   if (dom.liveAuroraVal) dom.liveAuroraVal.textContent = w ? String((w.aurora_points || []).length) : "0";
   if (dom.liveSrcVal) dom.liveSrcVal.textContent = w ? (w.status === "OFFLINE" ? "OFFLINE" : w.status) : "--";
+  if (dom.liveImfBzVal) {
+    const bz = w && w.imf && Number.isFinite(Number(w.imf.bz_gsm_nt)) ? Number(w.imf.bz_gsm_nt) : null;
+    dom.liveImfBzVal.textContent = bz !== null ? `${bz.toFixed(1)} nT` : "--";
+    dom.liveImfBzVal.className = bz !== null ? (bz <= -10 ? "alert" : bz <= -5 ? "warn" : "ok") : "";
+  }
+  if (dom.liveWindVal) {
+    const spd = w && w.solar_wind && Number.isFinite(Number(w.solar_wind.speed_kms))
+      ? Number(w.solar_wind.speed_kms)
+      : null;
+    dom.liveWindVal.textContent = spd !== null ? `${Math.round(spd)} km/s` : "--";
+    dom.liveWindVal.className = spd !== null && spd >= 600 ? "warn" : "";
+  }
+  if (dom.liveGoes6hVal) {
+    dom.liveGoes6hVal.textContent = w && w.xray_6h && w.xray_6h.latest_class ? w.xray_6h.latest_class : "--";
+  }
+
+  if (dom.liveEonetCount) dom.liveEonetCount.textContent = String(eonet.length);
+  if (dom.liveEonetList) {
+    if (!eonet.length) {
+      dom.liveEonetList.innerHTML = `<div class="live-eonet-empty">${w ? "No open EONET events loaded." : "Fetching NASA EONET..."}</div>`;
+    } else {
+      const frag = document.createDocumentFragment();
+      eonet.slice(0, 12).forEach((ev) => {
+        const severe = /wildfire|volcano|storm|cyclone|flood|extreme/i.test(String(ev.category || ""));
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `live-eonet-item mono${severe ? " severe" : ""}`;
+        btn.innerHTML = `<b>${escapeHtml(ev.title)}</b><span>${escapeHtml(ev.category || "Event")} · ${escapeHtml(`${Number(ev.lat_deg).toFixed(1)}°, ${Number(ev.lon_deg).toFixed(1)}°`)}</span>`;
+        btn.addEventListener("click", () => {
+          setLayerState("boresight", false);
+          globe.layers3d?.selectEonet?.(ev.id);
+          globe.flyToLatLon(ev.lat_deg, ev.lon_deg, 2_800_000);
+          globe.forceRender?.();
+          showToast(String(ev.title || "EONET EVENT").slice(0, 40), severe ? "alert" : "warn");
+        });
+        frag.appendChild(btn);
+      });
+      dom.liveEonetList.replaceChildren(frag);
+    }
+  }
+
+  renderLiveCatalog();
 
   if (dom.swpcAlertsWrap && dom.swpcAlertsList) {
     const alerts = (w && Array.isArray(w.alerts)) ? w.alerts : [];
@@ -994,6 +1196,9 @@ function renderLiveOrbitPanel() {
 
 async function enterLiveOrbitMode() {
   state.dataMode = "live";
+  globe.setDataMode("live");
+  state.layers = globe.getLayerState();
+  syncLayersPopover();
   if (dom.modeReplayBtn) {
     dom.modeReplayBtn.classList.remove("active");
     dom.modeReplayBtn.setAttribute("aria-pressed", "false");
@@ -1005,18 +1210,22 @@ async function enterLiveOrbitMode() {
   if (dom.liveOrbitPanel) dom.liveOrbitPanel.classList.remove("hidden");
   renderLiveOrbitPanel();
 
-  const [weather, conj] = await Promise.all([
+  const [weather, conj, eonet] = await Promise.all([
     fetchLiveSpaceWeather(),
     fetchLiveConjunctions("../data/live-conjunctions.json"),
+    fetchLiveEonetEvents(),
   ]);
   if (state.dataMode !== "live") return;
 
   state.liveWeather = weather;
   state.liveConjunctions = conj;
+  state.liveEonetEvents = eonet && Array.isArray(eonet.events) ? eonet.events : [];
   state.dragScale = weather && Number.isFinite(weather.drag_multiplier) ? weather.drag_multiplier : 1.0;
 
+  globe.setEonetEvents(state.liveEonetEvents);
   renderLiveOrbitPanel();
   await globe.setAuroraPoints(weather ? weather.aurora_points : []);
+  updateOverlayHud();
 
   if (state.activeEncounter) {
     const ts = computeTradeSpace(state.activeEncounter, { dragScale: state.dragScale });
@@ -1040,6 +1249,17 @@ async function enterLiveOrbitMode() {
 function enterReplayMode() {
   state.dataMode = "replay";
   state.dragScale = 1.0;
+  state.liveEonetEvents = [];
+  state.liveCatalogGroup = null;
+  state.liveCatalogObjects = [];
+  state.liveCatalogStatus = "Select a group to query CelesTrak GP feed.";
+  state.liveCatalogWarn = false;
+  state.liveSatnogsData = null;
+  state.liveSatnogsTarget = null;
+  globe.setEonetEvents([]);
+  globe.setDataMode("replay");
+  state.layers = globe.getLayerState();
+  syncLayersPopover();
   if (dom.modeReplayBtn) {
     dom.modeReplayBtn.classList.add("active");
     dom.modeReplayBtn.setAttribute("aria-pressed", "true");
@@ -1050,6 +1270,8 @@ function enterReplayMode() {
   }
   if (dom.liveOrbitPanel) dom.liveOrbitPanel.classList.add("hidden");
   globe.setAuroraPoints([]);
+  renderLiveCatalog();
+  updateOverlayHud();
 
   if (state.activeEncounter) {
     const ts = computeTradeSpace(state.activeEncounter, { dragScale: 1.0 });
@@ -1289,6 +1511,7 @@ async function buildAndLoadCustomSwarm({ initialT = null } = {}) {
     syncScenarioUi(bundle);
     renderScrubberTicks(bundle);
     await globe.loadBundle(bundle);
+    refreshGanttWindows();
     state.referenceFrame = "FIXED";
     state.relativeTargetId = bundle.sat_specs[0].sat_id;
     syncRelativeTargetOptions(bundle);
@@ -1810,7 +2033,464 @@ const globe = new GlobeController(dom.globeContainer, {
     dom.rendererBadge.textContent = label;
     dom.toggleDimBtn.textContent = viewMode === "3d" ? "3D / 2D" : "2D / 3D";
   },
+  onSelectEonet: (eventId) => {
+    const ev = (state.liveEonetEvents || []).find((item) => item.id === eventId);
+    if (ev) {
+      setLayerState("boresight", false);
+      globe.layers3d?.selectEonet?.(ev.id);
+      globe.flyToLatLon(ev.lat_deg, ev.lon_deg, 2_800_000);
+      globe.forceRender?.();
+      showToast(String(ev.title || "EONET EVENT").slice(0, 40), "warn");
+    }
+  },
 });
+
+const gantt = dom.ganttHost
+  ? new GanttStrip(dom.ganttHost, { onSeek: (t) => seekTo(t) })
+  : null;
+if (gantt) {
+  gantt.setCollapsed(window.innerWidth <= 1024);
+}
+
+function refreshGanttWindows() {
+  if (!gantt || !state.bundle) return;
+  const refStations = state.layers.refStations ? REFERENCE_GROUND_STATIONS : [];
+  const windows = computeTimelineWindows(state.bundle, refStations);
+  const tl = state.bundle.timeline || [];
+  const durationS = tl.length ? Number(tl[tl.length - 1].t_s) || 21600 : 21600;
+  gantt.setWindows(windows, { durationS, currentT: state.t_s });
+}
+
+function syncLayersPopover() {
+  if (!dom.layersPopover) return;
+  const isLive = state.dataMode === "live";
+  const rows = Object.entries(LAYER_REGISTRY).map(([key, cfg]) => {
+    const disabled = Boolean(cfg.requiresLive && !isLive);
+    const checked = !disabled && Boolean(state.layers[key]);
+    const liveBadge = cfg.requiresLive ? `<span class="layer-live-badge">LIVE</span>` : "";
+    return `
+      <label class="layer-row${disabled ? " is-disabled" : ""}">
+        <input type="checkbox" data-layer-key="${escapeHtml(key)}"${checked ? " checked" : ""}${disabled ? " disabled" : ""} />
+        <span>${escapeHtml(cfg.label)}</span>
+        ${liveBadge}
+      </label>
+    `;
+  });
+  dom.layersPopover.innerHTML = `<div class="layers-popover-head">OVERLAY LAYERS</div>${rows.join("")}`;
+  dom.layersPopover.querySelectorAll("input[data-layer-key]").forEach((input) => {
+    input.addEventListener("change", () => {
+      setLayerState(input.dataset.layerKey, input.checked);
+    });
+  });
+}
+
+function positionLayersPopover() {
+  if (!dom.layersPopover || dom.layersPopover.hidden || !dom.layersBtn || !dom.hudTopStack) return;
+  const btnRect = dom.layersBtn.getBoundingClientRect();
+  const stackRect = dom.hudTopStack.getBoundingClientRect();
+  const popW = dom.layersPopover.offsetWidth || 184;
+  const top = Math.max(24, Math.round(btnRect.bottom - stackRect.top + 4));
+  const desiredLeft = Math.round(btnRect.left - stackRect.left);
+  const maxLeft = Math.max(0, Math.round(stackRect.width - popW));
+  dom.layersPopover.style.top = `${top}px`;
+  dom.layersPopover.style.left = `${Math.max(0, Math.min(desiredLeft, maxLeft))}px`;
+  dom.layersPopover.style.right = "auto";
+}
+
+function setLayersPopoverOpen(open) {
+  if (!dom.layersPopover || !dom.layersBtn) return;
+  const next = Boolean(open);
+  if (next) syncLayersPopover();
+  dom.layersPopover.hidden = !next;
+  dom.layersBtn.setAttribute("aria-expanded", next ? "true" : "false");
+  dom.layersBtn.classList.toggle("active", next);
+  if (next) positionLayersPopover();
+}
+
+function setLayerState(key, enabled) {
+  const actual = globe.setLayerState(key, enabled);
+  state.layers = globe.getLayerState();
+  syncLayersPopover();
+  if (key === "refStations") {
+    refreshGanttWindows();
+  }
+  updateOverlayHud();
+  return actual;
+}
+
+function updateViewPresetButtons(preset) {
+  document.querySelectorAll(".view-btn[data-view]").forEach((b) => {
+    const active = b.dataset.view === preset;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+}
+
+function handleCameraHotkey(hotkeyId) {
+  if (hotkeyId === "global") {
+    state.referenceFrame = "FIXED";
+    state.viewPreset = "equatorial";
+    syncFrameButtons();
+    updateViewPresetButtons("equatorial");
+    globe.applyCameraHotkey("global");
+    state.layers = globe.getLayerState();
+    syncLayersPopover();
+    updateOverlayHud();
+    return;
+  }
+  if (hotkeyId === "asean") {
+    state.referenceFrame = "FIXED";
+    state.viewPreset = "singapore";
+    syncFrameButtons();
+    updateViewPresetButtons("singapore");
+    globe.applyCameraHotkey("asean");
+    state.layers = globe.getLayerState();
+    syncLayersPopover();
+    updateOverlayHud();
+    return;
+  }
+  if (hotkeyId === "boresight") {
+    if (state.layers.boresight) {
+      setLayerState("boresight", false);
+      globe.setViewPreset(state.viewPreset || "equatorial");
+    } else {
+      state.referenceFrame = "FIXED";
+      syncFrameButtons();
+      globe.applyCameraHotkey("boresight");
+      state.layers = globe.getLayerState();
+      syncLayersPopover();
+      updateOverlayHud();
+    }
+    return;
+  }
+  if (hotkeyId === "ric") {
+    state.referenceFrame = "RIC";
+    syncFrameButtons();
+    globe.applyCameraHotkey("ric");
+    state.layers = globe.getLayerState();
+    syncLayersPopover();
+    updateOverlayHud();
+    return;
+  }
+  if (hotkeyId === "terminator") {
+    state.referenceFrame = "FIXED";
+    syncFrameButtons();
+    globe.applyCameraHotkey("terminator");
+    state.layers = globe.getLayerState();
+    syncLayersPopover();
+    updateOverlayHud();
+  }
+}
+
+function handleEscapeFallback() {
+  if (dom.layersPopover && !dom.layersPopover.hidden) {
+    setLayersPopoverOpen(false);
+    if (dom.layersBtn) dom.layersBtn.focus();
+    return;
+  }
+  if (dom.mobileConsoleNav && !dom.mobileConsoleNav.hidden) {
+    setMobileNavOpen(false);
+    if (dom.mobileNavToggle) dom.mobileNavToggle.focus();
+    return;
+  }
+  if (state.layers.boresight) {
+    setLayerState("boresight", false);
+    globe.setViewPreset(state.viewPreset || "equatorial");
+    return;
+  }
+  if (state.focusMode) {
+    setFocusMode(false);
+    if (dom.focusModeBtn) dom.focusModeBtn.focus();
+  }
+}
+
+function buildPaletteItems() {
+  const items = [];
+  if (state.bundle && Array.isArray(state.bundle.sat_specs)) {
+    for (const spec of state.bundle.sat_specs) {
+      items.push({
+        id: `sat-${spec.sat_id}`,
+        group: "SAT",
+        title: spec.sat_id,
+        subtitle: `${spec.role || "SPACECRAFT"} · ${Math.round(spec.alt_km || 550)} km`,
+        badge: "FOCUS",
+        action: () => {
+          setLayerState("boresight", false);
+          state.selectedSatId = spec.sat_id;
+          state.expandedSatId = spec.sat_id;
+          globe.focusSatellite(spec.sat_id);
+          renderSatCards(currentFrameIndex(state.t_s));
+        },
+      });
+    }
+  }
+
+  const bundleStations = (state.bundle && Array.isArray(state.bundle.ground_stations))
+    ? state.bundle.ground_stations
+    : [];
+  for (const gs of bundleStations) {
+    items.push({
+      id: `gs-${gs.station_id}`,
+      group: "STATION",
+      title: gs.name || gs.station_id,
+      subtitle: `${Number(gs.lat_deg).toFixed(2)}°, ${Number(gs.lon_deg).toFixed(2)}°`,
+      badge: gs.station_id,
+      action: () => {
+        setLayerState("boresight", false);
+        globe.flyToLatLon(gs.lat_deg, gs.lon_deg, 3_200_000);
+      },
+    });
+  }
+  for (const gs of REFERENCE_GROUND_STATIONS) {
+    items.push({
+      id: `ref-${gs.station_id}`,
+      group: "STATION",
+      title: `${gs.name} [PARTNER REF]`,
+      subtitle: `${gs.lat_deg.toFixed(2)}°, ${gs.lon_deg.toFixed(2)}°`,
+      badge: gs.station_id,
+      action: () => {
+        setLayerState("boresight", false);
+        setLayerState("refStations", true);
+        globe.flyToLatLon(gs.lat_deg, gs.lon_deg, 3_200_000);
+      },
+    });
+  }
+
+  for (const ev of state.liveEonetEvents || []) {
+    items.push({
+      id: `eonet-${ev.id}`,
+      group: "EVENT",
+      title: ev.title,
+      subtitle: `${ev.category || "EONET"} · ${Number(ev.lat_deg).toFixed(1)}°, ${Number(ev.lon_deg).toFixed(1)}°`,
+      badge: "EONET",
+      action: () => {
+        setLayerState("boresight", false);
+        globe.layers3d?.selectEonet?.(ev.id);
+        globe.flyToLatLon(ev.lat_deg, ev.lon_deg, 2_800_000);
+        globe.forceRender?.();
+      },
+    });
+  }
+
+  const faultLabels = [
+    ["GROUND_BLACKOUT", "Ground Station Blackout"],
+    ["OPTICAL_DROPOUT", "Optical Payload Dropout"],
+    ["ADVERSARIAL_PROPOSAL", "Adversarial Planner Proposal"],
+    ["SEU_WATCHDOG", "SEU Watchdog Reset"],
+  ];
+  for (const [faultId, label] of faultLabels) {
+    const active = state.faults.has(faultId);
+    items.push({
+      id: `fault-${faultId}`,
+      group: "FAULT",
+      title: label,
+      subtitle: faultId,
+      badge: active ? "ON" : "OFF",
+      action: () => {
+        const wasTcas = isTcasScenario();
+        const nextFaults = new Set(state.faults);
+        if (nextFaults.has(faultId)) nextFaults.delete(faultId);
+        else nextFaults.add(faultId);
+        runSimulation({
+          nextScenario: wasTcas ? "swarm" : state.scenario,
+          nextFaults,
+          nextFdirReplay: "nominal",
+          resetToFixed: wasTcas,
+        });
+      },
+    });
+  }
+
+  for (const hk of CAMERA_HOTKEYS) {
+    items.push({
+      id: `hk-${hk.id}`,
+      group: "VIEW",
+      title: hk.label,
+      subtitle: "Camera preset",
+      badge: hk.key,
+      action: () => handleCameraHotkey(hk.id),
+    });
+  }
+
+  for (const [key, cfg] of Object.entries(LAYER_REGISTRY)) {
+    const needsLive = Boolean(cfg.requiresLive && state.dataMode !== "live");
+    items.push({
+      id: `layer-${key}`,
+      group: "ACTION",
+      title: `Toggle ${cfg.label}`,
+      subtitle: needsLive ? "Requires LIVE ORBIT mode" : "Overlay layer",
+      badge: needsLive ? "LIVE" : (state.layers[key] ? "ON" : "OFF"),
+      action: () => {
+        if (needsLive) {
+          showToast(`${cfg.label} REQUIRES LIVE ORBIT`, "warn");
+          return;
+        }
+        setLayerState(key, !state.layers[key]);
+      },
+    });
+  }
+
+  for (const obj of (state.liveCatalogObjects || []).slice(0, 20)) {
+    items.push({
+      id: `cat-${obj.NORAD_CAT_ID}`,
+      group: "SAT",
+      title: String(obj.OBJECT_NAME || obj.NORAD_CAT_ID),
+      subtitle: `NORAD ${obj.NORAD_CAT_ID} · CelesTrak GP`,
+      badge: "RF",
+      action: () => selectCatalogObject(obj),
+    });
+  }
+
+  items.push({
+    id: "act-play",
+    group: "ACTION",
+    title: state.playing ? "Pause Simulation" : "Play Simulation",
+    subtitle: "Transport control",
+    badge: "SPACE",
+    action: () => togglePlay(),
+  });
+  items.push({
+    id: "act-focus",
+    group: "ACTION",
+    title: state.focusMode ? "Exit Focus Mode" : "Enter Focus Mode",
+    subtitle: "Hide or show side rails",
+    badge: "UI",
+    action: () => setFocusMode(!state.focusMode),
+  });
+  items.push({
+    id: "act-mode",
+    group: "ACTION",
+    title: state.dataMode === "live" ? "Switch to Static Replay" : "Switch to Live Orbit",
+    subtitle: "NOAA SWPC / NASA EONET live feeds",
+    badge: state.dataMode === "live" ? "REPLAY" : "LIVE",
+    action: () => (state.dataMode === "live" ? enterReplayMode() : enterLiveOrbitMode()),
+  });
+
+  return items;
+}
+
+const palette = new CommandPalette({
+  getItems: buildPaletteItems,
+  onHotkey: handleCameraHotkey,
+  onEscapeFallback: handleEscapeFallback,
+});
+if (document.body) {
+  palette.mount(document.body);
+  palette.attach(document);
+}
+
+function updateOverlayHud() {
+  const summary = globe.getOverlaySummary ? globe.getOverlaySummary() : null;
+  if (!summary) return;
+
+  if (dom.overlayTelemetryChips) {
+    const rawCues = Array.isArray(summary.activeCues) ? summary.activeCues : [];
+    const curT = Number(state.t_s) || 0;
+    const dedupMap = new Map();
+    for (const c of rawCues) {
+      const src = c.source_sat_id || "SRC";
+      const primaryTarget = Array.isArray(c.target_sat_ids) && c.target_sat_ids.length
+        ? c.target_sat_ids[0]
+        : "PEER";
+      const key = `${src}->${primaryTarget}`;
+      const existing = dedupMap.get(key);
+      if (!existing) {
+        dedupMap.set(key, c);
+      } else {
+        const curDist = Math.abs((Number(c.t_s) || 0) - curT);
+        const prevDist = Math.abs((Number(existing.t_s) || 0) - curT);
+        if (curDist < prevDist || (curDist === prevDist && (Number(c.t_s) || 0) > (Number(existing.t_s) || 0))) {
+          dedupMap.set(key, c);
+        }
+      }
+    }
+    const cues = [...dedupMap.values()];
+    const links = Array.isArray(summary.activeLinks) ? summary.activeLinks : [];
+    const bestLink = links.length
+      ? links.reduce((best, cur) => (cur.elevation_deg > best.elevation_deg ? cur : best), links[0])
+      : null;
+
+    const sig = JSON.stringify({
+      c: cues.map((c) => [c.cue_id, c.source_sat_id, c.target_sat_ids, c.t_s]),
+      l: bestLink
+        ? [
+            bestLink.station_id,
+            Math.round(bestLink.elevation_deg),
+            Math.round(bestLink.slant_range_km),
+            Math.round(bestLink.doppler_khz * 10),
+            Math.round(bestLink.downlink_mbps),
+            links.length,
+          ]
+        : null,
+    });
+    if (sig !== state.lastOverlayChipsSig) {
+      state.lastOverlayChipsSig = sig;
+      if (!cues.length && !bestLink) {
+        dom.overlayTelemetryChips.hidden = true;
+        dom.overlayTelemetryChips.replaceChildren();
+      } else {
+        dom.overlayTelemetryChips.hidden = false;
+        const frag = document.createDocumentFragment();
+        cues.slice(0, 3).forEach((cue) => {
+          const src = cue.source_sat_id || "SRC";
+          const dst = Array.isArray(cue.target_sat_ids) && cue.target_sat_ids.length
+            ? cue.target_sat_ids[0]
+            : "PEER";
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "overlay-chip cue-chip mono";
+          chip.textContent = `256B CUE · ${src}→${dst}`;
+          chip.addEventListener("click", () => {
+            seekTo(Number(cue.t_s) || 0);
+            if (dst !== "PEER") {
+              state.selectedSatId = dst;
+              state.expandedSatId = dst;
+              globe.focusSatellite(dst);
+              renderSatCards(currentFrameIndex(state.t_s));
+            }
+          });
+          frag.appendChild(chip);
+        });
+        if (bestLink) {
+          const sign = bestLink.doppler_khz >= 0 ? "+" : "";
+          const extra = links.length > 1 ? ` +${links.length - 1}` : "";
+          const chip = document.createElement("span");
+          chip.className = "overlay-chip rf-chip mono";
+          chip.textContent = `${bestLink.station_id} · EL ${Math.round(bestLink.elevation_deg)}° · ${Math.round(bestLink.slant_range_km)} km · ${sign}${bestLink.doppler_khz.toFixed(1)} kHz · ${Math.round(bestLink.downlink_mbps)} Mbps${extra}`;
+          frag.appendChild(chip);
+        }
+        dom.overlayTelemetryChips.replaceChildren(frag);
+      }
+    }
+  }
+
+  if (dom.boresightHud) {
+    const bt = state.layers.boresight ? summary.boresightTelemetry : null;
+    const bsSig = bt
+      ? `${bt.sat_id}|${bt.alt_km}|${bt.gsd_m}|${bt.off_nadir_deg}|${bt.cloud_frac}|${bt.shadow_state}|${bt.solar_w}|${bt.shutter_flash}`
+      : "OFF";
+    if (bsSig !== state.lastBoresightSig) {
+      state.lastBoresightSig = bsSig;
+      if (!bt) {
+        dom.boresightHud.hidden = true;
+        dom.boresightHud.classList.remove("shutter-flash");
+      } else {
+        dom.boresightHud.hidden = false;
+        dom.boresightHud.classList.toggle("shutter-flash", Boolean(bt.shutter_flash));
+        if (dom.bsSatId) dom.bsSatId.textContent = String(bt.sat_id || "--");
+        if (dom.bsAlt) dom.bsAlt.textContent = `${Number(bt.alt_km).toFixed(1)} km`;
+        if (dom.bsGsd) dom.bsGsd.textContent = `${Number(bt.gsd_m).toFixed(2)} m`;
+        if (dom.bsOffNadir) dom.bsOffNadir.textContent = `${Number(bt.off_nadir_deg).toFixed(1)}°`;
+        if (dom.bsCloud) {
+          dom.bsCloud.textContent = bt.cloud_frac !== null && bt.cloud_frac !== undefined
+            ? `${Math.round(Number(bt.cloud_frac) * 100)}%`
+            : "--";
+        }
+        if (dom.bsPower) dom.bsPower.textContent = `${bt.shadow_state} / ${bt.solar_w} W`;
+      }
+    }
+  }
+}
 
 function pickInterestingStartT(bundle) {
   const duration = bundle.timeline.length ? bundle.timeline[bundle.timeline.length - 1].t_s : 21600;
@@ -1948,12 +2628,20 @@ function renderSatCards(frameIdx) {
               ? "HOLD"
               : st.mode;
 
+    const modeBadgeHtml = st.in_eclipse
+      ? (st.mode === "NOMINAL"
+          ? `<span class="mode-badge ECLIPSE">ECLIPSE</span>`
+          : `<span class="mode-badge ECLIPSE">ECLIPSE</span><span class="mode-badge ${escapeHtml(st.mode)}">${escapeHtml(modeShort)}</span>`)
+      : `<span class="mode-badge ${escapeHtml(st.mode)}">${escapeHtml(modeShort)}</span>`;
+    const pwrText = st.in_eclipse ? "0 W · ECLIPSE" : `EST ${estSolarInputW(st)} W`;
+
     const expandedHtml = isExpanded
       ? `
         <div class="sat-grid mono">
           <div class="sat-metric"><span>dV REM</span><b>${st.dv_remaining_ms.toFixed(2)} m/s</b></div>
           <div class="sat-metric"><span>OFF-NADIR</span><b>${st.off_nadir_deg.toFixed(1)}°</b></div>
           <div class="sat-metric"><span>SUN ANG</span><b class="${sunClass}">${escapeHtml(sunText)}</b></div>
+          <div class="sat-metric"><span>PWR</span><b class="${st.in_eclipse ? "warn" : ""}">${escapeHtml(pwrText)}</b></div>
           <div class="sat-metric"><span>TEMP</span><b>${st.temp_c.toFixed(1)}°C</b></div>
           <div class="sat-metric"><span>MIN CONJ</span><b class="${conjClass}">${escapeHtml(conjFullStr)}</b></div>
           <div class="sat-metric"><span>POS</span><b>${st.lat_deg.toFixed(1)}°,${st.lon_deg.toFixed(0)}°</b></div>
@@ -1969,7 +2657,7 @@ function renderSatCards(frameIdx) {
           <span class="role-chip mono">${escapeHtml(roleShort)}</span>
         </div>
         <div class="sat-right-meta mono">
-          <span class="mode-badge ${escapeHtml(st.mode)}">${escapeHtml(modeShort)}</span>
+          ${modeBadgeHtml}
           <span class="soc-pct">${st.soc_pct.toFixed(1)}%</span>
         </div>
       </div>
@@ -2195,7 +2883,9 @@ function updateHudAndTime(force = false) {
   }
 
   syncTcasHandshakeHighlight();
+  if (gantt) gantt.updateTime(state.t_s);
   globe.setTime(state.t_s);
+  updateOverlayHud();
   renderTelemetryCharts(
     dom.chartEnvelope,
     dom.chartYield,
@@ -2403,6 +3093,7 @@ async function runSimulation({
 
     renderScrubberTicks(bundle);
     await globe.loadBundle(bundle);
+    refreshGanttWindows();
     if (initialFrame === "FIXED" || initialFrame === "RIC") {
       state.referenceFrame = initialFrame;
       state.relativeTargetId =
@@ -2472,6 +3163,33 @@ function togglePlay() {
 }
 
 function bindEvents() {
+  if (dom.cmdPaletteBtn) {
+    dom.cmdPaletteBtn.addEventListener("click", () => palette.toggle());
+  }
+
+  if (dom.layersBtn && dom.layersPopover) {
+    dom.layersBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setLayersPopoverOpen(dom.layersPopover.hidden);
+    });
+    document.addEventListener("click", (e) => {
+      if (dom.layersPopover.hidden) return;
+      if (dom.layersPopover.contains(e.target) || dom.layersBtn.contains(e.target)) return;
+      setLayersPopoverOpen(false);
+    });
+  }
+
+  if (dom.exitBoresightBtn) {
+    dom.exitBoresightBtn.addEventListener("click", () => {
+      setLayerState("boresight", false);
+      globe.setViewPreset(state.viewPreset || "equatorial");
+    });
+  }
+
+  document.querySelectorAll(".catalog-btn[data-gp-group]").forEach((btn) => {
+    btn.addEventListener("click", () => loadCatalogGroup(btn.dataset.gpGroup));
+  });
+
   if (dom.focusModeBtn) {
     dom.focusModeBtn.addEventListener("click", () => setFocusMode(!state.focusMode));
   }
@@ -2540,6 +3258,7 @@ function bindEvents() {
 
   if (dom.frameFixedBtn) {
     dom.frameFixedBtn.addEventListener("click", () => {
+      if (state.layers.boresight) setLayerState("boresight", false);
       state.referenceFrame = "FIXED";
       syncFrameButtons();
       globe.setReferenceFrame("FIXED", state.relativeTargetId);
@@ -2548,6 +3267,7 @@ function bindEvents() {
 
   if (dom.frameRicBtn) {
     dom.frameRicBtn.addEventListener("click", () => {
+      if (state.layers.boresight) setLayerState("boresight", false);
       state.referenceFrame = "RIC";
       state.relativeTargetId = (dom.relativeTargetSelect && dom.relativeTargetSelect.value) || "OPT-1";
       syncFrameButtons();
@@ -2573,20 +3293,10 @@ function bindEvents() {
 
   dom.playPauseBtn.addEventListener("click", togglePlay);
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      if (dom.mobileConsoleNav && !dom.mobileConsoleNav.hidden) {
-        setMobileNavOpen(false);
-        if (dom.mobileNavToggle) dom.mobileNavToggle.focus();
-        return;
-      }
-      if (state.focusMode) {
-        setFocusMode(false);
-        if (dom.focusModeBtn) dom.focusModeBtn.focus();
-        return;
-      }
-    }
+    if (palette.isOpen) return;
     const tag = (e.target && e.target.tagName) || "";
-    if (e.code === "Space" && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {
+    const editable = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || Boolean(e.target && e.target.isContentEditable);
+    if (e.code === "Space" && !editable) {
       e.preventDefault();
       togglePlay();
     }
@@ -2643,6 +3353,7 @@ function bindEvents() {
 
   document.querySelectorAll(".view-btn[data-view]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (state.layers.boresight) setLayerState("boresight", false);
       state.viewPreset = btn.dataset.view;
       document.querySelectorAll(".view-btn[data-view]").forEach((b) => {
         const active = b === btn;
@@ -2835,7 +3546,10 @@ function bindEvents() {
     URL.revokeObjectURL(url);
   });
 
-  window.addEventListener("resize", () => globe.resize());
+  window.addEventListener("resize", () => {
+    globe.resize();
+    positionLayersPopover();
+  });
 }
 
 function tick(nowMs) {
@@ -2883,6 +3597,7 @@ if (hashState) {
   }
 }
 if (dom.auditPanel) dom.auditPanel.dataset.auditView = state.auditViewMode;
+syncLayersPopover();
 updateApiModeBadge();
 bindEvents();
 fetchBenchmark();

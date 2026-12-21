@@ -60,6 +60,14 @@
 
         <button
           type="button"
+          id="cmdPaletteBtn"
+          class="focus-btn cmd-palette-btn mono"
+          title="Command palette (Ctrl+K)"
+          aria-label="Open command palette"
+        >⌘K</button>
+
+        <button
+          type="button"
           id="focusModeBtn"
           class="focus-btn mono"
           aria-pressed="false"
@@ -133,10 +141,34 @@
             <div class="live-kv"><span>FLARE</span><b id="liveFlareVal">--</b></div>
             <div class="live-kv"><span>AURORA</span><b id="liveAuroraVal">0</b></div>
             <div class="live-kv"><span>SRC</span><b id="liveSrcVal">--</b></div>
+            <div class="live-kv"><span>IMF BZ</span><b id="liveImfBzVal">--</b></div>
+            <div class="live-kv"><span>WIND</span><b id="liveWindVal">--</b></div>
+            <div class="live-kv"><span>GOES 6H</span><b id="liveGoes6hVal">--</b></div>
           </div>
           <div id="swpcAlertsWrap" class="live-alerts-wrap hidden">
             <div class="live-subhead">SWPC ALERTS</div>
             <ul id="swpcAlertsList" class="live-alerts-list"></ul>
+          </div>
+          <div class="live-eonet-wrap">
+            <div class="live-subhead">
+              <span>EONET EVENTS</span>
+              <span id="liveEonetCount" class="live-subcount">0</span>
+            </div>
+            <div id="liveEonetList" class="live-eonet-list"></div>
+          </div>
+          <div class="live-catalog-wrap">
+            <div class="live-subhead">
+              <span>REAL CATALOG</span>
+              <span id="liveCatalogTag" class="live-subcount">IDLE</span>
+            </div>
+            <div class="catalog-btn-row">
+              <button type="button" class="catalog-btn mono" data-gp-group="stations">STATIONS</button>
+              <button type="button" class="catalog-btn mono" data-gp-group="resource">SENTINEL</button>
+              <button type="button" class="catalog-btn mono" data-gp-group="visual">VISUAL</button>
+            </div>
+            <div id="liveCatalogStatus" class="live-catalog-status">Select a group to query CelesTrak GP feed.</div>
+            <div id="liveCatalogList" class="live-catalog-list hidden"></div>
+            <div id="liveSatnogsBox" class="live-satnogs-box hidden"></div>
           </div>
           <div class="live-conj-wrap">
             <div class="live-subhead">
@@ -341,7 +373,16 @@
               <button type="button" class="view-btn mono" data-view="singapore" aria-pressed="false">SINGAPORE GS</button>
               <button type="button" id="toggleDimBtn" class="view-btn mono" data-mode="3d">3D / 2D</button>
               <button type="button" id="toggleCloudsBtn" class="view-btn mono active" aria-pressed="true">CLOUDS</button>
-              <button type="button" id="exportCzmlBtn" class="view-btn mono">EXPORT CZML</button>
+              <button
+                type="button"
+                id="layersBtn"
+                class="view-btn mono"
+                aria-expanded="false"
+                aria-haspopup="true"
+                aria-controls="layersPopover"
+                title="Toggle 3D/2D tactical overlay layers"
+              >LAYERS</button>
+              <button type="button" id="exportCzmlBtn" class="view-btn mono" title="Export CZML" aria-label="Export CZML"><span class="hide-narrow">EXPORT </span>CZML</button>
               <button type="button" id="shareLinkBtn" class="view-btn mono" title="Copy permalink hash to clipboard">SHARE LINK</button>
               <button type="button" id="recClipBtn" class="view-btn mono" title="Record 6-second 60fps WebM clip">REC 6S CLIP</button>
             </div>
@@ -349,9 +390,34 @@
           </div>
         </div>
 
+        <div id="layersPopover" class="layers-popover mono" role="menu" aria-label="Overlay layers" hidden></div>
+
         <div id="staticNoticeBanner" class="info-banner hidden mono" role="status"></div>
         <div id="simErrorBanner" class="error-banner hidden" role="alert"></div>
       </div>
+
+      <div id="boresightHud" class="boresight-hud mono" hidden aria-live="polite">
+        <svg class="boresight-reticle" viewBox="0 0 240 240" width="220" height="220" aria-hidden="true">
+          <circle cx="120" cy="120" r="76" fill="none" stroke="rgba(6,182,212,0.45)" stroke-width="1" stroke-dasharray="4 6" />
+          <circle cx="120" cy="120" r="24" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1" />
+          <line x1="20" y1="120" x2="88" y2="120" stroke="rgba(6,182,212,0.72)" stroke-width="1" />
+          <line x1="152" y1="120" x2="220" y2="120" stroke="rgba(6,182,212,0.72)" stroke-width="1" />
+          <line x1="120" y1="20" x2="120" y2="88" stroke="rgba(6,182,212,0.72)" stroke-width="1" />
+          <line x1="120" y1="152" x2="120" y2="220" stroke="rgba(6,182,212,0.72)" stroke-width="1" />
+          <path d="M52 72 V52 H72 M168 52 H188 V72 M52 168 V188 H72 M168 188 H188 V168" fill="none" stroke="rgba(255,255,255,0.58)" stroke-width="1.2" />
+        </svg>
+        <div class="boresight-readout">
+          <div class="boresight-kv"><span>SAT</span><b id="bsSatId">--</b></div>
+          <div class="boresight-kv"><span>ALT</span><b id="bsAlt">--</b></div>
+          <div class="boresight-kv"><span>EST GSD</span><b id="bsGsd">--</b></div>
+          <div class="boresight-kv"><span>OFF-NADIR</span><b id="bsOffNadir">--</b></div>
+          <div class="boresight-kv"><span>CLOUD</span><b id="bsCloud">--</b></div>
+          <div class="boresight-kv"><span>SHADOW / W</span><b id="bsPower">--</b></div>
+        </div>
+        <button type="button" id="exitBoresightBtn" class="boresight-exit-btn mono">EXIT POV</button>
+      </div>
+
+      <div id="overlayTelemetryChips" class="overlay-telemetry-chips mono" hidden aria-live="polite"></div>
 
       <div class="hud-bottom-bar">
         <div class="hud-overlay hud-bottom-left mono">
@@ -474,6 +540,8 @@
         <div id="benchmarkTableWrap" class="benchmark-wrap mono"></div>
       </section>
     </aside>
+
+    <section id="ganttHost" class="gantt-host" aria-label="AOS, eclipse, and cue timeline"></section>
 
     <footer class="transport-bar">
       <button type="button" id="playPauseBtn" class="transport-btn play-btn mono" title="Play / Pause (Space)">PLAY</button>

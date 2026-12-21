@@ -34,6 +34,9 @@ VIEWER_FILES = (
     "bplane.js",
     "live.js",
     "parsers.js",
+    "layers3d.js",
+    "gantt.js",
+    "palette.js",
 )
 TOKEN_REWRITE_FILES = frozenset({"index.html", "styles.css"})
 CALLBACK_CHECK_FILES = frozenset({"globe.js", "app.js"})

@@ -888,3 +888,498 @@ export function simulateCustomSwarm({
     },
   };
 }
+
+const AU_M = 149597870700;
+const R_SUN_M = 695700e3;
+const C_LIGHT_MS = 299792458;
+const RE_EARTH_KM = RE_EARTH_M / 1000;
+
+function clamp(value, lo, hi) {
+  return Math.max(lo, Math.min(hi, value));
+}
+
+function geoAltKm(geo) {
+  if (Number.isFinite(Number(geo?.alt_km))) return Number(geo.alt_km);
+  if (Number.isFinite(Number(geo?.alt_m))) return Number(geo.alt_m) / 1000;
+  return 0;
+}
+
+/**
+ * Frozen catalog of public reference partner ground stations.
+ */
+export const REFERENCE_GROUND_STATIONS = Object.freeze([
+  Object.freeze({
+    station_id: "REF-SVB",
+    name: "Svalbard",
+    lat_deg: 78.23,
+    lon_deg: 15.39,
+    min_elevation_deg: 10,
+    is_reference: true,
+    source: "PARTNER REF",
+  }),
+  Object.freeze({
+    station_id: "REF-PA",
+    name: "Punta Arenas",
+    lat_deg: -53.04,
+    lon_deg: -70.85,
+    min_elevation_deg: 10,
+    is_reference: true,
+    source: "PARTNER REF",
+  }),
+  Object.freeze({
+    station_id: "REF-AWA",
+    name: "Awarua",
+    lat_deg: -46.53,
+    lon_deg: 168.38,
+    min_elevation_deg: 10,
+    is_reference: true,
+    source: "PARTNER REF",
+  }),
+  Object.freeze({
+    station_id: "REF-ASP",
+    name: "Alice Springs",
+    lat_deg: -23.76,
+    lon_deg: 133.88,
+    min_elevation_deg: 10,
+    is_reference: true,
+    source: "PARTNER REF",
+  }),
+]);
+
+/**
+ * Compute low-precision solar ECI unit vector (~0.01 deg accuracy, Meeus).
+ * @param {Date|string|number} dateInput
+ * @returns {{ x: number, y: number, z: number, ra_rad: number, dec_rad: number, distance_m: number }}
+ */
+export function sunVectorEci(dateInput) {
+  const ms = parseEpochMs(dateInput);
+  const jd = ms / 86400000 + 2440587.5;
+  const t = (jd - 2451545.0) / 36525.0;
+
+  const meanLonDeg = 280.46646 + 36000.76983 * t + 0.0003032 * t * t;
+  const meanAnomRad = (357.52911 + 35999.05029 * t - 0.0001537 * t * t) * DEG_TO_RAD;
+  const ecc = 0.016708634 - 0.000042037 * t - 0.0000001267 * t * t;
+
+  const eqCenterDeg =
+    (1.914602 - 0.004817 * t - 0.000014 * t * t) * Math.sin(meanAnomRad) +
+    (0.019993 - 0.000101 * t) * Math.sin(2 * meanAnomRad) +
+    0.000289 * Math.sin(3 * meanAnomRad);
+
+  const trueLonDeg = meanLonDeg + eqCenterDeg;
+  const trueAnomRad = meanAnomRad + eqCenterDeg * DEG_TO_RAD;
+  const rAu = (1.000001018 * (1 - ecc * ecc)) / (1 + ecc * Math.cos(trueAnomRad));
+
+  const omegaDeg = 125.04 - 1934.136 * t;
+  const lambdaRad = (trueLonDeg - 0.00569 - 0.00478 * Math.sin(omegaDeg * DEG_TO_RAD)) * DEG_TO_RAD;
+  const obliquityRad =
+    (23.43929111 - (46.815 * t + 0.00059 * t * t - 0.001813 * t * t * t) / 3600) * DEG_TO_RAD;
+
+  const sinLam = Math.sin(lambdaRad);
+  const [x, y, z] = vecUnit([
+    Math.cos(lambdaRad),
+    Math.cos(obliquityRad) * sinLam,
+    Math.sin(obliquityRad) * sinLam,
+  ]);
+
+  return {
+    x,
+    y,
+    z,
+    ra_rad: wrapTwoPi(Math.atan2(y, x)),
+    dec_rad: Math.asin(clamp(z, -1, 1)),
+    distance_m: rAu * AU_M,
+  };
+}
+
+/**
+ * Compute the subsolar geocentric point at the given UTC timestamp.
+ * @param {Date|string|number} dateInput
+ * @returns {{ lat_deg: number, lon_deg: number, sun_eci: { x: number, y: number, z: number, ra_rad: number, dec_rad: number, distance_m: number } }}
+ */
+export function subsolarPoint(dateInput) {
+  const sunEci = sunVectorEci(dateInput);
+  const gmstRad = gmstFromDate(dateInput);
+  return {
+    lat_deg: sunEci.dec_rad * RAD_TO_DEG,
+    lon_deg: wrapLonDeg((sunEci.ra_rad - gmstRad) * RAD_TO_DEG),
+    sun_eci: sunEci,
+  };
+}
+
+/**
+ * Compute [lon_deg, lat_deg] pairs tracing the solar terminator great circle.
+ * @param {Date|string|number} dateInput
+ * @param {number} [numPoints=180]
+ * @returns {Array<[number, number]>}
+ */
+export function computeTerminatorRing(dateInput, numPoints = 180) {
+  const count = Math.max(3, Math.round(assertFiniteNumber(numPoints, "numPoints")));
+  const sunEci = sunVectorEci(dateInput);
+  const gmst = gmstFromDate(dateInput);
+  const cosG = Math.cos(gmst);
+  const sinG = Math.sin(gmst);
+
+  const sunEcef = vecUnit([
+    cosG * sunEci.x + sinG * sunEci.y,
+    -sinG * sunEci.x + cosG * sunEci.y,
+    sunEci.z,
+  ]);
+
+  const ref = Math.abs(sunEcef[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+  const u = vecUnit(vecCross(ref, sunEcef));
+  const v = vecUnit(vecCross(sunEcef, u));
+
+  const ring = [];
+  for (let i = 0; i < count; i += 1) {
+    const theta = (i / count) * TWO_PI;
+    const ct = Math.cos(theta);
+    const st = Math.sin(theta);
+    const px = u[0] * ct + v[0] * st;
+    const py = u[1] * ct + v[1] * st;
+    const pz = u[2] * ct + v[2] * st;
+    const latDeg = Math.asin(clamp(pz, -1, 1)) * RAD_TO_DEG;
+    const lonDeg = wrapLonDeg(Math.atan2(py, px) * RAD_TO_DEG);
+    ring.push([lonDeg, latDeg]);
+  }
+  return ring;
+}
+
+/**
+ * Conical Earth umbra/penumbra shadow test for a spacecraft position in ECI (m).
+ * @param {number[]} rEciM
+ * @param {{ x: number, y: number, z: number, distance_m?: number }|number[]} sunVecEci
+ * @returns {{ state: "LIT"|"PENUMBRA"|"UMBRA", factor: number, angle_deg: number }}
+ */
+export function earthShadowFactor(rEciM, sunVecEci) {
+  const r = assertFiniteVec3(rEciM, "rEciM");
+  const sArr = Array.isArray(sunVecEci)
+    ? assertFiniteVec3(sunVecEci, "sunVecEci")
+    : assertFiniteVec3([sunVecEci?.x, sunVecEci?.y, sunVecEci?.z], "sunVecEci");
+  const sUnit = vecUnit(sArr);
+  const dSun = Number.isFinite(Number(sunVecEci?.distance_m)) && Number(sunVecEci.distance_m) > 0
+    ? Number(sunVecEci.distance_m)
+    : AU_M;
+
+  const rMag = vecNorm(r);
+  if (rMag < 1e-6) {
+    return { state: "UMBRA", factor: 0, angle_deg: 180 };
+  }
+
+  const rDotS = vecDot(r, sUnit);
+  const angleDeg = Math.acos(clamp(rDotS / rMag, -1, 1)) * RAD_TO_DEG;
+
+  const satToSun = [
+    dSun * sUnit[0] - r[0],
+    dSun * sUnit[1] - r[1],
+    dSun * sUnit[2] - r[2],
+  ];
+  const dSatSun = vecNorm(satToSun);
+  const sunAppRad = Math.asin(clamp(R_SUN_M / dSatSun, 0, 1));
+  const earthAppRad = Math.asin(clamp(RE_EARTH_M / rMag, 0, 1));
+
+  const satToEarthUnit = [-r[0] / rMag, -r[1] / rMag, -r[2] / rMag];
+  const satToSunUnit = vecUnit(satToSun);
+  const sep = Math.acos(clamp(vecDot(satToEarthUnit, satToSunUnit), -1, 1));
+
+  if (sunAppRad + earthAppRad <= sep) {
+    return { state: "LIT", factor: 1, angle_deg: angleDeg };
+  }
+  if (earthAppRad > sunAppRad && sep <= earthAppRad - sunAppRad) {
+    return { state: "UMBRA", factor: 0, angle_deg: angleDeg };
+  }
+
+  let occArea;
+  if (sep <= Math.abs(sunAppRad - earthAppRad)) {
+    occArea = Math.PI * earthAppRad * earthAppRad;
+  } else {
+    const x = (sep * sep + sunAppRad * sunAppRad - earthAppRad * earthAppRad) / (2 * sep);
+    const y = Math.sqrt(Math.max(0, sunAppRad * sunAppRad - x * x));
+    occArea =
+      sunAppRad * sunAppRad * Math.acos(clamp(x / sunAppRad, -1, 1)) +
+      earthAppRad * earthAppRad * Math.acos(clamp((sep - x) / earthAppRad, -1, 1)) -
+      sep * y;
+  }
+
+  const factor = clamp(1 - occArea / (Math.PI * sunAppRad * sunAppRad), 0, 1);
+  return { state: "PENUMBRA", factor, angle_deg: angleDeg };
+}
+
+/**
+ * Estimate solar array electrical input power (W) from satellite state and shadow factor.
+ * @param {object} satState
+ * @param {{ state?: string, factor?: number }|null} [shadowState]
+ * @param {number} [maxSolarW=180]
+ * @returns {number}
+ */
+export function estSolarInputW(satState, shadowState = null, maxSolarW = 180) {
+  if (satState?.in_eclipse || shadowState?.state === "UMBRA") {
+    return 0;
+  }
+  const maxW = Number.isFinite(Number(maxSolarW)) ? Math.max(0, Number(maxSolarW)) : 180;
+  const rawFactor = Number(shadowState?.factor);
+  const shadowFactor = Number.isFinite(rawFactor) ? clamp(rawFactor, 0, 1) : 1;
+  if (shadowFactor <= 0 || maxW <= 0) return 0;
+
+  const sunAngle = Number(satState?.sun_angle_deg);
+  const cosFactor = Number.isFinite(sunAngle)
+    ? 0.65 + 0.35 * Math.cos(sunAngle * DEG_TO_RAD)
+    : 1;
+
+  return Math.max(0, Math.round(maxW * shadowFactor * cosFactor));
+}
+
+/**
+ * Estimate optical nadir Ground Sample Distance (m) from altitude and FOV or IFOV.
+ * @param {number} altKm
+ * @param {number|null} [fovDeg=null]
+ * @param {number} [pixelsAcross=4096]
+ * @param {number} [ifovRad=1.545e-6]
+ * @returns {number}
+ */
+export function estOpticalGsdM(altKm, fovDeg = null, pixelsAcross = 4096, ifovRad = 1.545e-6) {
+  const alt = Math.max(0, assertFiniteNumber(altKm, "altKm"));
+  if (fovDeg !== null && fovDeg !== undefined) {
+    const fov = assertFiniteNumber(fovDeg, "fovDeg");
+    const px = assertFiniteNumber(pixelsAcross, "pixelsAcross");
+    if (fov <= 0 || px <= 0) throw new Error("fovDeg and pixelsAcross must be positive");
+    const gsd = (2 * alt * 1000 * Math.tan((fov * 0.5) * DEG_TO_RAD)) / px;
+    return Number(gsd.toFixed(2));
+  }
+  const ifov = assertFiniteNumber(ifovRad, "ifovRad");
+  if (ifov <= 0) throw new Error("ifovRad must be positive");
+  return Number((alt * 1000 * ifov).toFixed(2));
+}
+
+/**
+ * Convert WGS84 geodetic coordinates to ECEF position vector (m).
+ * @param {number} latDeg
+ * @param {number} lonDeg
+ * @param {number} [altKm=0]
+ * @returns {number[]}
+ */
+export function geodeticToEcefM(latDeg, lonDeg, altKm = 0) {
+  const lat = assertFiniteNumber(latDeg, "latDeg") * DEG_TO_RAD;
+  const lon = assertFiniteNumber(lonDeg, "lonDeg") * DEG_TO_RAD;
+  const altM = assertFiniteNumber(altKm, "altKm") * 1000;
+  const sinLat = Math.sin(lat);
+  const cosLat = Math.cos(lat);
+  const n = RE_EARTH_M / Math.sqrt(1 - WGS84_E2 * sinLat * sinLat);
+  return [
+    (n + altM) * cosLat * Math.cos(lon),
+    (n + altM) * cosLat * Math.sin(lon),
+    (n * (1 - WGS84_E2) + altM) * sinLat,
+  ];
+}
+
+/**
+ * Compute ground-station RF link geometry, Doppler shift, and modeled X-band downlink rate.
+ * @param {{ lat_deg: number, lon_deg: number, alt_km?: number, alt_m?: number }} satGeo
+ * @param {{ lat_deg: number, lon_deg: number, alt_km?: number, alt_m?: number, min_elevation_deg?: number, min_el_deg?: number }} gsGeo
+ * @param {{ freqGhz?: number, satVelEcefMs?: number[]|null, prevSatGeo?: object|null, dtS?: number }} [options]
+ * @returns {{ slant_range_km: number, elevation_deg: number, azimuth_deg: number, in_view: boolean, range_rate_ms: number, doppler_khz: number, downlink_mbps: number }}
+ */
+export function linkGeometry(
+  satGeo,
+  gsGeo,
+  { freqGhz = 8.2, satVelEcefMs = null, prevSatGeo = null, dtS = 1 } = {}
+) {
+  const freq = assertFiniteNumber(freqGhz, "freqGhz");
+  const satEcef = geodeticToEcefM(satGeo.lat_deg, satGeo.lon_deg, geoAltKm(satGeo));
+  const gsLatDeg = assertFiniteNumber(gsGeo.lat_deg, "gsGeo.lat_deg");
+  const gsLonDeg = assertFiniteNumber(gsGeo.lon_deg, "gsGeo.lon_deg");
+  const gsEcef = geodeticToEcefM(gsLatDeg, gsLonDeg, geoAltKm(gsGeo));
+
+  const rel = vecSub(satEcef, gsEcef);
+  const slantM = vecNorm(rel);
+  const slantRangeKm = slantM / 1000;
+
+  const gsLat = gsLatDeg * DEG_TO_RAD;
+  const gsLon = gsLonDeg * DEG_TO_RAD;
+  const sinLat = Math.sin(gsLat);
+  const cosLat = Math.cos(gsLat);
+  const sinLon = Math.sin(gsLon);
+  const cosLon = Math.cos(gsLon);
+
+  const east = [-sinLon, cosLon, 0];
+  const north = [-sinLat * cosLon, -sinLat * sinLon, cosLat];
+  const up = [cosLat * cosLon, cosLat * sinLon, sinLat];
+
+  const e = vecDot(rel, east);
+  const n = vecDot(rel, north);
+  const u = vecDot(rel, up);
+
+  const elDeg = slantM > 1e-6 ? Math.asin(clamp(u / slantM, -1, 1)) * RAD_TO_DEG : 90;
+  const azDeg = (Math.atan2(e, n) * RAD_TO_DEG + 360) % 360;
+
+  const minEl = Number.isFinite(Number(gsGeo?.min_elevation_deg))
+    ? Number(gsGeo.min_elevation_deg)
+    : Number.isFinite(Number(gsGeo?.min_el_deg))
+      ? Number(gsGeo.min_el_deg)
+      : 10;
+  const inView = elDeg >= minEl;
+
+  let rangeRateMs = 0;
+  if (Array.isArray(satVelEcefMs)) {
+    const vEcef = assertFiniteVec3(satVelEcefMs, "satVelEcefMs");
+    rangeRateMs = slantM > 1e-6 ? vecDot(rel, vEcef) / slantM : 0;
+  } else if (prevSatGeo && Number.isFinite(Number(dtS)) && Number(dtS) > 0) {
+    const prevEcef = geodeticToEcefM(
+      prevSatGeo.lat_deg,
+      prevSatGeo.lon_deg,
+      geoAltKm(prevSatGeo)
+    );
+    const prevSlantM = vecNorm(vecSub(prevEcef, gsEcef));
+    rangeRateMs = (slantM - prevSlantM) / Number(dtS);
+  }
+
+  const dopplerKhz = -(rangeRateMs / C_LIGHT_MS) * freq * 1e6 + 0;
+
+  let downlinkMbps = 0;
+  if (inView) {
+    const elRad = clamp(elDeg, 0, 90) * DEG_TO_RAD;
+    const sinEl = Math.sin(elRad);
+    const cosEl = Math.cos(elRad);
+    const refAltKm = 550;
+    const refSlantKm =
+      Math.sqrt(
+        Math.max(
+          0,
+          (RE_EARTH_KM + refAltKm) * (RE_EARTH_KM + refAltKm) -
+            RE_EARTH_KM * RE_EARTH_KM * cosEl * cosEl
+        )
+      ) -
+      RE_EARTH_KM * sinEl;
+    const rangeFactor = Math.pow(refSlantKm / Math.max(1, slantRangeKm), 2);
+    const baseRate =
+      elDeg < 10
+        ? 45 * Math.max(0, elDeg / 10)
+        : 45 + 275 * ((Math.min(90, elDeg) - 10) / 80);
+    downlinkMbps = clamp(Number((baseRate * rangeFactor).toFixed(2)), 0, 350);
+  }
+
+  return {
+    slant_range_km: slantRangeKm,
+    elevation_deg: elDeg,
+    azimuth_deg: azDeg,
+    in_view: inView,
+    range_rate_ms: rangeRateMs,
+    doppler_khz: dopplerKhz,
+    downlink_mbps: downlinkMbps,
+  };
+}
+
+/**
+ * Derive sorted AOS, ECLIPSE, and CUE timeline windows from a mission bundle.
+ * @param {object} bundle
+ * @param {object[]} [referenceStations=[]]
+ * @returns {Array<object>}
+ */
+export function computeTimelineWindows(bundle, referenceStations = []) {
+  if (!bundle || typeof bundle !== "object") return [];
+
+  const stations = [];
+  const seenStations = new Set();
+  const bundleStations = Array.isArray(bundle.ground_stations)
+    ? bundle.ground_stations
+    : bundle.ground_station
+      ? [bundle.ground_station]
+      : [];
+  for (const gs of [...bundleStations, ...(Array.isArray(referenceStations) ? referenceStations : [])]) {
+    if (!gs || typeof gs !== "object") continue;
+    const stationId = String(gs.station_id ?? gs.name ?? "GS");
+    if (seenStations.has(stationId)) continue;
+    seenStations.add(stationId);
+    stations.push({ ...gs, station_id: stationId });
+  }
+
+  const timeline = Array.isArray(bundle.timeline)
+    ? [...bundle.timeline].sort((a, b) => Number(a?.t_s ?? 0) - Number(b?.t_s ?? 0))
+    : [];
+
+  const windows = [];
+  const activeAos = new Map();
+  const activeEclipse = new Map();
+
+  for (const frame of timeline) {
+    const tS = Number(frame?.t_s);
+    if (!Number.isFinite(tS) || !frame?.sats || typeof frame.sats !== "object") continue;
+
+    for (const [satId, st] of Object.entries(frame.sats)) {
+      if (!st || typeof st !== "object") continue;
+
+      if (st.in_eclipse === true) {
+        const cur = activeEclipse.get(satId);
+        if (cur) {
+          cur.end_s = tS;
+        } else {
+          activeEclipse.set(satId, {
+            kind: "ECLIPSE",
+            sat_id: satId,
+            label: "ECLIPSE",
+            start_s: tS,
+            end_s: tS,
+          });
+        }
+      } else if (activeEclipse.has(satId)) {
+        windows.push(activeEclipse.get(satId));
+        activeEclipse.delete(satId);
+      }
+
+      if (Number.isFinite(Number(st.lat_deg)) && Number.isFinite(Number(st.lon_deg))) {
+        for (const gs of stations) {
+          const key = `${satId}::${gs.station_id}`;
+          const link = linkGeometry(st, gs);
+          if (link.in_view) {
+            const elev = Number(link.elevation_deg.toFixed(2));
+            const cur = activeAos.get(key);
+            if (cur) {
+              cur.end_s = tS;
+              if (elev > cur.max_elev_deg) cur.max_elev_deg = elev;
+            } else {
+              activeAos.set(key, {
+                kind: "AOS",
+                sat_id: satId,
+                station_id: gs.station_id,
+                label: `${gs.name || gs.station_id} AOS`,
+                start_s: tS,
+                end_s: tS,
+                is_reference: Boolean(gs.is_reference),
+                max_elev_deg: elev,
+              });
+            }
+          } else if (activeAos.has(key)) {
+            windows.push(activeAos.get(key));
+            activeAos.delete(key);
+          }
+        }
+      }
+    }
+  }
+
+  for (const win of activeEclipse.values()) windows.push(win);
+  for (const win of activeAos.values()) windows.push(win);
+
+  const cues = Array.isArray(bundle.cues) ? bundle.cues : [];
+  for (const cue of cues) {
+    const tS = Number(cue?.t_s);
+    if (!Number.isFinite(tS)) continue;
+    windows.push({
+      kind: "CUE",
+      sat_id: cue.source_sat_id ?? null,
+      label: "256B CUE",
+      start_s: tS,
+      end_s: tS + 60,
+      cue_id: cue.cue_id ?? null,
+      targets: Array.isArray(cue.target_sat_ids) ? [...cue.target_sat_ids] : [],
+    });
+  }
+
+  windows.sort((a, b) => {
+    if (a.start_s !== b.start_s) return a.start_s - b.start_s;
+    if (a.end_s !== b.end_s) return a.end_s - b.end_s;
+    if (a.kind !== b.kind) return String(a.kind).localeCompare(String(b.kind));
+    return String(a.sat_id ?? "").localeCompare(String(b.sat_id ?? ""));
+  });
+
+  return windows;
+}
