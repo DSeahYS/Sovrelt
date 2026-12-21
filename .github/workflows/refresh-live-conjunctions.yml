@@ -1,0 +1,45 @@
+name: Refresh Live Conjunctions
+
+on:
+  schedule:
+    - cron: "0 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-live-conjunctions
+  cancel-in-progress: false
+
+jobs:
+  refresh-socrates-cache:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch live CelesTrak SOCRATES conjunction cache
+        continue-on-error: false
+        run: python products/twin/scripts/fetch_live_conjunctions.py --out site/data/live-conjunctions.json --limit 25 --min-refresh-hours 2.0
+
+      - name: Commit and push updated conjunction cache if changed
+        run: |
+          set -euo pipefail
+          TARGET="site/data/live-conjunctions.json"
+          if [ ! -f "$TARGET" ]; then
+            echo "No conjunction cache file written (likely skipped by rate-limit guard or transient CelesTrak error)."
+            exit 0
+          fi
+          git add -- "$TARGET"
+          if git diff --cached --quiet -- "$TARGET"; then
+            echo "No changes in $TARGET; nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(data): refresh live CelesTrak SOCRATES conjunctions"
+          git push

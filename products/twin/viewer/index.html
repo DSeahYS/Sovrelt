@@ -34,7 +34,11 @@
           </svg>
           <span class="wordmark">SOVRELT</span>
         </a>
-        <span id="apiModeBadge" class="api-mode-badge mono">STATIC REPLAY</span>
+        <div id="modeToggle" class="mode-toggle mono" role="group" aria-label="Console data mode">
+          <button type="button" id="modeReplayBtn" class="mode-toggle-btn active" data-mode="replay" aria-pressed="true">REPLAY</button>
+          <button type="button" id="modeLiveBtn" class="mode-toggle-btn" data-mode="live" aria-pressed="false">LIVE<span class="hide-xs"> ORBIT</span></button>
+        </div>
+        <span id="apiModeBadge" class="api-mode-badge mono hidden">STATIC REPLAY</span>
       </div>
 
       <nav class="console-nav" aria-label="Primary navigation">
@@ -83,6 +87,123 @@
     </header>
 
     <aside class="left-rail" aria-label="Spacecraft and envelope controls">
+      <section id="flightOpsPanel" class="panel flight-ops-panel" aria-label="Flight ops encounter analyzer">
+        <div class="panel-header">
+          <span>FLIGHT OPS</span>
+          <span class="panel-tag mono" id="flightOpsOriginTag">LOCAL</span>
+        </div>
+        <div class="flight-ops-body">
+          <input id="orbitalFileInput" type="file" accept=".cdm,.xml,.kvn,.json,.omm,.tle,.txt" hidden />
+          <div class="ops-btn-row">
+            <button type="button" id="importOrbitalBtn" class="ops-btn mono" title="Import CCSDS CDM, OMM JSON, or TLE locally">IMPORT</button>
+            <button type="button" id="sampleCdmBtn" class="ops-btn mono" title="Load synthetic 142m LEO sample CDM">SAMPLE CDM</button>
+            <button type="button" id="exportReceiptBtn" class="ops-btn mono" disabled title="Download canonical SHA-256 encounter receipt JSON">RECEIPT</button>
+          </div>
+          <div id="solverMetaRow" class="solver-meta-row mono hidden">
+            <span id="solverBackendBadge" class="solver-tag">SOLVER: JS-BPLANE-SOCP (WASM pending CI)</span>
+          </div>
+          <details id="consistencyDetails" class="consistency-details hidden">
+            <summary id="consistencyBadge" class="consistency-badge mono grade-a">CONSISTENCY 100/100 A</summary>
+            <ul id="consistencyFlagsList" class="consistency-flags mono"></ul>
+          </details>
+          <div id="ommSelectorPanel" class="omm-selector-panel hidden">
+            <div class="omm-selector-head mono">
+              <span id="ommCatalogTag">OMM PAIR</span>
+              <span id="ommWarnTag" class="omm-warn-tag"></span>
+            </div>
+            <div class="omm-select-row">
+              <select id="ommObjASelect" class="mono" aria-label="Primary OMM object"></select>
+              <select id="ommObjBSelect" class="mono" aria-label="Secondary OMM object"></select>
+            </div>
+            <button type="button" id="ommAnalyzeBtn" class="secondary-btn full-width mono">SCREEN PAIR</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="liveOrbitPanel" class="panel live-orbit-panel hidden" aria-label="Live space weather and conjunction feed">
+        <div class="panel-header">
+          <span>LIVE ORBIT</span>
+          <span class="panel-tag mono" id="swpcStatusTag">IDLE</span>
+        </div>
+        <div class="live-orbit-body mono">
+          <div id="swpcMetricsGrid" class="live-grid">
+            <div class="live-kv"><span>KP</span><b id="liveKpVal">--</b></div>
+            <div class="live-kv"><span>SCALE</span><b id="liveScaleVal">--</b></div>
+            <div class="live-kv"><span>DRAG ×</span><b id="liveDragVal">--</b></div>
+            <div class="live-kv"><span>FLARE</span><b id="liveFlareVal">--</b></div>
+            <div class="live-kv"><span>AURORA</span><b id="liveAuroraVal">0</b></div>
+            <div class="live-kv"><span>SRC</span><b id="liveSrcVal">--</b></div>
+          </div>
+          <div id="swpcAlertsWrap" class="live-alerts-wrap hidden">
+            <div class="live-subhead">SWPC ALERTS</div>
+            <ul id="swpcAlertsList" class="live-alerts-list"></ul>
+          </div>
+          <div class="live-conj-wrap">
+            <div class="live-subhead">
+              <span>CONJUNCTIONS</span>
+              <button type="button" id="refreshLiveBtn" class="mini-inline-btn mono">REFRESH</button>
+            </div>
+            <div id="liveConjList" class="live-conj-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="customSwarmPanel" class="panel custom-swarm-panel hidden" aria-label="Custom constellation builder">
+        <div class="panel-header">
+          <span>CUSTOM SWARM BUILDER</span>
+          <span class="panel-tag mono" id="customSwarmTag">WALKER J2</span>
+        </div>
+        <div class="cs-body">
+          <div class="cs-grid mono">
+            <label class="cs-field">
+              <span>ALT (KM)</span>
+              <input id="csAltInput" type="number" min="160" max="36000" step="10" value="550" />
+            </label>
+            <label class="cs-field">
+              <span>INC (DEG)</span>
+              <input id="csIncInput" type="number" min="0" max="180" step="1" value="53" />
+            </label>
+            <label class="cs-field">
+              <span>SATS (2-36)</span>
+              <input id="csSatsInput" type="number" min="2" max="36" step="1" value="8" />
+            </label>
+            <label class="cs-field">
+              <span>FOV (DEG)</span>
+              <input id="csFovInput" type="number" min="2" max="120" step="1" value="20" />
+            </label>
+          </div>
+          <label class="env-row">
+            <span>Ground Station</span>
+            <select id="csGsPreset" class="mono cs-select">
+              <option value="Singapore" selected>Singapore</option>
+              <option value="Tokyo">Tokyo</option>
+              <option value="Munich">Munich</option>
+              <option value="Palo Alto">Palo Alto</option>
+              <option value="Custom">Custom</option>
+            </select>
+          </label>
+          <div class="cs-grid mono">
+            <label class="cs-field">
+              <span>GS LAT</span>
+              <input id="csGsLatInput" type="number" min="-90" max="90" step="0.01" value="1.35" />
+            </label>
+            <label class="cs-field">
+              <span>GS LON</span>
+              <input id="csGsLonInput" type="number" min="-180" max="180" step="0.01" value="103.82" />
+            </label>
+          </div>
+          <button type="button" id="buildCustomSwarmBtn" class="primary-btn full-width mono">BUILD</button>
+          <div id="customSwarmMetrics" class="cs-metrics mono">
+            <div class="cs-kv"><span>MAX REV</span><b>--</b></div>
+            <div class="cs-kv"><span>MED REV</span><b>--</b></div>
+            <div class="cs-kv"><span>GS CNT</span><b>--</b></div>
+            <div class="cs-kv"><span>CLD YLD</span><b>--</b></div>
+            <div class="cs-kv"><span>DOWNLINK</span><b>--</b></div>
+            <div class="cs-kv"><span>CONJ EXP</span><b>--</b></div>
+          </div>
+        </div>
+      </section>
+
       <details id="envelopePanel" class="panel envelope-panel">
         <summary class="panel-header">
           <span class="panel-title-wrap">
@@ -161,6 +282,15 @@
     <main class="viewport-stage">
       <div id="globeContainer" class="globe-container"></div>
 
+      <div id="dropOverlay" class="drop-overlay hidden mono" aria-hidden="true">
+        <div class="drop-overlay-box">
+          <div class="drop-overlay-title">DROP CCSDS CDM (KVN / XML) · OMM (JSON) · TLE</div>
+          <div class="drop-overlay-sub">PROCESSED 100% LOCALLY — ZERO NETWORK UPLOAD</div>
+        </div>
+      </div>
+
+      <div id="consoleToast" class="console-toast hidden mono" role="status" aria-live="polite"></div>
+
       <div class="hud-top-stack">
         <div class="hud-tier2">
           <div class="hud-tier2-row hud-sim-row">
@@ -169,6 +299,7 @@
               <option value="tcas_cooperative">TCAS · Cooperative</option>
               <option value="tcas_silent">TCAS · Silent Peer</option>
               <option value="tcas_spoofed">TCAS · Spoofed Peer</option>
+              <option value="custom_swarm">Custom Swarm</option>
             </select>
 
             <div class="arm-selector" role="group" aria-label="Autonomy Benchmark Arm">
@@ -211,6 +342,8 @@
               <button type="button" id="toggleDimBtn" class="view-btn mono" data-mode="3d">3D / 2D</button>
               <button type="button" id="toggleCloudsBtn" class="view-btn mono active" aria-pressed="true">CLOUDS</button>
               <button type="button" id="exportCzmlBtn" class="view-btn mono">EXPORT CZML</button>
+              <button type="button" id="shareLinkBtn" class="view-btn mono" title="Copy permalink hash to clipboard">SHARE LINK</button>
+              <button type="button" id="recClipBtn" class="view-btn mono" title="Record 6-second 60fps WebM clip">REC 6S CLIP</button>
             </div>
             <span id="rendererBadge" class="renderer-badge mono">INIT</span>
           </div>
@@ -266,8 +399,48 @@
           <button type="button" class="filter-pill mono active" data-filter="ALL" aria-pressed="true">ALL</button>
           <button type="button" class="filter-pill mono" data-filter="FLAGGED" aria-pressed="false">CLAMPED/REJ</button>
           <button type="button" class="filter-pill mono" data-filter="CONJ" aria-pressed="false">CONJ</button>
+          <div class="audit-mode-tabs" role="group" aria-label="Audit panel view">
+            <button type="button" class="tab-pill mono active" data-audit-view="split" aria-pressed="true">SPLIT</button>
+            <button type="button" class="tab-pill mono" data-audit-view="audit" aria-pressed="false">AUDIT</button>
+            <button type="button" class="tab-pill mono" data-audit-view="bplane" aria-pressed="false">B-PLANE</button>
+          </div>
         </div>
         <div id="auditList" class="audit-list mono"></div>
+        <div id="bplaneSection" class="bplane-section">
+          <div class="bplane-head mono">
+            <span id="bplaneTitle">B-PLANE TARGET &amp; TRADE SPACE</span>
+            <span id="bplaneStatusTag" class="bplane-status-tag">STANDBY</span>
+          </div>
+          <div id="bplaneActiveView" class="bplane-active hidden">
+            <div class="bplane-top">
+              <div id="bplaneSvgWrap" class="bplane-svg-wrap"></div>
+              <div id="bplaneStats" class="bplane-stats mono"></div>
+            </div>
+            <div id="heatmapReadout" class="heatmap-readout mono">HOVER OR CLICK LEAD ORBIT</div>
+            <div id="tradeHeatmap" class="heatmap-strip" role="group" aria-label="Lead-time trade space heatmap"></div>
+            <div class="lead-slider-row mono">
+              <label for="leadTimeSlider" id="leadTimeLabel">LEAD 1.50 ORB</label>
+              <input id="leadTimeSlider" type="range" min="0.25" max="6" step="0.25" value="1.5" aria-label="Maneuver lead time in orbits" />
+            </div>
+          </div>
+          <div id="bplaneEmptyCard" class="bplane-empty-card mono">
+            <svg class="bplane-mini-reticle" viewBox="0 0 64 64" width="54" height="54" aria-hidden="true">
+              <circle cx="32" cy="32" r="24" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1" stroke-dasharray="3 3" />
+              <circle cx="32" cy="32" r="12" fill="none" stroke="rgba(6,182,212,0.28)" stroke-width="1" />
+              <line x1="4" y1="32" x2="60" y2="32" stroke="rgba(255,255,255,0.14)" stroke-width="0.8" />
+              <line x1="32" y1="4" x2="32" y2="60" stroke="rgba(255,255,255,0.14)" stroke-width="0.8" />
+              <circle cx="32" cy="32" r="2" fill="#71717A" />
+            </svg>
+            <div class="bplane-empty-copy">
+              <div class="bplane-empty-title">NO ACTIVE CONJUNCTION</div>
+              <div class="bplane-empty-sub">Drop CCSDS CDM / OMM / TLE on globe or inspect synthetic sample.</div>
+              <div class="bplane-empty-actions">
+                <button type="button" id="bplaneImportBtn" class="ops-btn mono">DROP / IMPORT</button>
+                <button type="button" id="bplaneSampleBtn" class="ops-btn ops-btn-cyan mono">TRY SAMPLE CDM</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section class="panel charts-panel">

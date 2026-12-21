@@ -30,6 +30,10 @@ VIEWER_FILES = (
     "globe.js",
     "charts.js",
     "earth-data.js",
+    "astro.js",
+    "bplane.js",
+    "live.js",
+    "parsers.js",
 )
 TOKEN_REWRITE_FILES = frozenset({"index.html", "styles.css"})
 CALLBACK_CHECK_FILES = frozenset({"globe.js", "app.js"})

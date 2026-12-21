@@ -29,9 +29,9 @@ function createVantablackEarthCanvas(width = 2048, height = 1024) {
   }
   ctx.stroke();
 
-  ctx.fillStyle = "#13161B";
-  ctx.strokeStyle = "#242B35";
-  ctx.lineWidth = 1.3;
+  ctx.fillStyle = "#151920";
+  ctx.strokeStyle = "#3D4A5C";
+  ctx.lineWidth = 1.25;
   for (const ring of WORLD_POLYGONS) {
     ctx.beginPath();
     ring.forEach(([lon, lat], idx) => {
@@ -310,6 +310,51 @@ function interpolateSatAt(timeline, satId, t_s) {
   };
 }
 
+function createAuroraCanvas(auroraPoints, width = 1024, height = 512) {
+  if (!Array.isArray(auroraPoints) || !auroraPoints.length) {
+    return null;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, width, height);
+  ctx.globalCompositeOperation = "lighter";
+
+  for (const pt of auroraPoints) {
+    const lon = Number(pt.lon_deg);
+    const lat = Number(pt.lat_deg);
+    const intensity = Math.max(0, Math.min(1, Number(pt.intensity) || 0));
+    if (!Number.isFinite(lon) || !Number.isFinite(lat) || intensity <= 0.01) continue;
+    const xBase = ((wrapLon(lon) + 180) / 360) * width;
+    const y = ((90 - lat) / 180) * height;
+    const cosLat = Math.max(0.28, Math.cos((lat * Math.PI) / 180));
+    const rBase = 10 + intensity * 14;
+    const rx = Math.min(68, rBase / cosLat);
+    const ry = rBase * 0.72;
+    const alpha = Math.min(0.26, 0.05 + intensity * 0.21);
+
+    for (const shiftX of [0, -width, width]) {
+      const x = xBase + shiftX;
+      if (x + rx < 0 || x - rx > width) continue;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(rx / ry, 1);
+      const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, ry);
+      grad.addColorStop(0, `rgba(16, 185, 129, ${alpha.toFixed(3)})`);
+      grad.addColorStop(0.5, `rgba(6, 182, 212, ${(alpha * 0.55).toFixed(3)})`);
+      grad.addColorStop(1, "rgba(6, 182, 212, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, ry, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  ctx.globalCompositeOperation = "source-over";
+  return canvas;
+}
+
 function canUseWebGL() {
   try {
     const probe = document.createElement("canvas");
@@ -352,6 +397,10 @@ export class GlobeController {
     this._lastDeclutterMs = 0;
     this.cloudLayer = null;
     this.cloudLayerBucket = -1;
+    this.auroraPoints = [];
+    this.auroraCanvas = null;
+    this.auroraLayer = null;
+    this._auroraVersion = 0;
     this.referenceFrame = "FIXED";
     this.relativeTargetId = "OPT-1";
     this.ricKeepoutEntity = null;
@@ -415,9 +464,10 @@ export class GlobeController {
     viewer.scene.globe.enableLighting = false;
     if (viewer.scene.skyAtmosphere) {
       try {
-        viewer.scene.skyAtmosphere.hueShift = 0.0;
-        viewer.scene.skyAtmosphere.saturationShift = -0.94;
-        viewer.scene.skyAtmosphere.brightnessShift = -0.68;
+        viewer.scene.skyAtmosphere.show = true;
+        viewer.scene.skyAtmosphere.hueShift = -0.04;
+        viewer.scene.skyAtmosphere.saturationShift = -0.62;
+        viewer.scene.skyAtmosphere.brightnessShift = -0.46;
         if ("perFragmentAtmosphere" in viewer.scene.skyAtmosphere) {
           viewer.scene.skyAtmosphere.perFragmentAtmosphere = true;
         }
@@ -1077,7 +1127,7 @@ export class GlobeController {
             })
           );
         }
-      } else if (cue.delivered_via === "GS" && this.bundle.ground_stations.length) {
+      } else if (cue.delivered_via === "GS" && (this.bundle.ground_stations || []).length) {
         const gs = this.bundle.ground_stations[0];
         this.extraEntities.push(
           this.viewer.entities.add({
@@ -1129,6 +1179,56 @@ export class GlobeController {
     this.cloudsVisible = Boolean(visible);
     if (this.mode === "cesium" && this.cloudLayer) {
       this.cloudLayer.show = this.cloudsVisible;
+      return;
+    }
+    this._renderCanvas();
+  }
+
+  getCanvas() {
+    if (this.mode === "cesium" && this.viewer && this.viewer.scene) {
+      return this.viewer.scene.canvas;
+    }
+    return this.canvas;
+  }
+
+  forceRender() {
+    if (this.mode === "cesium" && this.viewer && this.viewer.scene) {
+      this.viewer.scene.render();
+      return;
+    }
+    this._renderCanvas();
+  }
+
+  async setAuroraPoints(points) {
+    this.auroraPoints = Array.isArray(points) ? points : [];
+    const version = ++this._auroraVersion;
+    this.auroraCanvas = createAuroraCanvas(this.auroraPoints, 1024, 512);
+    await this.readyPromise;
+    if (version !== this._auroraVersion) return;
+
+    if (this.mode === "cesium" && this.viewer) {
+      if (this.auroraLayer) {
+        this.viewer.imageryLayers.remove(this.auroraLayer, true);
+        this.auroraLayer = null;
+      }
+      if (!this.auroraCanvas) return;
+      const Cesium = this.cesium;
+      const url = this.auroraCanvas.toDataURL("image/png");
+      const provider = Cesium.SingleTileImageryProvider.fromUrl
+        ? await Cesium.SingleTileImageryProvider.fromUrl(url, {
+            rectangle: Cesium.Rectangle.MAX_VALUE,
+          })
+        : new Cesium.SingleTileImageryProvider({
+            url,
+            rectangle: Cesium.Rectangle.MAX_VALUE,
+            tileWidth: this.auroraCanvas.width,
+            tileHeight: this.auroraCanvas.height,
+          });
+      if (version !== this._auroraVersion) return;
+      const layer = this.viewer.imageryLayers.addImageryProvider(provider);
+      layer.alpha = 0.72;
+      layer.brightness = 1.15;
+      this.auroraLayer = layer;
       return;
     }
     this._renderCanvas();
@@ -1733,6 +1833,13 @@ export class GlobeController {
         const cH = (cg.lat_max - cg.lat_min) * pxPerDeg;
         ctx.drawImage(this.cloudCanvas, ox, cTop, fullW, cH);
       }
+      if (this.auroraCanvas) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.78;
+        ctx.drawImage(this.auroraCanvas, ox, topY, fullW, mapH);
+        ctx.restore();
+      }
     }
 
     ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
@@ -1750,15 +1857,15 @@ export class GlobeController {
     const cx = w / 2;
     const cy = h / 2;
 
-    // Restrained monochrome atmospheric limb glow
-    const limb = ctx.createRadialGradient(cx, cy, Math.max(1, r * 0.94), cx, cy, r + 18);
-    limb.addColorStop(0, "rgba(255, 255, 255, 0.0)");
-    limb.addColorStop(0.55, "rgba(212, 212, 216, 0.11)");
-    limb.addColorStop(0.75, "rgba(6, 182, 212, 0.045)");
+    // Crisp thin hairline zinc-cyan atmospheric rim glow without washing out void space
+    const limb = ctx.createRadialGradient(cx, cy, Math.max(1, r * 0.985), cx, cy, r + 9);
+    limb.addColorStop(0, "rgba(0, 0, 0, 0.0)");
+    limb.addColorStop(0.22, "rgba(212, 212, 216, 0.22)");
+    limb.addColorStop(0.45, "rgba(6, 182, 212, 0.14)");
     limb.addColorStop(1, "rgba(0, 0, 0, 0.0)");
     ctx.fillStyle = limb;
     ctx.beginPath();
-    ctx.arc(cx, cy, r + 18, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r + 9, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.save();
@@ -1795,9 +1902,9 @@ export class GlobeController {
       ctx.stroke();
     }
 
-    ctx.fillStyle = "#13161B";
-    ctx.strokeStyle = "#242B35";
-    ctx.lineWidth = 1.0;
+    ctx.fillStyle = "#151920";
+    ctx.strokeStyle = "#3D4A5C";
+    ctx.lineWidth = 1.15;
     for (const ring of WORLD_POLYGONS) {
       ctx.beginPath();
       let anyVisible = false;
@@ -1869,11 +1976,39 @@ export class GlobeController {
       }
     }
 
+    if (this.auroraPoints && this.auroraPoints.length) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const glowRad = Math.max(5, r * 0.065);
+      for (const pt of this.auroraPoints) {
+        const intensity = Math.max(0, Math.min(1, Number(pt.intensity) || 0));
+        if (intensity <= 0.01) continue;
+        const p = this._project(pt.lon_deg, pt.lat_deg, w, h);
+        if (!p.visible) continue;
+        const a = Math.min(0.24, 0.04 + intensity * 0.2);
+        const rad = glowRad * (0.7 + intensity * 0.65);
+        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+        grad.addColorStop(0, `rgba(16, 185, 129, ${a.toFixed(3)})`);
+        grad.addColorStop(0.5, `rgba(6, 182, 212, ${(a * 0.55).toFixed(3)})`);
+        grad.addColorStop(1, "rgba(6, 182, 212, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     ctx.restore();
     ctx.beginPath();
+    ctx.arc(cx, cy, r + 2.0, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(6, 182, 212, 0.14)";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.beginPath();
     ctx.arc(cx, cy, r + 0.5, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
-    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = "rgba(186, 224, 232, 0.36)";
+    ctx.lineWidth = 0.85;
     ctx.stroke();
   }
 

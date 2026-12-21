@@ -1,5 +1,27 @@
 import { renderTelemetryCharts } from "./charts.js";
 import { GlobeController } from "./globe.js";
+import {
+  parseOrbitalFile,
+  pairOmmEncounter,
+  computeConsistencyScore,
+  createSampleCdmBundle,
+} from "./parsers.js";
+import {
+  RE_EARTH_M,
+  gmstFromDate,
+  simulateCustomSwarm,
+} from "./astro.js";
+import {
+  projectToBPlane,
+  solveAvoidanceBurn,
+  computeTradeSpace,
+  buildEncounterBundle,
+  buildEncounterReceipt,
+} from "./bplane.js";
+import {
+  fetchLiveSpaceWeather,
+  fetchLiveConjunctions,
+} from "./live.js";
 
 const USE_LIVE_API =
   new URLSearchParams(window.location.search).get("live") === "1" ||
@@ -33,6 +55,7 @@ const SCENARIO_ALIASES = {
   dual_operator_tcas: { scenario: "tcas_cooperative", fdirReplay: "nominal" },
   tcas_silent: { scenario: "tcas_silent", fdirReplay: "nominal" },
   tcas_spoofed: { scenario: "tcas_spoofed", fdirReplay: "nominal" },
+  custom_swarm: { scenario: "custom_swarm", fdirReplay: "nominal" },
   nominal: { scenario: "swarm", fdirReplay: "nominal" },
   bias_naive: { scenario: "swarm", fdirReplay: "bias_naive" },
   bias_consensus: { scenario: "swarm", fdirReplay: "bias_consensus" },
@@ -40,6 +63,73 @@ const SCENARIO_ALIASES = {
   actuator_fault: { scenario: "swarm", fdirReplay: "actuator_fault" },
   thruster_loe_40: { scenario: "swarm", fdirReplay: "actuator_fault" },
 };
+
+const GS_PRESETS = Object.freeze({
+  Singapore: { lat: 1.35, lon: 103.82 },
+  Tokyo: { lat: 35.68, lon: 139.65 },
+  Munich: { lat: 48.14, lon: 11.58 },
+  "Palo Alto": { lat: 37.44, lon: -122.14 },
+});
+
+const VALID_SCENARIOS = new Set(["swarm", "tcas_cooperative", "tcas_silent", "tcas_spoofed", "custom_swarm"]);
+const VALID_ARMS = new Set(["A", "B", "C"]);
+const VALID_FAULTS = new Set(["GROUND_BLACKOUT", "OPTICAL_DROPOUT", "ADVERSARIAL_PROPOSAL", "SEU_WATCHDOG"]);
+const VALID_FDIR = new Set(["nominal", "bias_naive", "bias_consensus", "actuator_fault"]);
+const MAX_ORBITAL_FILE_BYTES = 5 * 1024 * 1024;
+const WGS84_E2 = (1 / 298.257223563) * (2 - 1 / 298.257223563);
+
+function clampNum(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function parseHashState() {
+  const raw = (window.location.hash || "").replace(/^#/, "");
+  if (!raw || !raw.includes("v=1")) return null;
+  const params = new URLSearchParams(raw);
+  if (params.get("v") !== "1") return null;
+
+  const out = {};
+  const scen = (params.get("scenario") || "").trim().toLowerCase();
+  if (VALID_SCENARIOS.has(scen)) out.scenario = scen;
+  const arm = (params.get("arm") || "").trim().toUpperCase();
+  if (VALID_ARMS.has(arm)) out.arm = arm;
+  if (params.has("seed")) out.seed = Math.round(clampNum(params.get("seed"), 0, 99999, 42));
+  if (params.has("faults")) {
+    out.faults = params
+      .get("faults")
+      .split(",")
+      .map((f) => f.trim().toUpperCase())
+      .filter((f) => VALID_FAULTS.has(f));
+  }
+  const fdir = (params.get("fdir") || "").trim().toLowerCase();
+  if (VALID_FDIR.has(fdir)) out.fdirReplay = fdir;
+  const frame = (params.get("frame") || "").trim().toUpperCase();
+  if (frame === "FIXED" || frame === "RIC") out.referenceFrame = frame;
+  const target = (params.get("target") || "").trim();
+  if (target && target.length <= 40) out.relativeTargetId = target;
+  if (params.has("t")) out.t_s = clampNum(params.get("t"), 0, 172800, 0);
+  if (params.has("clouds")) out.cloudsVisible = params.get("clouds") !== "0";
+  const view = (params.get("view") || "").trim().toLowerCase();
+  if (view === "equatorial" || view === "singapore") out.viewPreset = view;
+  const mode = (params.get("mode") || "").trim().toLowerCase();
+  if (mode === "live" || mode === "replay") out.dataMode = mode;
+  if (params.has("lead")) out.leadOrbits = clampNum(params.get("lead"), 0.25, 6.0, 1.5);
+  if (params.has("cs_alt")) {
+    const preset = params.get("cs_gs") || "Singapore";
+    out.customSwarm = {
+      altitudeKm: clampNum(params.get("cs_alt"), 160, 36000, 550),
+      inclinationDeg: clampNum(params.get("cs_inc"), 0, 180, 53),
+      numSats: Math.round(clampNum(params.get("cs_sats"), 2, 36, 8)),
+      fovDeg: clampNum(params.get("cs_fov"), 2, 120, 20),
+      gsPreset: Object.prototype.hasOwnProperty.call(GS_PRESETS, preset) ? preset : "Custom",
+      gsLatDeg: clampNum(params.get("cs_lat"), -90, 90, 1.35),
+      gsLonDeg: clampNum(params.get("cs_lon"), -180, 180, 103.82),
+    };
+  }
+  return out;
+}
 
 function parseInitialScenario() {
   const raw = new URLSearchParams(window.location.search).get("scenario");
@@ -65,6 +155,29 @@ const state = {
   fdirReplay: "nominal",
   referenceFrame: "FIXED",
   relativeTargetId: "OPT-1",
+  viewPreset: "equatorial",
+  dataMode: "replay",
+  dragScale: 1.0,
+  liveWeather: null,
+  liveConjunctions: null,
+  activeEncounter: null,
+  activeEncounterSource: null,
+  activeOmmCatalog: null,
+  activeSolution: null,
+  activeTradeSpace: null,
+  activeReceipt: null,
+  leadOrbits: 1.5,
+  auditViewMode: "split",
+  customSwarm: {
+    altitudeKm: 550,
+    inclinationDeg: 53,
+    numSats: 8,
+    fovDeg: 20,
+    gsPreset: "Singapore",
+    gsLatDeg: 1.35,
+    gsLonDeg: 103.82,
+  },
+  isRecording: false,
   bundle: null,
   benchmark: null,
   t_s: 0,
@@ -78,6 +191,10 @@ const state = {
   lastFrameIdx: -1,
   lastRafMs: 0,
 };
+
+let toastTimerId = null;
+let encounterReloadTimerId = null;
+let dragDepth = 0;
 
 const dom = {
   consoleShell: document.getElementById("consoleShell"),
@@ -127,6 +244,66 @@ const dom = {
   errorBanner: document.getElementById("simErrorBanner"),
   noticeBanner: document.getElementById("staticNoticeBanner"),
   apiModeBadge: document.getElementById("apiModeBadge"),
+  modeReplayBtn: document.getElementById("modeReplayBtn"),
+  modeLiveBtn: document.getElementById("modeLiveBtn"),
+  flightOpsOriginTag: document.getElementById("flightOpsOriginTag"),
+  orbitalFileInput: document.getElementById("orbitalFileInput"),
+  importOrbitalBtn: document.getElementById("importOrbitalBtn"),
+  sampleCdmBtn: document.getElementById("sampleCdmBtn"),
+  exportReceiptBtn: document.getElementById("exportReceiptBtn"),
+  solverMetaRow: document.getElementById("solverMetaRow"),
+  solverBackendBadge: document.getElementById("solverBackendBadge"),
+  consistencyDetails: document.getElementById("consistencyDetails"),
+  consistencyBadge: document.getElementById("consistencyBadge"),
+  consistencyFlagsList: document.getElementById("consistencyFlagsList"),
+  ommSelectorPanel: document.getElementById("ommSelectorPanel"),
+  ommCatalogTag: document.getElementById("ommCatalogTag"),
+  ommWarnTag: document.getElementById("ommWarnTag"),
+  ommObjASelect: document.getElementById("ommObjASelect"),
+  ommObjBSelect: document.getElementById("ommObjBSelect"),
+  ommAnalyzeBtn: document.getElementById("ommAnalyzeBtn"),
+  liveOrbitPanel: document.getElementById("liveOrbitPanel"),
+  swpcStatusTag: document.getElementById("swpcStatusTag"),
+  liveKpVal: document.getElementById("liveKpVal"),
+  liveScaleVal: document.getElementById("liveScaleVal"),
+  liveDragVal: document.getElementById("liveDragVal"),
+  liveFlareVal: document.getElementById("liveFlareVal"),
+  liveAuroraVal: document.getElementById("liveAuroraVal"),
+  liveSrcVal: document.getElementById("liveSrcVal"),
+  swpcAlertsWrap: document.getElementById("swpcAlertsWrap"),
+  swpcAlertsList: document.getElementById("swpcAlertsList"),
+  refreshLiveBtn: document.getElementById("refreshLiveBtn"),
+  liveConjList: document.getElementById("liveConjList"),
+  customSwarmPanel: document.getElementById("customSwarmPanel"),
+  customSwarmTag: document.getElementById("customSwarmTag"),
+  csAltInput: document.getElementById("csAltInput"),
+  csIncInput: document.getElementById("csIncInput"),
+  csSatsInput: document.getElementById("csSatsInput"),
+  csFovInput: document.getElementById("csFovInput"),
+  csGsPreset: document.getElementById("csGsPreset"),
+  csGsLatInput: document.getElementById("csGsLatInput"),
+  csGsLonInput: document.getElementById("csGsLonInput"),
+  buildCustomSwarmBtn: document.getElementById("buildCustomSwarmBtn"),
+  customSwarmMetrics: document.getElementById("customSwarmMetrics"),
+  dropOverlay: document.getElementById("dropOverlay"),
+  consoleToast: document.getElementById("consoleToast"),
+  viewportStage: document.querySelector(".viewport-stage"),
+  shareLinkBtn: document.getElementById("shareLinkBtn"),
+  recClipBtn: document.getElementById("recClipBtn"),
+  auditPanel: document.querySelector(".audit-panel"),
+  bplaneSection: document.getElementById("bplaneSection"),
+  bplaneTitle: document.getElementById("bplaneTitle"),
+  bplaneStatusTag: document.getElementById("bplaneStatusTag"),
+  bplaneActiveView: document.getElementById("bplaneActiveView"),
+  bplaneSvgWrap: document.getElementById("bplaneSvgWrap"),
+  bplaneStats: document.getElementById("bplaneStats"),
+  heatmapReadout: document.getElementById("heatmapReadout"),
+  tradeHeatmap: document.getElementById("tradeHeatmap"),
+  leadTimeSlider: document.getElementById("leadTimeSlider"),
+  leadTimeLabel: document.getElementById("leadTimeLabel"),
+  bplaneEmptyCard: document.getElementById("bplaneEmptyCard"),
+  bplaneImportBtn: document.getElementById("bplaneImportBtn"),
+  bplaneSampleBtn: document.getElementById("bplaneSampleBtn"),
   loadingOverlay: document.getElementById("simLoadingOverlay"),
   shieldBackendTag: document.getElementById("shieldBackendTag"),
   cntApproved: document.getElementById("cntApproved"),
@@ -211,6 +388,1109 @@ function showNotice(msg) {
   dom.noticeBanner.classList.remove("hidden");
 }
 
+function showToast(msg, tone = "info", durationMs = 2400) {
+  if (!dom.consoleToast) return;
+  if (toastTimerId !== null) {
+    clearTimeout(toastTimerId);
+    toastTimerId = null;
+  }
+  dom.consoleToast.textContent = msg;
+  dom.consoleToast.className = `console-toast mono${tone === "warn" ? " warn" : tone === "alert" ? " alert" : ""}`;
+  if (durationMs > 0) {
+    toastTimerId = setTimeout(() => {
+      dom.consoleToast.classList.add("hidden");
+      toastTimerId = null;
+    }, durationMs);
+  }
+}
+
+function formatPc(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n <= 0) return "<1e-12";
+  if (n < 1e-12) return "<1e-12";
+  if (n >= 0.01) return n.toFixed(3);
+  return n.toExponential(1);
+}
+
+function formatMiss(meters) {
+  const n = Number(meters);
+  if (!Number.isFinite(n)) return "--";
+  if (Math.abs(n) >= 1000) return `${(n / 1000).toFixed(2)} km`;
+  return `${n.toFixed(0)} m`;
+}
+
+function lagrangeInterpVec3(cartesian, t) {
+  if (!Array.isArray(cartesian) || cartesian.length < 8) return null;
+  const n = Math.floor(cartesian.length / 4);
+  let idx = 0;
+  while (idx + 1 < n && cartesian[(idx + 1) * 4] < t) idx += 1;
+  const start = Math.max(0, Math.min(n - Math.min(4, n), idx - 1));
+  const count = Math.min(4, n - start);
+  const out = [0, 0, 0];
+  for (let i = 0; i < count; i += 1) {
+    const ti = cartesian[(start + i) * 4];
+    let li = 1;
+    for (let j = 0; j < count; j += 1) {
+      if (i === j) continue;
+      const tj = cartesian[(start + j) * 4];
+      li *= (t - tj) / (ti - tj);
+    }
+    out[0] += li * cartesian[(start + i) * 4 + 1];
+    out[1] += li * cartesian[(start + i) * 4 + 2];
+    out[2] += li * cartesian[(start + i) * 4 + 3];
+  }
+  return out;
+}
+
+function extractEncounterFromTcasBundle(bundle) {
+  if (!bundle || !bundle.tcas_meta || !Array.isArray(bundle.czml)) return null;
+  const tcaS = Number(bundle.tcas_meta.tca_s);
+  const pktA = bundle.czml.find((p) => p && p.id === "OP-A-UNMITIGATED");
+  const pktB = bundle.czml.find((p) => p && p.id === "OP-B-UNMITIGATED");
+  const cA = pktA && pktA.position && pktA.position.cartesian;
+  const cB = pktB && pktB.position && pktB.position.cartesian;
+  if (!Array.isArray(cA) || !Array.isArray(cB) || !Number.isFinite(tcaS)) return null;
+
+  const r1 = lagrangeInterpVec3(cA, tcaS);
+  const r2 = lagrangeInterpVec3(cB, tcaS);
+  const dt = 1.0;
+  const r1p = lagrangeInterpVec3(cA, tcaS + dt);
+  const r1m = lagrangeInterpVec3(cA, tcaS - dt);
+  const r2p = lagrangeInterpVec3(cB, tcaS + dt);
+  const r2m = lagrangeInterpVec3(cB, tcaS - dt);
+  if (!r1 || !r2 || !r1p || !r1m || !r2p || !r2m) return null;
+
+  const v1 = [(r1p[0] - r1m[0]) / (2 * dt), (r1p[1] - r1m[1]) / (2 * dt), (r1p[2] - r1m[2]) / (2 * dt)];
+  const v2 = [(r2p[0] - r2m[0]) / (2 * dt), (r2p[1] - r2m[1]) / (2 * dt), (r2p[2] - r2m[2]) / (2 * dt)];
+
+  const tubes = Array.isArray(bundle.reachability_tubes)
+    ? bundle.reachability_tubes.filter((tb) => tb && tb.is_tca)
+    : [];
+  const tubeToCov = (tube) => {
+    if (tube && Array.isArray(tube.semi_axes_ric_m) && tube.semi_axes_ric_m.length === 3) {
+      const s0 = Math.max(1, Number(tube.semi_axes_ric_m[0]) / 3);
+      const s1 = Math.max(1, Number(tube.semi_axes_ric_m[1]) / 3);
+      const s2 = Math.max(1, Number(tube.semi_axes_ric_m[2]) / 3);
+      return [
+        [s0 * s0, 0, 0],
+        [0, s1 * s1, 0],
+        [0, 0, s2 * s2],
+      ];
+    }
+    return [
+      [2500, 0, 0],
+      [0, 14400, 0],
+      [0, 0, 900],
+    ];
+  };
+  const tubeA = tubes.find((tb) => String(tb.sat_id).includes("OP-A"));
+  const tubeB = tubes.find((tb) => String(tb.sat_id).includes("OP-B"));
+
+  const epochIso =
+    (bundle.czml[0] && bundle.czml[0].clock && bundle.czml[0].clock.interval
+      ? bundle.czml[0].clock.interval.split("/")[0]
+      : "2026-06-01T00:00:00Z");
+  const epochMs = Date.parse(epochIso) || Date.UTC(2026, 5, 1, 0, 0, 0);
+  const tcaUtc = new Date(epochMs + tcaS * 1000).toISOString();
+  const missM = Math.hypot(r2[0] - r1[0], r2[1] - r1[1], r2[2] - r1[2]);
+
+  const encounter = {
+    kind: "encounter",
+    source_format: "TCAS_BUNDLE_REPLAY",
+    data_origin: "TCAS BUNDLE REPLAY",
+    filename: "",
+    title: `OP-A/EO-01 vs OP-B/CMP-07 (${Math.round(missM)} m TCAS)`,
+    tca_utc: tcaUtc,
+    creation_utc: new Date(epochMs).toISOString(),
+    miss_distance_m: missM,
+    hbr_m: 20.0,
+    obj1: {
+      name: "EO-01",
+      id: "OP-A/EO-01",
+      catalog_name: "TCAS",
+      r_eci_m: r1,
+      v_eci_ms: v1,
+      cov_rtn_m2: tubeToCov(tubeA),
+      cov_method: "REACHABILITY_TUBE_3SIG",
+      maneuverable: "YES",
+      bstar: 0,
+      cd_a_m: 0.02,
+      cov_missing_off_diag: true,
+    },
+    obj2: {
+      name: "CMP-07",
+      id: "OP-B/CMP-07",
+      catalog_name: "TCAS",
+      r_eci_m: r2,
+      v_eci_ms: v2,
+      cov_rtn_m2: tubeToCov(tubeB),
+      cov_method: "REACHABILITY_TUBE_3SIG",
+      maneuverable: bundle.tcas_meta.peer_mode === "cooperative" ? "YES" : "NO",
+      bstar: 0,
+      cd_a_m: 0.02,
+      cov_missing_off_diag: true,
+    },
+    consistency: null,
+  };
+  encounter.consistency = computeConsistencyScore(encounter);
+  return encounter;
+}
+
+function renderConsistencyAndSolver() {
+  const enc = state.activeEncounter;
+  if (!enc) {
+    if (dom.solverMetaRow) dom.solverMetaRow.classList.add("hidden");
+    if (dom.consistencyDetails) dom.consistencyDetails.classList.add("hidden");
+    if (dom.exportReceiptBtn) dom.exportReceiptBtn.disabled = true;
+    if (dom.flightOpsOriginTag) dom.flightOpsOriginTag.textContent = "LOCAL";
+    return;
+  }
+  if (dom.flightOpsOriginTag) {
+    dom.flightOpsOriginTag.textContent = enc.data_origin || "LOCAL";
+  }
+  if (dom.solverMetaRow && dom.solverBackendBadge) {
+    const backend = (state.activeSolution && state.activeSolution.solver_backend) || "JS-BPLANE-SOCP (WASM pending CI)";
+    const fullText = `SOLVER: ${backend}`;
+    dom.solverBackendBadge.textContent = fullText;
+    dom.solverBackendBadge.title = fullText;
+    dom.solverMetaRow.classList.remove("hidden");
+  }
+  if (dom.exportReceiptBtn) {
+    dom.exportReceiptBtn.disabled = !state.activeReceipt;
+  }
+  const c = enc.consistency || computeConsistencyScore(enc);
+  enc.consistency = c;
+  if (dom.consistencyDetails && dom.consistencyBadge && dom.consistencyFlagsList) {
+    const cls = c.score >= 90 ? "grade-a" : c.score >= 60 ? "grade-warn" : "grade-bad";
+    dom.consistencyBadge.className = `consistency-badge mono ${cls}`;
+    const flagSuffix = c.flags.length ? ` · ${c.flags.length} FLAG${c.flags.length === 1 ? "" : "S"}` : "";
+    dom.consistencyBadge.textContent = `CONSISTENCY ${c.score}/100 ${c.grade}${flagSuffix}`;
+    if (!c.flags.length) {
+      dom.consistencyFlagsList.innerHTML = `<li class="ok">All ephemeris, covariance PSD, and velocity checks passed.</li>`;
+    } else {
+      dom.consistencyFlagsList.innerHTML = c.flags
+        .map((f) => `<li class="${escapeHtml(f.severity === "severe" ? "severe" : "warning")}">[${escapeHtml(f.code)}] ${escapeHtml(f.message)}</li>`)
+        .join("");
+    }
+    dom.consistencyDetails.classList.remove("hidden");
+  }
+}
+
+function renderBPlanePanel() {
+  if (!dom.bplaneActiveView || !dom.bplaneEmptyCard || !dom.bplaneStatusTag) return;
+  const enc = state.activeEncounter;
+  const sol = state.activeSolution;
+  const ts = state.activeTradeSpace;
+
+  if (!enc || !sol || !ts) {
+    dom.bplaneActiveView.classList.add("hidden");
+    dom.bplaneEmptyCard.classList.remove("hidden");
+    dom.bplaneStatusTag.className = "bplane-status-tag";
+    dom.bplaneStatusTag.textContent = "STANDBY";
+    if (dom.bplaneTitle) dom.bplaneTitle.textContent = "B-PLANE TARGET & TRADE SPACE";
+    return;
+  }
+
+  dom.bplaneEmptyCard.classList.add("hidden");
+  dom.bplaneActiveView.classList.remove("hidden");
+  if (dom.bplaneTitle) {
+    const tag = state.activeEncounterSource === "tcas" ? "TCAS B-PLANE" : (enc.data_origin === "SYNTHETIC SAMPLE" ? "SAMPLE B-PLANE" : "CDM B-PLANE");
+    dom.bplaneTitle.textContent = tag;
+  }
+  dom.bplaneStatusTag.className = `bplane-status-tag ${sol.cleared ? "cleared" : "alert"}`;
+  dom.bplaneStatusTag.textContent = sol.cleared
+    ? `CLEARED${sol.drag_scale > 1.001 ? ` · ${sol.drag_scale.toFixed(2)}×D` : ""}`
+    : "BELOW TARGET";
+
+  const bp = projectToBPlane(enc);
+  const scale2 = sol.drag_scale * sol.drag_scale;
+  const s1 = bp.sigma1_m * sol.drag_scale;
+  const s2 = bp.sigma2_m * sol.drag_scale;
+  const thetaDeg = (bp.theta_rad * 180) / Math.PI;
+  const [xi0, zeta0] = bp.miss_bplane_m;
+  const [px, pz] = sol.post_miss_bplane_m;
+  const maxCoord = Math.max(
+    1150,
+    Math.abs(xi0),
+    Math.abs(zeta0),
+    Math.abs(px),
+    Math.abs(pz),
+    s1 * 3.1,
+    sol.hbr_m * 2
+  );
+  const spanM = maxCoord * 1.18;
+  const W = 176;
+  const H = 124;
+  const cx = W / 2;
+  const cy = H / 2;
+  const halfPlot = Math.min(W, H) * 0.44;
+  const k = halfPlot / spanM;
+  const toSvg = (x, z) => [cx + x * k, cy - z * k];
+
+  const [xPre, yPre] = toSvg(xi0, zeta0);
+  const [xPost, yPost] = toSvg(px, pz);
+  const rx1 = Math.max(1.2, s1 * k);
+  const ry1 = Math.max(1.2, s2 * k);
+  const rx3 = Math.max(2.5, 3 * s1 * k);
+  const ry3 = Math.max(2.5, 3 * s2 * k);
+  const hbrR = Math.max(2.2, sol.hbr_m * k);
+  const kozR = Math.max(4, 1000 * k);
+  const spanLabel = formatMiss(spanM);
+  const rot = (-thetaDeg).toFixed(2);
+  const covNote = scale2 > 1.001 ? `3σ (${sol.drag_scale.toFixed(2)}×)` : "3σ";
+
+  dom.bplaneSvgWrap.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Encounter B-plane target plot">
+      <defs>
+        <marker id="bpArrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse">
+          <path d="M 0 0 L 6 3 L 0 6 z" fill="#06B6D4" />
+        </marker>
+      </defs>
+      <rect x="0" y="0" width="${W}" height="${H}" fill="#000000" />
+      <line x1="6" y1="${cy}" x2="${W - 6}" y2="${cy}" stroke="rgba(255,255,255,0.12)" stroke-width="0.7" />
+      <line x1="${cx}" y1="6" x2="${cx}" y2="${H - 6}" stroke="rgba(255,255,255,0.12)" stroke-width="0.7" />
+      <circle cx="${cx}" cy="${cy}" r="${kozR.toFixed(1)}" fill="rgba(239,68,68,0.06)" stroke="rgba(239,68,68,0.38)" stroke-width="0.75" stroke-dasharray="2.5 2.5" />
+      <circle cx="${cx}" cy="${cy}" r="${hbrR.toFixed(1)}" fill="rgba(239,68,68,0.32)" stroke="#EF4444" stroke-width="0.8" />
+      <g transform="translate(${xPre.toFixed(1)} ${yPre.toFixed(1)}) rotate(${rot})">
+        <ellipse cx="0" cy="0" rx="${rx3.toFixed(1)}" ry="${ry3.toFixed(1)}" fill="rgba(255,255,255,0.025)" stroke="rgba(212,212,216,0.45)" stroke-width="0.75" stroke-dasharray="3 2" />
+        <ellipse cx="0" cy="0" rx="${rx1.toFixed(1)}" ry="${ry1.toFixed(1)}" fill="rgba(245,158,11,0.09)" stroke="rgba(245,158,11,0.72)" stroke-width="0.8" />
+      </g>
+      <line x1="${xPre.toFixed(1)}" y1="${yPre.toFixed(1)}" x2="${xPost.toFixed(1)}" y2="${yPost.toFixed(1)}" stroke="#06B6D4" stroke-width="1.2" marker-end="url(#bpArrow)" />
+      <g transform="translate(${xPre.toFixed(1)} ${yPre.toFixed(1)})">
+        <line x1="-3.2" y1="-3.2" x2="3.2" y2="3.2" stroke="#EF4444" stroke-width="1.2" />
+        <line x1="3.2" y1="-3.2" x2="-3.2" y2="3.2" stroke="#EF4444" stroke-width="1.2" />
+      </g>
+      <circle cx="${xPost.toFixed(1)}" cy="${yPost.toFixed(1)}" r="3.0" fill="#06B6D4" stroke="#000000" stroke-width="0.9" />
+      <text x="6" y="10" fill="#71717A" font-size="6.8" font-family="JetBrains Mono, monospace">ζ (N) · ${escapeHtml(covNote)}</text>
+      <text x="${W - 6}" y="${cy - 3}" text-anchor="end" fill="#71717A" font-size="6.8" font-family="JetBrains Mono, monospace">ξ (T)</text>
+      <text x="${W - 6}" y="${H - 5}" text-anchor="end" fill="#71717A" font-size="6.6" font-family="JetBrains Mono, monospace">±${escapeHtml(spanLabel)}</text>
+      <text x="6" y="${H - 5}" fill="#EF4444" font-size="6.4" font-family="JetBrains Mono, monospace">× PRE</text>
+      <text x="31" y="${H - 5}" fill="#06B6D4" font-size="6.4" font-family="JetBrains Mono, monospace">● POST</text>
+    </svg>
+  `;
+
+  dom.bplaneStats.innerHTML = `
+    <div class="bp-stat"><span>PRE MISS</span><b class="alert">${escapeHtml(formatMiss(sol.pre_miss_m))}</b></div>
+    <div class="bp-stat"><span>POST MISS</span><b class="cyan">${escapeHtml(formatMiss(sol.post_miss_m))}</b></div>
+    <div class="bp-stat"><span>Δv MAG</span><b>${escapeHtml(sol.dv_mag_ms.toFixed(3))} m/s</b></div>
+    <div class="bp-stat"><span>Pc(F) PRE</span><b class="${sol.pre_pc_foster > 1e-4 ? "alert" : "warn"}">${escapeHtml(formatPc(sol.pre_pc_foster))}</b></div>
+    <div class="bp-stat"><span>Pc(F) POST</span><b class="${sol.post_pc_foster <= 1e-6 ? "ok" : "warn"}">${escapeHtml(formatPc(sol.post_pc_foster))}</b></div>
+    <div class="bp-stat"><span>Pc(C) POST</span><b class="${sol.post_pc_chan <= 1e-6 ? "ok" : "warn"}">${escapeHtml(formatPc(sol.post_pc_chan))}</b></div>
+  `;
+
+  const points = ts.points || [];
+  const dvs = points.map((p) => p.dv_mag_ms);
+  const minDv = Math.min(...dvs, 0);
+  const maxDv = Math.max(...dvs, 1e-6);
+  const heatFrag = document.createDocumentFragment();
+  points.forEach((pt) => {
+    const norm = Math.max(0, Math.min(1, (pt.dv_mag_ms - minDv) / Math.max(1e-6, maxDv - minDv)));
+    let bg;
+    if (!pt.cleared) {
+      bg = "rgba(239, 68, 68, 0.48)";
+    } else if (norm < 0.33) {
+      bg = `rgba(16, 185, 129, ${(0.28 + (1 - norm) * 0.32).toFixed(2)})`;
+    } else if (norm < 0.68) {
+      bg = `rgba(6, 182, 212, ${(0.24 + (1 - norm) * 0.28).toFixed(2)})`;
+    } else {
+      bg = `rgba(245, 158, 11, ${(0.24 + norm * 0.34).toFixed(2)})`;
+    }
+    const cell = document.createElement("button");
+    cell.type = "button";
+    cell.className = `heatmap-cell mono${Math.abs(pt.lead_orbits - state.leadOrbits) < 0.01 ? " active" : ""}`;
+    cell.style.background = bg;
+    cell.title = `${pt.lead_orbits} orb · Δv ${pt.dv_mag_ms.toFixed(3)} m/s · Pc(F) ${formatPc(pt.post_pc_foster)}`;
+    cell.innerHTML = `<span>${escapeHtml(pt.lead_orbits >= 1 && Number.isInteger(pt.lead_orbits) ? String(pt.lead_orbits) : String(pt.lead_orbits).replace("0.", "."))}</span>`;
+    cell.addEventListener("mouseenter", () => {
+      if (dom.heatmapReadout) {
+        dom.heatmapReadout.textContent = `${pt.lead_orbits.toFixed(2)} orb · Δv ${pt.dv_mag_ms.toFixed(3)} m/s · Pc ${formatPc(pt.post_pc_foster)}${pt.cleared ? " · CLR" : " · LOW"}`;
+      }
+    });
+    cell.addEventListener("click", () => {
+      setLeadOrbits(pt.lead_orbits, { immediate3d: true });
+    });
+    heatFrag.appendChild(cell);
+  });
+  dom.tradeHeatmap.replaceChildren(heatFrag);
+
+  const leadMin = Math.round(sol.lead_time_s / 60);
+  if (dom.leadTimeSlider) dom.leadTimeSlider.value = String(state.leadOrbits);
+  if (dom.leadTimeLabel) dom.leadTimeLabel.textContent = `LEAD ${state.leadOrbits.toFixed(2)}O (${leadMin}m)`;
+  if (dom.heatmapReadout) {
+    dom.heatmapReadout.textContent = `OPT ${ts.recommended_lead_orbits}O · CUR ${state.leadOrbits.toFixed(2)}O · Δv ${sol.dv_mag_ms.toFixed(3)} m/s · Pc ${formatPc(sol.post_pc_foster)}`;
+  }
+}
+
+async function refreshEncounterReceipt(encounter, solution) {
+  try {
+    const receipt = await buildEncounterReceipt(encounter, solution);
+    if (state.activeEncounter === encounter && state.activeSolution === solution) {
+      state.activeReceipt = receipt;
+      renderConsistencyAndSolver();
+      renderAuditStream();
+    }
+  } catch (err) {
+    console.warn("Encounter receipt SHA-256 unavailable:", err);
+    state.activeReceipt = null;
+    renderConsistencyAndSolver();
+  }
+}
+
+async function loadEncounterBundleOnGlobe(encounter, solution, { preserveOffset = false } = {}) {
+  const prevTcaS =
+    state.bundle && state.bundle.tcas_meta ? Number(state.bundle.tcas_meta.tca_s || 0) : null;
+  const offsetFromTca = preserveOffset && prevTcaS !== null ? state.t_s - prevTcaS : 0;
+
+  const bundle = buildEncounterBundle(encounter, solution);
+  if (state.activeEncounterSource === "tcas" && state.bundle && state.bundle.wire_packets) {
+    bundle.wire_packets = state.bundle.wire_packets;
+    bundle.dual_signed_receipt = state.bundle.dual_signed_receipt;
+    bundle.tcas_meta.peer_mode = state.bundle.tcas_meta.peer_mode || "cooperative";
+  }
+
+  state.bundle = bundle;
+  state.playing = false;
+  dom.playPauseBtn.textContent = "PLAY";
+  dom.playPauseBtn.classList.remove("playing");
+  dom.envIdTag.textContent = bundle.envelope.envelope_id;
+  updateFdirHud(bundle);
+  syncScenarioUi(bundle);
+  renderScrubberTicks(bundle);
+
+  await globe.loadBundle(bundle);
+  state.referenceFrame = "RIC";
+  const primaryId = bundle.sat_specs[0] ? bundle.sat_specs[0].sat_id : globe.relativeTargetId;
+  state.relativeTargetId = primaryId;
+  syncRelativeTargetOptions(bundle);
+  syncFrameButtons();
+  globe.setReferenceFrame("RIC", primaryId);
+
+  const newTcaS = Number(bundle.tcas_meta.tca_s || 0);
+  const maxT = bundle.timeline.length ? bundle.timeline[bundle.timeline.length - 1].t_s : newTcaS;
+  state.t_s = preserveOffset
+    ? Math.max(0, Math.min(maxT, newTcaS + offsetFromTca))
+    : Math.min(maxT, newTcaS);
+  state.lastFrameIdx = -1;
+  updateHudAndTime(true);
+}
+
+function scheduleEncounterGlobeReload(immediate = false) {
+  if (encounterReloadTimerId !== null) {
+    clearTimeout(encounterReloadTimerId);
+    encounterReloadTimerId = null;
+  }
+  const run = () => {
+    encounterReloadTimerId = null;
+    if (!state.activeEncounter || !state.activeSolution) return;
+    loadEncounterBundleOnGlobe(state.activeEncounter, state.activeSolution, { preserveOffset: true });
+  };
+  if (immediate) run();
+  else encounterReloadTimerId = setTimeout(run, 120);
+}
+
+function setLeadOrbits(nextLead, { immediate3d = false } = {}) {
+  const lead = clampNum(nextLead, 0.25, 6.0, 1.5);
+  state.leadOrbits = lead;
+  if (!state.activeEncounter) return;
+  const sol = solveAvoidanceBurn(state.activeEncounter, {
+    leadOrbits: lead,
+    dragScale: state.dragScale,
+  });
+  state.activeSolution = sol;
+  renderBPlanePanel();
+  renderConsistencyAndSolver();
+  refreshEncounterReceipt(state.activeEncounter, sol);
+  scheduleEncounterGlobeReload(immediate3d);
+}
+
+async function activateEncounter(
+  encounter,
+  { source = "custom", keepCurrentGlobe = false, initialLeadOrbits = null } = {}
+) {
+  const ts = computeTradeSpace(encounter, { dragScale: state.dragScale });
+  const chosenLead = initialLeadOrbits !== null
+    ? clampNum(initialLeadOrbits, 0.25, 6.0, ts.recommended_lead_orbits)
+    : ts.recommended_lead_orbits;
+  const sol = solveAvoidanceBurn(encounter, {
+    leadOrbits: chosenLead,
+    dragScale: state.dragScale,
+  });
+
+  state.activeEncounter = encounter;
+  state.activeEncounterSource = source;
+  state.activeTradeSpace = ts;
+  state.leadOrbits = chosenLead;
+  state.activeSolution = sol;
+  state.activeReceipt = null;
+
+  renderConsistencyAndSolver();
+  renderBPlanePanel();
+  refreshEncounterReceipt(encounter, sol);
+
+  if (!keepCurrentGlobe) {
+    const originLbl = encounter.data_origin === "SYNTHETIC SAMPLE" ? "SYNTHETIC SAMPLE" : (encounter.source_format || "USER FILE");
+    showNotice(`${originLbl}: ${encounter.title} · Pre ${formatMiss(sol.pre_miss_m)} -> Post ${formatMiss(sol.post_miss_m)} (Δv ${sol.dv_mag_ms.toFixed(3)} m/s). Processed locally.`);
+    await loadEncounterBundleOnGlobe(encounter, sol, { preserveOffset: false });
+  }
+}
+
+function clearEncounter() {
+  state.activeEncounter = null;
+  state.activeEncounterSource = null;
+  state.activeTradeSpace = null;
+  state.activeSolution = null;
+  state.activeReceipt = null;
+  renderConsistencyAndSolver();
+  renderBPlanePanel();
+}
+
+function renderOmmSelectorPanel(catalog) {
+  if (!dom.ommSelectorPanel || !dom.ommObjASelect || !dom.ommObjBSelect) return;
+  if (!catalog || !Array.isArray(catalog.objects) || catalog.objects.length < 2) {
+    dom.ommSelectorPanel.classList.add("hidden");
+    return;
+  }
+  const makeOpts = () => {
+    const frag = document.createDocumentFragment();
+    catalog.objects.forEach((obj, idx) => {
+      const opt = document.createElement("option");
+      opt.value = String(idx);
+      opt.textContent = `${obj.OBJECT_NAME || obj.NORAD_CAT_ID} (${obj.NORAD_CAT_ID})`;
+      frag.appendChild(opt);
+    });
+    return frag;
+  };
+  dom.ommObjASelect.replaceChildren(makeOpts());
+  dom.ommObjBSelect.replaceChildren(makeOpts());
+  dom.ommObjASelect.value = "0";
+  dom.ommObjBSelect.value = "1";
+  if (dom.ommCatalogTag) {
+    dom.ommCatalogTag.textContent = `${catalog.source_format} · ${catalog.objects.length} OBJ`;
+  }
+  if (dom.ommWarnTag) {
+    dom.ommWarnTag.textContent = catalog.warnings && catalog.warnings.length ? `${catalog.warnings.length} WARN` : "";
+    dom.ommWarnTag.title = (catalog.warnings || []).join(" | ");
+  }
+  dom.ommSelectorPanel.classList.remove("hidden");
+}
+
+async function handleOrbitalText(text, filename = "") {
+  showError("");
+  try {
+    const parsed = parseOrbitalFile(text, filename);
+    if (parsed.kind === "encounter") {
+      state.activeOmmCatalog = null;
+      renderOmmSelectorPanel(null);
+      await activateEncounter(parsed, { source: "custom", keepCurrentGlobe: false });
+      showToast(`LOADED ${filename || parsed.source_format}`, "info");
+      return;
+    }
+    if (parsed.kind === "omm_catalog") {
+      if (parsed.objects.length < 2) {
+        showError(`Catalog "${filename || "file"}" has only ${parsed.objects.length} object. Provide at least 2 objects to screen a conjunction.`);
+        return;
+      }
+      state.activeOmmCatalog = parsed;
+      renderOmmSelectorPanel(parsed);
+      const enc = pairOmmEncounter(parsed.objects[0], parsed.objects[1]);
+      enc.filename = filename || "";
+      enc.data_origin = "USER_FILE";
+      await activateEncounter(enc, { source: "custom", keepCurrentGlobe: false });
+      if (parsed.warnings && parsed.warnings.length) {
+        showNotice(`USER CATALOG (${parsed.warnings[0]}) · Screened ${enc.title}.`);
+      }
+      showToast(`SCREENED ${parsed.objects[0].OBJECT_NAME} VS ${parsed.objects[1].OBJECT_NAME}`, "info");
+    }
+  } catch (err) {
+    showError(`Orbital file error: ${err.message || err}`);
+    showToast("INVALID ORBITAL FILE", "alert");
+  }
+}
+
+async function loadSyntheticSampleCdm() {
+  const sample = createSampleCdmBundle();
+  state.activeOmmCatalog = null;
+  renderOmmSelectorPanel(null);
+  await activateEncounter(sample.encounter, { source: "custom", keepCurrentGlobe: false });
+  showToast("SYNTHETIC SAMPLE CDM LOADED", "info");
+}
+
+function renderLiveOrbitPanel() {
+  const w = state.liveWeather;
+  const c = state.liveConjunctions;
+  if (dom.swpcStatusTag) {
+    if (!w) {
+      dom.swpcStatusTag.textContent = "FETCHING...";
+    } else if (w.status === "OFFLINE") {
+      dom.swpcStatusTag.textContent = "OFFLINE";
+    } else if (w.status === "PARTIAL") {
+      dom.swpcStatusTag.textContent = `PARTIAL${w.storm_scale ? ` · ${w.storm_scale}` : ""}`;
+    } else {
+      dom.swpcStatusTag.textContent = `LIVE SWPC · ${w.storm_scale || "--"} Kp ${w.kp_index !== null ? w.kp_index : "--"}`;
+    }
+  }
+  if (dom.liveKpVal) dom.liveKpVal.textContent = w && w.kp_index !== null ? String(w.kp_index) : "--";
+  if (dom.liveScaleVal) {
+    dom.liveScaleVal.textContent = w && w.storm_scale ? w.storm_scale : "--";
+    dom.liveScaleVal.className = w && w.storm_scale && w.storm_scale !== "G0" ? (w.storm_scale >= "G3" ? "alert" : "warn") : (w && w.storm_scale === "G0" ? "ok" : "");
+  }
+  if (dom.liveDragVal) dom.liveDragVal.textContent = w && w.drag_multiplier !== null ? `${w.drag_multiplier.toFixed(2)}×` : "--";
+  if (dom.liveFlareVal) {
+    const fc = w && w.latest_flare ? (w.latest_flare.max_class || w.latest_flare.current_class || "--") : "--";
+    dom.liveFlareVal.textContent = fc;
+  }
+  if (dom.liveAuroraVal) dom.liveAuroraVal.textContent = w ? String((w.aurora_points || []).length) : "0";
+  if (dom.liveSrcVal) dom.liveSrcVal.textContent = w ? (w.status === "OFFLINE" ? "OFFLINE" : w.status) : "--";
+
+  if (dom.swpcAlertsWrap && dom.swpcAlertsList) {
+    const alerts = (w && Array.isArray(w.alerts)) ? w.alerts : [];
+    if (!alerts.length) {
+      dom.swpcAlertsWrap.classList.add("hidden");
+      dom.swpcAlertsList.innerHTML = "";
+    } else {
+      dom.swpcAlertsWrap.classList.remove("hidden");
+      dom.swpcAlertsList.innerHTML = alerts
+        .map((a) => {
+          const head = a.product_id ? `<b>${escapeHtml(a.product_id)}</b> ` : "";
+          const dt = a.issue_datetime ? `(${escapeHtml(a.issue_datetime.slice(5, 16).replace("T", " "))}Z) ` : "";
+          const snippet = String(a.message || "").replace(/\s+/g, " ").slice(0, 140);
+          return `<li>${head}${dt}${escapeHtml(snippet)}</li>`;
+        })
+        .join("");
+    }
+  }
+
+  if (dom.liveConjList) {
+    if (!c) {
+      dom.liveConjList.innerHTML = `<div class="live-conj-pending">Checking cached conjunction feed...</div>`;
+    } else if (c.status === "LIVE_CACHE" && c.conjunctions.length) {
+      dom.liveConjList.innerHTML = c.conjunctions
+        .slice(0, 8)
+        .map((item) => {
+          const rangeStr = formatMiss(item.min_range_m);
+          const pcStr = item.max_probability !== null && item.max_probability !== undefined
+            ? formatPc(item.max_probability)
+            : "--";
+          return `
+            <div class="live-conj-item">
+              <b>${escapeHtml(item.obj1.name)} vs ${escapeHtml(item.obj2.name)}</b>
+              <span>TCA ${escapeHtml(item.tca_utc.slice(5, 19).replace("T", " "))}Z · ${escapeHtml(rangeStr)} · Pc ${escapeHtml(pcStr)}</span>
+            </div>
+          `;
+        })
+        .join("");
+    } else {
+      dom.liveConjList.innerHTML = `
+        <div class="live-conj-pending">
+          <span>PENDING CRON SYNC · DROP CDM OR TRY SAMPLE</span>
+          <button type="button" id="liveSampleCdmBtn" class="ops-btn ops-btn-cyan mono">LOAD SYNTHETIC SAMPLE</button>
+        </div>
+      `;
+      const btn = document.getElementById("liveSampleCdmBtn");
+      if (btn) btn.addEventListener("click", () => loadSyntheticSampleCdm());
+    }
+  }
+}
+
+async function enterLiveOrbitMode() {
+  state.dataMode = "live";
+  if (dom.modeReplayBtn) {
+    dom.modeReplayBtn.classList.remove("active");
+    dom.modeReplayBtn.setAttribute("aria-pressed", "false");
+  }
+  if (dom.modeLiveBtn) {
+    dom.modeLiveBtn.classList.add("active");
+    dom.modeLiveBtn.setAttribute("aria-pressed", "true");
+  }
+  if (dom.liveOrbitPanel) dom.liveOrbitPanel.classList.remove("hidden");
+  renderLiveOrbitPanel();
+
+  const [weather, conj] = await Promise.all([
+    fetchLiveSpaceWeather(),
+    fetchLiveConjunctions("../data/live-conjunctions.json"),
+  ]);
+  if (state.dataMode !== "live") return;
+
+  state.liveWeather = weather;
+  state.liveConjunctions = conj;
+  state.dragScale = weather && Number.isFinite(weather.drag_multiplier) ? weather.drag_multiplier : 1.0;
+
+  renderLiveOrbitPanel();
+  await globe.setAuroraPoints(weather ? weather.aurora_points : []);
+
+  if (state.activeEncounter) {
+    const ts = computeTradeSpace(state.activeEncounter, { dragScale: state.dragScale });
+    const sol = solveAvoidanceBurn(state.activeEncounter, {
+      leadOrbits: state.leadOrbits,
+      dragScale: state.dragScale,
+    });
+    state.activeTradeSpace = ts;
+    state.activeSolution = sol;
+    renderBPlanePanel();
+    renderConsistencyAndSolver();
+    refreshEncounterReceipt(state.activeEncounter, sol);
+    if (state.activeEncounterSource === "custom") {
+      scheduleEncounterGlobeReload(true);
+    }
+  }
+  const toastLbl = weather.status === "OFFLINE" ? "SWPC OFFLINE" : `LIVE SWPC · ${weather.storm_scale || "--"}`;
+  showToast(toastLbl, weather.status === "OFFLINE" ? "warn" : "info");
+}
+
+function enterReplayMode() {
+  state.dataMode = "replay";
+  state.dragScale = 1.0;
+  if (dom.modeReplayBtn) {
+    dom.modeReplayBtn.classList.add("active");
+    dom.modeReplayBtn.setAttribute("aria-pressed", "true");
+  }
+  if (dom.modeLiveBtn) {
+    dom.modeLiveBtn.classList.remove("active");
+    dom.modeLiveBtn.setAttribute("aria-pressed", "false");
+  }
+  if (dom.liveOrbitPanel) dom.liveOrbitPanel.classList.add("hidden");
+  globe.setAuroraPoints([]);
+
+  if (state.activeEncounter) {
+    const ts = computeTradeSpace(state.activeEncounter, { dragScale: 1.0 });
+    const sol = solveAvoidanceBurn(state.activeEncounter, {
+      leadOrbits: state.leadOrbits,
+      dragScale: 1.0,
+    });
+    state.activeTradeSpace = ts;
+    state.activeSolution = sol;
+    renderBPlanePanel();
+    renderConsistencyAndSolver();
+    refreshEncounterReceipt(state.activeEncounter, sol);
+    if (state.activeEncounterSource === "custom") {
+      scheduleEncounterGlobeReload(true);
+    }
+  }
+}
+
+function readCustomSwarmInputs() {
+  const alt = clampNum(dom.csAltInput && dom.csAltInput.value, 160, 36000, 550);
+  const inc = clampNum(dom.csIncInput && dom.csIncInput.value, 0, 180, 53);
+  const sats = Math.round(clampNum(dom.csSatsInput && dom.csSatsInput.value, 2, 36, 8));
+  const fov = clampNum(dom.csFovInput && dom.csFovInput.value, 2, 120, 20);
+  const gsLat = clampNum(dom.csGsLatInput && dom.csGsLatInput.value, -90, 90, 1.35);
+  const gsLon = clampNum(dom.csGsLonInput && dom.csGsLonInput.value, -180, 180, 103.82);
+  const gsPreset = (dom.csGsPreset && dom.csGsPreset.value) || "Custom";
+  state.customSwarm = {
+    altitudeKm: alt,
+    inclinationDeg: inc,
+    numSats: sats,
+    fovDeg: fov,
+    gsPreset,
+    gsLatDeg: gsLat,
+    gsLonDeg: gsLon,
+  };
+  if (dom.csAltInput) dom.csAltInput.value = String(alt);
+  if (dom.csIncInput) dom.csIncInput.value = String(inc);
+  if (dom.csSatsInput) dom.csSatsInput.value = String(sats);
+  if (dom.csFovInput) dom.csFovInput.value = String(fov);
+  if (dom.csGsLatInput) dom.csGsLatInput.value = String(gsLat);
+  if (dom.csGsLonInput) dom.csGsLonInput.value = String(gsLon);
+  return state.customSwarm;
+}
+
+function syncCustomSwarmInputs() {
+  const cfg = state.customSwarm;
+  if (dom.csAltInput) dom.csAltInput.value = String(cfg.altitudeKm);
+  if (dom.csIncInput) dom.csIncInput.value = String(cfg.inclinationDeg);
+  if (dom.csSatsInput) dom.csSatsInput.value = String(cfg.numSats);
+  if (dom.csFovInput) dom.csFovInput.value = String(cfg.fovDeg);
+  if (dom.csGsPreset) dom.csGsPreset.value = cfg.gsPreset || "Custom";
+  if (dom.csGsLatInput) dom.csGsLatInput.value = String(cfg.gsLatDeg);
+  if (dom.csGsLonInput) dom.csGsLonInput.value = String(cfg.gsLonDeg);
+}
+
+function buildCustomSwarmBundle(sim, cfg) {
+  const timeline = sim.timeline || [];
+  const startIso = timeline.length ? timeline[0].epoch_utc : "2026-06-01T00:00:00Z";
+  const endIso = timeline.length ? timeline[timeline.length - 1].epoch_utc : "2026-06-02T00:00:00Z";
+  const interval = `${startIso}/${endIso}`;
+  const durationS = timeline.length ? timeline[timeline.length - 1].t_s : 86400;
+
+  const czml = [
+    {
+      id: "document",
+      name: `Sovrelt Custom Swarm (${cfg.numSats} SC @ ${cfg.altitudeKm} km)`,
+      version: "1.0",
+      clock: {
+        interval,
+        currentTime: startIso,
+        multiplier: 120,
+        range: "LOOP_STOP",
+        step: "SYSTEM_CLOCK_MULTIPLIER",
+      },
+    },
+  ];
+
+  const gmstTable = timeline.map((f) => gmstFromDate(f.epoch_utc));
+  for (const spec of sim.sat_specs) {
+    const isScout = spec.role !== "OPTICAL_IMAGER";
+    const cartesian = [];
+    for (let i = 0; i < timeline.length; i += 1) {
+      const f = timeline[i];
+      const st = f.sats[spec.sat_id];
+      if (!st) continue;
+      const lat = (st.lat_deg * Math.PI) / 180;
+      const lon = (st.lon_deg * Math.PI) / 180;
+      const altM = st.alt_km * 1000;
+      const sinL = Math.sin(lat);
+      const cosL = Math.cos(lat);
+      const nVal = RE_EARTH_M / Math.sqrt(1 - WGS84_E2 * sinL * sinL);
+      const xE = (nVal + altM) * cosL * Math.cos(lon);
+      const yE = (nVal + altM) * cosL * Math.sin(lon);
+      const zE = (nVal * (1 - WGS84_E2) + altM) * sinL;
+      const gmst = gmstTable[i];
+      const cg = Math.cos(gmst);
+      const sg = Math.sin(gmst);
+      cartesian.push(
+        f.t_s,
+        Math.round((cg * xE - sg * yE) * 10) / 10,
+        Math.round((sg * xE + cg * yE) * 10) / 10,
+        Math.round(zE * 10) / 10
+      );
+    }
+    czml.push({
+      id: spec.sat_id,
+      name: spec.sat_id,
+      availability: interval,
+      properties: { role: spec.role, brandColor: isScout ? "#06B6D4" : "#FFFFFF" },
+      position: {
+        epoch: startIso,
+        referenceFrame: "INERTIAL",
+        interpolationAlgorithm: "LAGRANGE",
+        interpolationDegree: 5,
+        cartesian,
+      },
+      point: {
+        color: { rgba: isScout ? [6, 182, 212, 255] : [255, 255, 255, 255] },
+        pixelSize: isScout ? 7 : 6,
+      },
+      path: {
+        material: { solidColor: { color: { rgba: isScout ? [6, 182, 212, 160] : [212, 212, 216, 120] } } },
+        width: 1.2,
+        leadTime: 0,
+        trailTime: Math.min(durationS, 3600),
+      },
+      label: {
+        text: spec.sat_id,
+        fillColor: { rgba: isScout ? [6, 182, 212, 255] : [255, 255, 255, 255] },
+        scale: 0.65,
+        pixelOffset: { cartesian2: [10, -10] },
+      },
+    });
+  }
+
+  const lastFleet = timeline.length ? timeline[timeline.length - 1].fleet : { usable_captures: 0, captures_attempted: 0, wasted_downlink_mb: 0 };
+  const gs = {
+    station_id: sim.ground_station.station_id,
+    name: sim.ground_station.name,
+    lat_deg: sim.ground_station.lat_deg,
+    lon_deg: sim.ground_station.lon_deg,
+    min_elevation_deg: sim.ground_station.min_el_deg || 10,
+  };
+
+  return {
+    czml,
+    timeline,
+    sat_specs: sim.sat_specs,
+    ground_stations: [gs],
+    envelope: { ...DEFAULT_ENVELOPE, envelope_id: `walker-${cfg.numSats}sc-${cfg.altitudeKm}km` },
+    events: [],
+    cues: [],
+    verdicts: [],
+    cloud_grid: null,
+    backend: "js-walker-j2",
+    arm: "CUSTOM",
+    seed: state.seed,
+    faults: [],
+    custom_metrics: sim.metrics,
+    report: {
+      seed: state.seed,
+      arm_id: "CUSTOM_SWARM",
+      total_captures_attempted: lastFleet.captures_attempted,
+      usable_captures: lastFleet.usable_captures,
+      usable_imagery_ratio: sim.metrics.est_cloud_yield_pct / 100,
+      unique_events_captured: lastFleet.usable_captures,
+      cue_to_capture_median_s: 0,
+      cue_to_capture_p95_s: 0,
+      wasted_downlink_mb: lastFleet.wasted_downlink_mb,
+      total_dv_ms: 0,
+      slew_energy_wh: 0,
+      invariant_violations: 0,
+      watchdog_recoveries: 0,
+      shield_approved: 0,
+      shield_clamped: 0,
+      shield_rejected: 0,
+      shield_p99_ms: 0,
+      time_to_isolate_s: null,
+      false_positive_abort_rate: 0,
+      delta_v_overhead_ms: 0,
+      fdir_mode_counts: {},
+      bogus_avoidance_burns: 0,
+      consensus_enabled: false,
+      stale_packets_dropped: 0,
+    },
+  };
+}
+
+function renderCustomSwarmMetrics(metrics) {
+  if (!dom.customSwarmMetrics || !metrics) return;
+  const dl = metrics.downlink_bottleneck || "--";
+  const dlCls = dl === "CRITICAL" ? "alert" : (dl === "HIGH" || dl === "MODERATE" ? "warn" : "ok");
+  const ce = Number(metrics.conjunction_exposure_idx || 0);
+  const ceCls = ce >= 65 ? "alert" : (ce >= 35 ? "warn" : "ok");
+  dom.customSwarmMetrics.innerHTML = `
+    <div class="cs-kv"><span>MAX REV</span><b>${escapeHtml(`${metrics.max_revisit_gap_min}m`)}</b></div>
+    <div class="cs-kv"><span>MED REV</span><b>${escapeHtml(`${metrics.median_revisit_min}m`)}</b></div>
+    <div class="cs-kv"><span>GS CNT</span><b>${escapeHtml(`${metrics.gs_contact_pct}%`)}</b></div>
+    <div class="cs-kv"><span>CLD YLD</span><b class="ok">${escapeHtml(`${metrics.est_cloud_yield_pct}%`)}</b></div>
+    <div class="cs-kv"><span>DOWNLINK</span><b class="${dlCls}">${escapeHtml(dl)}</b></div>
+    <div class="cs-kv"><span>CONJ EXP</span><b class="${ceCls}">${escapeHtml(ce.toFixed(1))}</b></div>
+  `;
+  if (dom.customSwarmTag) {
+    dom.customSwarmTag.textContent = `${metrics.total_sats} SC · ${metrics.orbital_period_min}m`;
+  }
+}
+
+async function buildAndLoadCustomSwarm({ initialT = null } = {}) {
+  const cfg = readCustomSwarmInputs();
+  dom.loadingOverlay.classList.remove("hidden");
+  showError("");
+  try {
+    const sim = simulateCustomSwarm({
+      altitudeKm: cfg.altitudeKm,
+      inclinationDeg: cfg.inclinationDeg,
+      numSats: cfg.numSats,
+      fovDeg: cfg.fovDeg,
+      gsLatDeg: cfg.gsLatDeg,
+      gsLonDeg: cfg.gsLonDeg,
+      durationHours: 24,
+      stepS: 120,
+      seed: state.seed,
+    });
+    const bundle = buildCustomSwarmBundle(sim, cfg);
+    state.scenario = "custom_swarm";
+    state.bundle = bundle;
+    state.playing = false;
+    dom.playPauseBtn.textContent = "PLAY";
+    dom.playPauseBtn.classList.remove("playing");
+    syncToggleControls();
+    clearEncounter();
+    renderCustomSwarmMetrics(sim.metrics);
+    if (dom.customSwarmPanel) dom.customSwarmPanel.classList.remove("hidden");
+    showNotice(`CUSTOM SWARM: ${cfg.numSats} SC @ ${cfg.altitudeKm} km, ${cfg.inclinationDeg}° inc, FOV ${cfg.fovDeg}° · GS (${cfg.gsLatDeg.toFixed(2)}°, ${cfg.gsLonDeg.toFixed(2)}°).`);
+    dom.envIdTag.textContent = bundle.envelope.envelope_id;
+    updateFdirHud(bundle);
+    syncScenarioUi(bundle);
+    renderScrubberTicks(bundle);
+    await globe.loadBundle(bundle);
+    state.referenceFrame = "FIXED";
+    state.relativeTargetId = bundle.sat_specs[0].sat_id;
+    syncRelativeTargetOptions(bundle);
+    syncFrameButtons();
+    globe.setReferenceFrame("FIXED", state.relativeTargetId);
+    const maxT = bundle.timeline.length ? bundle.timeline[bundle.timeline.length - 1].t_s : 0;
+    state.t_s = initialT !== null ? Math.max(0, Math.min(maxT, initialT)) : 0;
+    globe.centerOnConstellation(state.t_s, { instant: true });
+    state.lastFrameIdx = -1;
+    updateHudAndTime(true);
+    showToast(`BUILT ${cfg.numSats}-SC WALKER SWARM`, "info");
+  } catch (err) {
+    showError(`Custom swarm build failed: ${err.message || err}`);
+  } finally {
+    dom.loadingOverlay.classList.add("hidden");
+  }
+}
+
+function serializeHashState() {
+  const params = new URLSearchParams();
+  params.set("v", "1");
+  params.set("scenario", state.scenario);
+  params.set("arm", state.arm);
+  params.set("seed", String(state.seed));
+  if (state.faults.size) {
+    params.set("faults", Array.from(state.faults).sort().join(","));
+  }
+  if (state.fdirReplay && state.fdirReplay !== "nominal") {
+    params.set("fdir", state.fdirReplay);
+  }
+  params.set("frame", state.referenceFrame);
+  params.set("target", state.relativeTargetId);
+  params.set("t", String(Math.round(state.t_s)));
+  params.set("clouds", state.cloudsVisible ? "1" : "0");
+  params.set("view", state.viewPreset);
+  params.set("mode", state.dataMode);
+  params.set("lead", String(state.leadOrbits));
+  if (state.scenario === "custom_swarm") {
+    const c = state.customSwarm;
+    params.set("cs_alt", String(c.altitudeKm));
+    params.set("cs_inc", String(c.inclinationDeg));
+    params.set("cs_sats", String(c.numSats));
+    params.set("cs_fov", String(c.fovDeg));
+    params.set("cs_lat", String(c.gsLatDeg));
+    params.set("cs_lon", String(c.gsLonDeg));
+    params.set("cs_gs", c.gsPreset || "Custom");
+  }
+  return `#${params.toString()}`;
+}
+
+async function copyShareLink() {
+  const hash = serializeHashState();
+  try {
+    window.history.replaceState(null, "", hash);
+  } catch {
+    window.location.hash = hash;
+  }
+  const fullUrl = window.location.href;
+  let copied = false;
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      copied = true;
+    } catch {
+      copied = false;
+    }
+  }
+  if (!copied) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = fullUrl;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      copied = document.execCommand("copy");
+      ta.remove();
+    } catch {
+      copied = false;
+    }
+  }
+  if (dom.shareLinkBtn) {
+    dom.shareLinkBtn.classList.add("copied");
+    dom.shareLinkBtn.textContent = "COPIED";
+    setTimeout(() => {
+      dom.shareLinkBtn.classList.remove("copied");
+      dom.shareLinkBtn.textContent = "SHARE LINK";
+    }, 1800);
+  }
+  showToast(copied ? "PERMALINK COPIED" : "HASH UPDATED IN URL", "info");
+}
+
+function recordSixSecondClip() {
+  if (state.isRecording) return;
+  const canvas = globe.getCanvas ? globe.getCanvas() : dom.globeContainer.querySelector("canvas");
+  if (!canvas || typeof canvas.captureStream !== "function" || typeof window.MediaRecorder !== "function") {
+    showToast("RECORDING UNSUPPORTED IN THIS BROWSER", "warn", 3200);
+    return;
+  }
+  const mimeCandidates = [
+    "video/webm;codecs=vp9",
+    "video/webm;codecs=vp8",
+    "video/webm",
+  ];
+  const mimeType = mimeCandidates.find((m) => {
+    try {
+      return window.MediaRecorder.isTypeSupported(m);
+    } catch {
+      return false;
+    }
+  });
+  let stream;
+  let recorder;
+  try {
+    stream = canvas.captureStream(60);
+    recorder = mimeType
+      ? new window.MediaRecorder(stream, { mimeType })
+      : new window.MediaRecorder(stream);
+  } catch (err) {
+    showToast("RECORDING BLOCKED BY BROWSER", "alert", 3200);
+    showError(`Canvas recording unavailable: ${err.message || err}`);
+    return;
+  }
+
+  const chunks = [];
+  let active = true;
+  state.isRecording = true;
+  if (dom.recClipBtn) {
+    dom.recClipBtn.classList.add("recording");
+    dom.recClipBtn.textContent = "REC 6s";
+    dom.recClipBtn.disabled = true;
+  }
+
+  let secsLeft = 6;
+  const countdown = setInterval(() => {
+    secsLeft -= 1;
+    if (secsLeft > 0 && dom.recClipBtn) {
+      dom.recClipBtn.textContent = `REC ${secsLeft}s`;
+    }
+  }, 1000);
+
+  const nudgeRender = () => {
+    if (!active) return;
+    try {
+      if (globe.forceRender) globe.forceRender();
+    } catch {
+      // ignore transient render errors during stop
+    }
+    requestAnimationFrame(nudgeRender);
+  };
+  requestAnimationFrame(nudgeRender);
+
+  recorder.ondataavailable = (ev) => {
+    if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+  };
+  recorder.onerror = () => {
+    active = false;
+    clearInterval(countdown);
+    state.isRecording = false;
+    stream.getTracks().forEach((tr) => tr.stop());
+    if (dom.recClipBtn) {
+      dom.recClipBtn.classList.remove("recording");
+      dom.recClipBtn.textContent = "REC 6S CLIP";
+      dom.recClipBtn.disabled = false;
+    }
+    showToast("RECORDING FAILED", "alert", 3000);
+  };
+  recorder.onstop = () => {
+    active = false;
+    clearInterval(countdown);
+    state.isRecording = false;
+    stream.getTracks().forEach((tr) => tr.stop());
+    if (dom.recClipBtn) {
+      dom.recClipBtn.classList.remove("recording");
+      dom.recClipBtn.textContent = "REC 6S CLIP";
+      dom.recClipBtn.disabled = false;
+    }
+    if (!chunks.length) {
+      showToast("EMPTY RECORDING", "warn", 2800);
+      return;
+    }
+    const blob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "sovrelt-console-6s.webm";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast("SAVED sovrelt-console-6s.webm", "info", 2600);
+  };
+
+  recorder.start(250);
+  setTimeout(() => {
+    if (recorder.state === "recording") {
+      recorder.stop();
+    }
+  }, 6000);
+}
+
 function envelopeModified(env) {
   return (
     Math.abs(env.min_dv_reserve_ms - DEFAULT_ENVELOPE.min_dv_reserve_ms) > 1e-6 ||
@@ -244,6 +1524,7 @@ function syncRelativeTargetOptions(bundle) {
     const opt = document.createElement("option");
     opt.value = spec.sat_id;
     opt.textContent = spec.sat_id;
+    opt.title = spec.sat_id;
     frag.appendChild(opt);
   }
   dom.relativeTargetSelect.replaceChildren(frag);
@@ -253,28 +1534,35 @@ function syncRelativeTargetOptions(bundle) {
     state.relativeTargetId = bundle.sat_specs[0].sat_id;
     dom.relativeTargetSelect.value = state.relativeTargetId;
   }
+  dom.relativeTargetSelect.title = dom.relativeTargetSelect.value || "RIC target spacecraft";
 }
 
 function syncScenarioUi(bundle) {
-  const tcas = Boolean(bundle && bundle.tcas_meta);
+  const tcas = Boolean(bundle && bundle.tcas_meta && state.activeEncounterSource !== "custom");
+  const isCustomSwarm = state.scenario === "custom_swarm";
+  if (dom.customSwarmPanel) {
+    dom.customSwarmPanel.classList.toggle("hidden", !isCustomSwarm);
+  }
   if (dom.scenarioTag) {
-    dom.scenarioTag.textContent = tcas ? "TCAS · 2 OP" : "SWARM · 5 SC";
+    dom.scenarioTag.textContent = tcas ? "TCAS · 2 OP" : (isCustomSwarm ? "CUSTOM" : "SWARM · 5 SC");
   }
   if (dom.fleetPanelTag) {
     const count = bundle && Array.isArray(bundle.sat_specs) ? bundle.sat_specs.length : tcas ? 2 : 5;
-    dom.fleetPanelTag.textContent = tcas ? `${count} OP · 550 KM` : `${count} SC · 550 KM`;
+    const altKm = bundle && bundle.sat_specs && bundle.sat_specs[0] ? Math.round(bundle.sat_specs[0].alt_km || 550) : 550;
+    dom.fleetPanelTag.textContent = tcas ? `${count} OP · ${altKm} KM` : `${count} SC · ${altKm} KM`;
   }
   if (dom.fdirReplayPanel) {
-    dom.fdirReplayPanel.classList.toggle("hidden", tcas);
-    if (tcas) dom.fdirReplayPanel.open = false;
+    dom.fdirReplayPanel.classList.toggle("hidden", tcas || isCustomSwarm || state.activeEncounterSource === "custom");
+    if (tcas || isCustomSwarm) dom.fdirReplayPanel.open = false;
   }
   if (dom.fdirReplaySelect) {
-    dom.fdirReplaySelect.disabled = tcas;
+    dom.fdirReplaySelect.disabled = tcas || isCustomSwarm;
   }
   if (dom.tcasHandshakePanel) {
-    dom.tcasHandshakePanel.classList.toggle("hidden", !tcas);
+    const hasPackets = Boolean(bundle && bundle.tcas_meta && Array.isArray(bundle.wire_packets) && bundle.wire_packets.length);
+    dom.tcasHandshakePanel.classList.toggle("hidden", !hasPackets);
   }
-  if (tcas) {
+  if (bundle && bundle.tcas_meta && Array.isArray(bundle.wire_packets) && bundle.wire_packets.length) {
     renderTcasHandshakePanel(bundle);
   }
 }
@@ -503,9 +1791,11 @@ function updateApiModeBadge() {
   if (USE_LIVE_API) {
     dom.apiModeBadge.textContent = "LIVE API";
     dom.apiModeBadge.classList.add("live");
+    dom.apiModeBadge.classList.remove("hidden");
   } else {
     dom.apiModeBadge.textContent = "STATIC REPLAY";
     dom.apiModeBadge.classList.remove("live");
+    dom.apiModeBadge.classList.add("hidden");
   }
 }
 
@@ -731,6 +2021,55 @@ function renderAuditStream() {
   }
 
   if (!rows.length) {
+    if (state.auditFilter === "ALL" && state.activeEncounter && state.activeSolution) {
+      const rawTca = state.bundle.tcas_meta && state.bundle.tcas_meta.tca_s;
+      const tcaS = rawTca !== null && rawTca !== undefined ? Number(rawTca) : NaN;
+      const hasTca = Number.isFinite(tcaS);
+      const timeLabel = hasTca ? formatElapsed(tcaS).slice(2) : "TCA";
+      const satId = String(
+        (state.activeEncounter.obj1 && state.activeEncounter.obj1.name) ||
+        (state.bundle.sat_specs && state.bundle.sat_specs[0] && state.bundle.sat_specs[0].sat_id) ||
+        "OP-A"
+      );
+      const decision = state.activeSolution.cleared ? "APPROVED" : "REJECTED";
+      const codeLabel = state.activeSolution.cleared ? "BPLANE_CLEARED" : "BPLANE_BELOW_TARGET";
+      const fullHash =
+        state.activeReceipt && state.activeReceipt.digest_sha256_hex
+          ? String(state.activeReceipt.digest_sha256_hex)
+          : "";
+      const hashLabel = fullHash ? fullHash.slice(0, 12) : "LOCAL";
+      const row = document.createElement("div");
+      row.className = "audit-row";
+      row.setAttribute("role", "button");
+      row.tabIndex = 0;
+      if (hasTca && Math.abs(tcaS - state.t_s) <= 30) row.classList.add("current");
+      row.innerHTML = `
+        <div class="audit-row-top">
+          <span class="audit-t">${escapeHtml(timeLabel)}</span>
+          <span class="audit-sat" title="${escapeHtml(satId)}">${escapeHtml(satId)}</span>
+          <span class="dec-badge ${escapeHtml(decision)}">${escapeHtml(decision)}</span>
+          <span class="audit-hash" title="${escapeHtml(fullHash || "Client-side B-plane verdict")}">${escapeHtml(hashLabel)}</span>
+        </div>
+        <div class="audit-codes"><span class="code-pill ${state.activeSolution.cleared ? "" : "severe"}">${escapeHtml(codeLabel)}</span></div>
+      `;
+      const activateRow = () => {
+        if (hasTca) seekTo(tcaS);
+      };
+      row.addEventListener("click", activateRow);
+      row.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " " || e.code === "Space") {
+          e.preventDefault();
+          e.stopPropagation();
+          activateRow();
+        }
+      });
+      dom.auditList.replaceChildren(row);
+      return;
+    }
+    if (state.auditFilter === "ALL" && state.scenario === "custom_swarm") {
+      dom.auditList.innerHTML = '<div class="audit-empty">Custom Walker swarm preview (unshielded).</div>';
+      return;
+    }
     dom.auditList.innerHTML = `<div class="audit-empty">No verdicts match filter "${escapeHtml(state.auditFilter)}".</div>`;
     return;
   }
@@ -945,7 +2284,15 @@ async function runSimulation({
   nextFaults = state.faults,
   nextFdirReplay = state.fdirReplay,
   resetToFixed = false,
+  initialT = null,
+  initialFrame = null,
+  initialTarget = null,
+  initialLead = null,
 } = {}) {
+  if (nextScenario === "custom_swarm") {
+    await buildAndLoadCustomSwarm({ initialT });
+    return;
+  }
   const nextSeed = Math.max(0, parseInt(dom.seedInput.value, 10) || 0);
   const faultsCopy = new Set(nextFaults);
   dom.runSimBtn.disabled = true;
@@ -1035,11 +2382,37 @@ async function runSimulation({
     dom.playPauseBtn.classList.remove("playing");
     dom.envIdTag.textContent = bundle.envelope.envelope_id;
     updateFdirHud(bundle);
+
+    state.activeOmmCatalog = null;
+    renderOmmSelectorPanel(null);
+    if (bundle.tcas_meta) {
+      const tcasEnc = extractEncounterFromTcasBundle(bundle);
+      if (tcasEnc) {
+        await activateEncounter(tcasEnc, {
+          source: "tcas",
+          keepCurrentGlobe: true,
+          initialLeadOrbits: initialLead,
+        });
+      } else {
+        clearEncounter();
+      }
+    } else {
+      clearEncounter();
+    }
     syncScenarioUi(bundle);
 
     renderScrubberTicks(bundle);
     await globe.loadBundle(bundle);
-    if (bundle.tcas_meta) {
+    if (initialFrame === "FIXED" || initialFrame === "RIC") {
+      state.referenceFrame = initialFrame;
+      state.relativeTargetId =
+        initialTarget && bundle.sat_specs.some((s) => s.sat_id === initialTarget)
+          ? initialTarget
+          : (bundle.sat_specs[0] ? bundle.sat_specs[0].sat_id : globe.relativeTargetId);
+      syncRelativeTargetOptions(bundle);
+      syncFrameButtons();
+      globe.setReferenceFrame(state.referenceFrame, state.relativeTargetId);
+    } else if (bundle.tcas_meta) {
       state.referenceFrame = "RIC";
       state.relativeTargetId = bundle.sat_specs.some((s) => s.sat_id === "OP-A/EO-01")
         ? "OP-A/EO-01"
@@ -1051,9 +2424,14 @@ async function runSimulation({
       state.relativeTargetId = globe.relativeTargetId;
       syncRelativeTargetOptions(bundle);
     }
-    state.t_s = pickInterestingStartT(bundle);
+    const maxT = bundle.timeline.length ? bundle.timeline[bundle.timeline.length - 1].t_s : 0;
+    state.t_s = initialT !== null ? Math.max(0, Math.min(maxT, initialT)) : pickInterestingStartT(bundle);
     if (state.referenceFrame !== "RIC") {
-      globe.centerOnConstellation(state.t_s, { instant: true });
+      if (state.viewPreset === "singapore") {
+        globe.setViewPreset("singapore", { instant: true });
+      } else {
+        globe.centerOnConstellation(state.t_s, { instant: true });
+      }
     }
     state.lastFrameIdx = -1;
     updateHudAndTime(true);
@@ -1180,6 +2558,7 @@ function bindEvents() {
   if (dom.relativeTargetSelect) {
     dom.relativeTargetSelect.addEventListener("change", () => {
       state.relativeTargetId = dom.relativeTargetSelect.value || "OPT-1";
+      dom.relativeTargetSelect.title = state.relativeTargetId || "RIC target spacecraft";
       if (state.referenceFrame === "RIC") {
         globe.setReferenceFrame("RIC", state.relativeTargetId);
       }
@@ -1264,6 +2643,7 @@ function bindEvents() {
 
   document.querySelectorAll(".view-btn[data-view]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      state.viewPreset = btn.dataset.view;
       document.querySelectorAll(".view-btn[data-view]").forEach((b) => {
         const active = b === btn;
         b.classList.toggle("active", active);
@@ -1272,6 +2652,161 @@ function bindEvents() {
       globe.setViewPreset(btn.dataset.view);
     });
   });
+
+  if (dom.modeReplayBtn) {
+    dom.modeReplayBtn.addEventListener("click", () => enterReplayMode());
+  }
+  if (dom.modeLiveBtn) {
+    dom.modeLiveBtn.addEventListener("click", () => enterLiveOrbitMode());
+  }
+  if (dom.refreshLiveBtn) {
+    dom.refreshLiveBtn.addEventListener("click", () => enterLiveOrbitMode());
+  }
+
+  const triggerImport = () => {
+    if (dom.orbitalFileInput) dom.orbitalFileInput.click();
+  };
+  if (dom.importOrbitalBtn) dom.importOrbitalBtn.addEventListener("click", triggerImport);
+  if (dom.bplaneImportBtn) dom.bplaneImportBtn.addEventListener("click", triggerImport);
+  if (dom.orbitalFileInput) {
+    dom.orbitalFileInput.addEventListener("change", async () => {
+      const file = dom.orbitalFileInput.files && dom.orbitalFileInput.files[0];
+      dom.orbitalFileInput.value = "";
+      if (!file) return;
+      if (file.size > MAX_ORBITAL_FILE_BYTES) {
+        showError(`File "${file.name}" exceeds 5 MB client-side analysis limit.`);
+        return;
+      }
+      const text = await file.text();
+      await handleOrbitalText(text, file.name);
+    });
+  }
+
+  if (dom.sampleCdmBtn) dom.sampleCdmBtn.addEventListener("click", () => loadSyntheticSampleCdm());
+  if (dom.bplaneSampleBtn) dom.bplaneSampleBtn.addEventListener("click", () => loadSyntheticSampleCdm());
+
+  if (dom.exportReceiptBtn) {
+    dom.exportReceiptBtn.addEventListener("click", () => {
+      if (!state.activeReceipt) return;
+      const slug = String((state.activeEncounter && state.activeEncounter.obj1 && state.activeEncounter.obj1.name) || "encounter")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 32) || "encounter";
+      const blob = new Blob([JSON.stringify(state.activeReceipt, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `sovrelt-receipt-${slug}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`SAVED RECEIPT ${state.activeReceipt.digest_sha256_hex.slice(0, 10)}…`, "info");
+    });
+  }
+
+  if (dom.ommAnalyzeBtn) {
+    dom.ommAnalyzeBtn.addEventListener("click", async () => {
+      const cat = state.activeOmmCatalog;
+      if (!cat || cat.objects.length < 2) return;
+      const idxA = parseInt(dom.ommObjASelect.value, 10) || 0;
+      const idxB = parseInt(dom.ommObjBSelect.value, 10) || 1;
+      if (idxA === idxB) {
+        showError("Select two distinct catalog objects to screen a conjunction.");
+        return;
+      }
+      try {
+        const enc = pairOmmEncounter(cat.objects[idxA], cat.objects[idxB]);
+        enc.filename = cat.filename || "";
+        enc.data_origin = "USER_FILE";
+        await activateEncounter(enc, { source: "custom", keepCurrentGlobe: false });
+        showToast(`SCREENED ${cat.objects[idxA].OBJECT_NAME} VS ${cat.objects[idxB].OBJECT_NAME}`, "info");
+      } catch (err) {
+        showError(`Pair screening failed: ${err.message || err}`);
+      }
+    });
+  }
+
+  if (dom.viewportStage && dom.dropOverlay) {
+    const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
+    dom.viewportStage.addEventListener("dragenter", (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepth += 1;
+      dom.dropOverlay.classList.remove("hidden");
+    });
+    dom.viewportStage.addEventListener("dragover", (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+    });
+    dom.viewportStage.addEventListener("dragleave", (e) => {
+      if (!hasFiles(e)) return;
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) dom.dropOverlay.classList.add("hidden");
+    });
+    dom.viewportStage.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      dom.dropOverlay.classList.add("hidden");
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!file) return;
+      if (file.size > MAX_ORBITAL_FILE_BYTES) {
+        showError(`File "${file.name}" exceeds 5 MB client-side analysis limit.`);
+        return;
+      }
+      const text = await file.text();
+      await handleOrbitalText(text, file.name);
+    });
+  }
+
+  if (dom.leadTimeSlider) {
+    dom.leadTimeSlider.addEventListener("input", () => {
+      setLeadOrbits(Number(dom.leadTimeSlider.value), { immediate3d: false });
+    });
+    dom.leadTimeSlider.addEventListener("change", () => {
+      setLeadOrbits(Number(dom.leadTimeSlider.value), { immediate3d: true });
+    });
+  }
+
+  document.querySelectorAll(".tab-pill[data-audit-view]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const mode = tab.dataset.auditView || "split";
+      state.auditViewMode = mode;
+      if (dom.auditPanel) dom.auditPanel.dataset.auditView = mode;
+      document.querySelectorAll(".tab-pill[data-audit-view]").forEach((t) => {
+        const active = t === tab;
+        t.classList.toggle("active", active);
+        t.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+    });
+  });
+
+  if (dom.csGsPreset) {
+    dom.csGsPreset.addEventListener("change", () => {
+      const preset = GS_PRESETS[dom.csGsPreset.value];
+      if (preset) {
+        if (dom.csGsLatInput) dom.csGsLatInput.value = String(preset.lat);
+        if (dom.csGsLonInput) dom.csGsLonInput.value = String(preset.lon);
+      }
+    });
+  }
+  const markCustomGs = () => {
+    if (dom.csGsPreset) dom.csGsPreset.value = "Custom";
+  };
+  if (dom.csGsLatInput) dom.csGsLatInput.addEventListener("input", markCustomGs);
+  if (dom.csGsLonInput) dom.csGsLonInput.addEventListener("input", markCustomGs);
+  if (dom.buildCustomSwarmBtn) {
+    dom.buildCustomSwarmBtn.addEventListener("click", () => buildAndLoadCustomSwarm());
+  }
+
+  if (dom.shareLinkBtn) {
+    dom.shareLinkBtn.addEventListener("click", () => copyShareLink());
+  }
+  if (dom.recClipBtn) {
+    dom.recClipBtn.addEventListener("click", () => recordSixSecondClip());
+  }
 
   dom.toggleDimBtn.addEventListener("click", () => {
     const next = globe.viewMode === "3d" ? "2d" : "3d";
@@ -1320,15 +2855,52 @@ function tick(nowMs) {
   requestAnimationFrame(tick);
 }
 
+const hashState = parseHashState();
 const initialSelection = parseInitialScenario();
+if (hashState) {
+  if (hashState.arm) state.arm = hashState.arm;
+  if (hashState.seed !== undefined) state.seed = hashState.seed;
+  if (hashState.faults) state.faults = new Set(hashState.faults);
+  if (hashState.fdirReplay) state.fdirReplay = hashState.fdirReplay;
+  if (hashState.cloudsVisible !== undefined) {
+    state.cloudsVisible = hashState.cloudsVisible;
+    dom.toggleCloudsBtn.classList.toggle("active", state.cloudsVisible);
+    dom.toggleCloudsBtn.setAttribute("aria-pressed", state.cloudsVisible ? "true" : "false");
+    globe.setCloudsVisible(state.cloudsVisible);
+  }
+  if (hashState.viewPreset) {
+    state.viewPreset = hashState.viewPreset;
+    document.querySelectorAll(".view-btn[data-view]").forEach((b) => {
+      const active = b.dataset.view === state.viewPreset;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+  }
+  if (hashState.leadOrbits !== undefined) state.leadOrbits = hashState.leadOrbits;
+  if (hashState.customSwarm) {
+    state.customSwarm = hashState.customSwarm;
+    syncCustomSwarmInputs();
+  }
+}
+if (dom.auditPanel) dom.auditPanel.dataset.auditView = state.auditViewMode;
 updateApiModeBadge();
 bindEvents();
 fetchBenchmark();
+const startScenario = (hashState && hashState.scenario) || initialSelection.scenario;
+const startFdir = (hashState && hashState.fdirReplay) || initialSelection.fdirReplay;
 runSimulation({
   useEnvelopeInputs: false,
-  nextScenario: initialSelection.scenario,
-  nextFdirReplay: initialSelection.fdirReplay,
-  nextArm: initialSelection.fdirReplay !== "nominal" ? "C" : state.arm,
-  resetToFixed: initialSelection.scenario === "swarm",
+  nextScenario: startScenario,
+  nextFdirReplay: startFdir,
+  nextArm: hashState && hashState.arm ? hashState.arm : (startFdir !== "nominal" ? "C" : state.arm),
+  nextFaults: hashState && hashState.faults ? new Set(hashState.faults) : state.faults,
+  resetToFixed: !hashState && startScenario === "swarm",
+  initialT: hashState && hashState.t_s !== undefined ? hashState.t_s : null,
+  initialFrame: hashState && hashState.referenceFrame ? hashState.referenceFrame : null,
+  initialTarget: hashState && hashState.relativeTargetId ? hashState.relativeTargetId : null,
+  initialLead: hashState && hashState.leadOrbits !== undefined ? hashState.leadOrbits : null,
 });
+if (hashState && hashState.dataMode === "live") {
+  enterLiveOrbitMode();
+}
 requestAnimationFrame(tick);

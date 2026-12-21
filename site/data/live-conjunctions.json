@@ -1,0 +1,8 @@
+{
+  "schema": "sovrelt-live-conjunctions-v1",
+  "status": "PENDING_CRON",
+  "fetched_utc": null,
+  "source": "UNAVAILABLE",
+  "count": 0,
+  "conjunctions": []
+}

@@ -128,7 +128,21 @@ def test_static_viewer_served_and_hygiene_clean() -> None:
     assert "var(--bg-void, #000000)" in r_css.text
 
     files = sorted(p for p in VIEWER_ROOT.rglob("*") if p.is_file())
-    assert len(files) == 7
+    expected_names = {
+        "app.js",
+        "astro.js",
+        "bplane.js",
+        "charts.js",
+        "earth-data.js",
+        "globe.js",
+        "index.html",
+        "live.js",
+        "parsers.js",
+        "styles.css",
+        "tokens.css",
+    }
+    assert {p.name for p in files} == expected_names
+    assert len(files) == len(expected_names)
     for path in files:
         text = path.read_text(encoding="utf-8")
         lowered = text.lower()
