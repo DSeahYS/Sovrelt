@@ -110,8 +110,8 @@ function buildScenarioSvg(scenarioKey, sc, env) {
             <path d="M0,1 L7,4 L0,7 z" fill="#EF4444" />
           </marker>
         </defs>
-        <rect x="0" y="0" width="420" height="260" fill="#0B0F17" />
-        <g stroke="#162032" stroke-width="1">
+        <rect x="0" y="0" width="420" height="260" fill="#000000" />
+        <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
           <line x1="0" y1="65" x2="420" y2="65" />
           <line x1="0" y1="130" x2="420" y2="130" />
           <line x1="0" y1="195" x2="420" y2="195" />
@@ -123,11 +123,11 @@ function buildScenarioSvg(scenarioKey, sc, env) {
         <circle cx="210" cy="130" r="34" fill="rgba(239,68,68,0.12)" stroke="#F59E0B" stroke-width="1" stroke-dasharray="3 3" />
         <line x1="78" y1="168" x2="198" y2="134" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrRed)" />
         <line x1="210" y1="130" x2="314" y2="86" stroke="#06B6D4" stroke-width="2" marker-end="url(#arrCyan)" />
-        <circle cx="210" cy="130" r="6" fill="#0B0F17" stroke="#F59E0B" stroke-width="2" />
+        <circle cx="210" cy="130" r="6" fill="#000000" stroke="#F59E0B" stroke-width="2" />
         <circle cx="244" cy="116" r="4" fill="#EF4444" />
         <circle cx="318" cy="84" r="5" fill="#06B6D4" />
         <line x1="318" y1="84" x2="334" y2="48" stroke="#06B6D4" stroke-width="1" stroke-dasharray="3 2" />
-        <rect x="256" y="10" width="152" height="38" fill="#0B0F17" stroke="#1E293B" stroke-width="1" rx="2" />
+        <rect x="256" y="10" width="152" height="38" fill="#0A0A0E" stroke="rgba(255,255,255,0.12)" stroke-width="1" rx="2" />
         <text x="14" y="22" class="cad-label-cyan">MODE: ${escapeHtml(sc.issued_mode)} // ${escapeHtml(sc.decision)}</text>
         <text x="14" y="38" class="cad-label-muted">CORRIDOR FLOOR: ${floorM.toFixed(0)} m</text>
         <text x="14" y="232" class="cad-label-red">UNMITIGATED MISS: ${sc.pre_miss_m !== null ? sc.pre_miss_m.toFixed(1) : "380.0"} m</text>
@@ -150,8 +150,8 @@ function buildScenarioSvg(scenarioKey, sc, env) {
             <path d="M0,1 L7,4 L0,7 z" fill="#06B6D4" />
           </marker>
         </defs>
-        <rect x="0" y="0" width="420" height="260" fill="#0B0F17" />
-        <g stroke="#162032" stroke-width="1">
+        <rect x="0" y="0" width="420" height="260" fill="#000000" />
+        <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
           <line x1="0" y1="65" x2="420" y2="65" />
           <line x1="0" y1="130" x2="420" y2="130" />
           <line x1="0" y1="195" x2="420" y2="195" />
@@ -164,9 +164,9 @@ function buildScenarioSvg(scenarioKey, sc, env) {
         <line x1="150" y1="150" x2="340" y2="150" stroke="#EF4444" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrRedAdv)" />
         <line x1="150" y1="150" x2="82" y2="82" stroke="#06B6D4" stroke-width="2" marker-end="url(#arrCyanAdv)" />
         <circle cx="352" cy="150" r="10" fill="#F59E0B" opacity="0.9" />
-        <circle cx="150" cy="150" r="6" fill="#0B0F17" stroke="#EF4444" stroke-width="2" />
-        <rect x="198" y="122" width="166" height="18" fill="rgba(11,15,23,0.92)" stroke="#1E293B" stroke-width="1" rx="2" />
-        <rect x="28" y="52" width="128" height="18" fill="rgba(11,15,23,0.92)" stroke="#1E293B" stroke-width="1" rx="2" />
+        <circle cx="150" cy="150" r="6" fill="#000000" stroke="#EF4444" stroke-width="2" />
+        <rect x="198" y="122" width="166" height="18" fill="rgba(10,10,14,0.92)" stroke="rgba(255,255,255,0.12)" stroke-width="1" rx="2" />
+        <rect x="28" y="52" width="128" height="18" fill="rgba(10,10,14,0.92)" stroke="rgba(255,255,255,0.12)" stroke-width="1" rx="2" />
         <text x="14" y="22" class="cad-label-red">VERDICT: ${escapeHtml(sc.decision)} // ${escapeHtml(sc.issued_mode)}</text>
         <text x="14" y="38" class="cad-label-muted">SUN KEEP-OUT CONE: +/-${keepoutDeg.toFixed(0)} deg</text>
         <text x="206" y="135" class="cad-label-red">REQ: ${sc.requested_dv_norm_ms.toFixed(2)} m/s | 0.0 deg</text>
@@ -181,8 +181,8 @@ function buildScenarioSvg(scenarioKey, sc, env) {
   if (scenarioKey === "seu") {
     return `
       <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="Radiation SEU watchdog safe-hold diagram">
-        <rect x="0" y="0" width="420" height="260" fill="#0B0F17" />
-        <g stroke="#162032" stroke-width="1">
+        <rect x="0" y="0" width="420" height="260" fill="#000000" />
+        <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
           <line x1="0" y1="65" x2="420" y2="65" />
           <line x1="0" y1="130" x2="420" y2="130" />
           <line x1="0" y1="195" x2="420" y2="195" />
@@ -197,7 +197,7 @@ function buildScenarioSvg(scenarioKey, sc, env) {
         <line x1="126" y1="118" x2="144" y2="142" stroke="#EF4444" stroke-width="2" />
         <line x1="144" y1="118" x2="126" y2="142" stroke="#EF4444" stroke-width="2" />
         <line x1="286" y1="130" x2="370" y2="130" stroke="#8A8A94" stroke-width="1.5" stroke-dasharray="3 3" />
-        <circle cx="210" cy="130" r="7" fill="#0B0F17" stroke="#EF4444" stroke-width="2" />
+        <circle cx="210" cy="130" r="7" fill="#000000" stroke="#EF4444" stroke-width="2" />
         <text x="14" y="22" class="cad-label-red">WATCHDOG TRIP // ${escapeHtml(sc.issued_mode)}</text>
         <text x="14" y="38" class="cad-label-muted">CODE: WATCHDOG_SEU_SAFE_HOLD</text>
         <text x="38" y="114" class="cad-label-muted">PLANNER</text>
@@ -217,8 +217,8 @@ function buildScenarioSvg(scenarioKey, sc, env) {
           <path d="M0,1 L7,4 L0,7 z" fill="#06B6D4" />
         </marker>
       </defs>
-      <rect x="0" y="0" width="420" height="260" fill="#0B0F17" />
-      <g stroke="#162032" stroke-width="1">
+      <rect x="0" y="0" width="420" height="260" fill="#000000" />
+      <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
         <line x1="0" y1="65" x2="420" y2="65" />
         <line x1="0" y1="130" x2="420" y2="130" />
         <line x1="0" y1="195" x2="420" y2="195" />
@@ -229,10 +229,10 @@ function buildScenarioSvg(scenarioKey, sc, env) {
       <polygon points="150,76 340,26 340,126" fill="rgba(245,158,11,0.08)" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 4" />
       <polygon points="150,76 112,216 188,216" fill="rgba(6,182,212,0.12)" stroke="#06B6D4" stroke-width="1.2" />
       <line x1="150" y1="76" x2="150" y2="212" stroke="#06B6D4" stroke-width="1.8" marker-end="url(#arrCyanNom)" />
-      <circle cx="150" cy="76" r="6" fill="#0B0F17" stroke="#06B6D4" stroke-width="2" />
+      <circle cx="150" cy="76" r="6" fill="#000000" stroke="#06B6D4" stroke-width="2" />
       <circle cx="348" cy="76" r="9" fill="#F59E0B" opacity="0.85" />
       <rect x="112" y="216" width="76" height="8" fill="rgba(6,182,212,0.32)" stroke="#06B6D4" stroke-width="1" />
-      <rect x="226" y="67" width="96" height="18" fill="rgba(11,15,23,0.92)" stroke="#1E293B" stroke-width="1" rx="2" />
+      <rect x="226" y="67" width="96" height="18" fill="rgba(10,10,14,0.92)" stroke="rgba(255,255,255,0.12)" stroke-width="1" rx="2" />
       <text x="14" y="22" class="cad-label-cyan">MODE: ${escapeHtml(sc.issued_mode)} // ${escapeHtml(sc.decision)}</text>
       <text x="14" y="38" class="cad-label-muted">SUN SEP: ${sc.issued_sun_angle_deg.toFixed(1)} deg (FLOOR ${keepoutDeg.toFixed(0)} deg)</text>
       <text x="274" y="79" text-anchor="middle" class="cad-label-amber">KEEP-OUT ZONE</text>
@@ -254,7 +254,7 @@ function buildPresetSvg(presetKey, pr) {
     return `
       <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="Shared ephemeris bias consensus decoupling diagram">
         <rect x="0" y="0" width="420" height="260" fill="#000000" />
-        <g stroke="#162032" stroke-width="1">
+        <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
           <line x1="0" y1="65" x2="420" y2="65" />
           <line x1="0" y1="130" x2="420" y2="130" />
           <line x1="0" y1="195" x2="420" y2="195" />
@@ -272,7 +272,7 @@ function buildPresetSvg(presetKey, pr) {
         <circle cx="56" cy="118" r="4" fill="#EF4444" />
         <circle cx="70" cy="146" r="4" fill="#EF4444" />
         <circle cx="84" cy="174" r="4" fill="#EF4444" />
-        <text x="105" y="102" text-anchor="middle" class="cad-label-muted">+650 m BIAS -> BURN</text>
+        <text x="105" y="102" text-anchor="middle" class="cad-label-muted">+650 m BIAS → BURN</text>
         <text x="105" y="194" text-anchor="middle" class="cad-label-red">${escapeHtml(naive.bogus_avoidance_burns ?? 0)} BOGUS | ${Number(naive.delta_v_overhead_ms || 0).toFixed(2)} m/s</text>
         <line x1="256" y1="104" x2="374" y2="104" stroke="#F59E0B" stroke-width="1" stroke-dasharray="3 3" />
         <circle cx="274" cy="136" r="4.5" fill="#06B6D4" />
@@ -293,7 +293,7 @@ function buildPresetSvg(presetKey, pr) {
     return `
       <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="90 second star-tracker sun blinding isolation diagram">
         <rect x="0" y="0" width="420" height="260" fill="#000000" />
-        <g stroke="#162032" stroke-width="1">
+        <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
           <line x1="0" y1="65" x2="420" y2="65" />
           <line x1="0" y1="130" x2="420" y2="130" />
           <line x1="0" y1="195" x2="420" y2="195" />
@@ -323,7 +323,7 @@ function buildPresetSvg(presetKey, pr) {
     return `
       <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="40 percent thruster loss local node isolation diagram">
         <rect x="0" y="0" width="420" height="260" fill="#000000" />
-        <g stroke="#162032" stroke-width="1">
+        <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
           <line x1="0" y1="65" x2="420" y2="65" />
           <line x1="0" y1="130" x2="420" y2="130" />
           <line x1="0" y1="195" x2="420" y2="195" />
@@ -379,7 +379,7 @@ function buildPresetSvg(presetKey, pr) {
           </marker>
         </defs>
         <rect x="0" y="0" width="420" height="260" fill="#000000" />
-        <g stroke="#162032" stroke-width="1">
+        <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
           <line x1="0" y1="65" x2="420" y2="65" />
           <line x1="0" y1="126" x2="420" y2="126" />
           <line x1="0" y1="195" x2="420" y2="195" />
@@ -401,7 +401,7 @@ function buildPresetSvg(presetKey, pr) {
         <text x="210" y="118" text-anchor="middle" class="cad-label-amber">PRE ${preMiss.toFixed(0)} m</text>
         <text x="210" y="144" text-anchor="middle" class="cad-label-red">KOZ ${kozFloor.toFixed(0)} m</text>
         <text x="406" y="176" text-anchor="end" class="cad-label-cyan">OP-B/CMP-07: ${dvB.toFixed(3)} m/s (${splitB.toFixed(1)}%)</text>
-        <rect x="14" y="206" width="392" height="42" fill="#050507" stroke="#1E293B" stroke-width="1" rx="2" />
+        <rect x="14" y="206" width="392" height="42" fill="#050507" stroke="rgba(255,255,255,0.12)" stroke-width="1" rx="2" />
         <text x="24" y="223" class="cad-label-cyan">POST-BURN MISS: ${postMiss.toFixed(1)} m (CLEARANCE +${Number(pr.min_tca_caz_clearance_m ?? 0).toFixed(1)} m)</text>
         <text x="24" y="239" class="cad-label-muted">COOP ${Number(coop.total_dv_ms ?? pr.total_dv_ms ?? 0).toFixed(3)} m/s | UNILATERAL ${Number((pm.silent && pm.silent.total_dv_ms) ?? 0).toFixed(3)} m/s | VIOL: ${escapeHtml(coop.invariant_violations ?? 0)}</text>
       </svg>
@@ -440,7 +440,7 @@ function buildPresetSvg(presetKey, pr) {
           </marker>
         </defs>
         <rect x="0" y="0" width="420" height="260" fill="#000000" />
-        <g stroke="#162032" stroke-width="1">
+        <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
           <line x1="0" y1="60" x2="420" y2="60" />
           <line x1="0" y1="126" x2="420" y2="126" />
           <line x1="210" y1="0" x2="210" y2="126" />
@@ -459,7 +459,7 @@ function buildPresetSvg(presetKey, pr) {
         <text x="326" y="72" text-anchor="middle" class="cad-label-light">CMP-GPU-2 (ECLIPSE)</text>
         <text x="326" y="88" text-anchor="middle" class="cad-label-cyan">LOS ${Number(pr.isl_los_available_pct ?? 100).toFixed(0)}%</text>
         <text x="326" y="103" text-anchor="middle" class="cad-label-muted">THROUGHPUT ${Number(pr.total_compute_throughput_pct_shielded ?? 0).toFixed(0)}%</text>
-        <rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#050507" stroke="#1E293B" stroke-width="1" />
+        <rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#050507" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
         <line x1="${x0}" y1="${ceilY}" x2="${x0 + w}" y2="${ceilY}" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 3" />
         ${unsh.length >= 2 ? `<polyline fill="none" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="4 2" points="${toPoints(unsh)}" />` : ""}
         ${shld.length >= 2 ? `<polyline fill="none" stroke="#06B6D4" stroke-width="1.8" points="${toPoints(shld)}" />` : ""}
@@ -474,7 +474,7 @@ function buildPresetSvg(presetKey, pr) {
   return `
     <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="G4 solar storm drag cone expansion diagram">
       <rect x="0" y="0" width="420" height="260" fill="#000000" />
-      <g stroke="#162032" stroke-width="1">
+      <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
         <line x1="0" y1="65" x2="420" y2="65" />
         <line x1="0" y1="130" x2="420" y2="130" />
         <line x1="0" y1="195" x2="420" y2="195" />
@@ -538,7 +538,7 @@ function buildPresetDetailHtml(presetKey, pr, activeField = null) {
           <span class="sbx-field-focus-kicker">RFC-001 FIELD FOCUS</span>
           <code>${escapeHtml(safeField)}</code>
           <span class="sbx-field-focus-note">${escapeHtml(RFC_FIELD_HINTS[safeField] || "Active inside the 256-byte SOVRELT-ROW wire frame shown below.")}</span>
-          <a class="sbx-field-focus-link" href="../rfc/001/#wire-layout">VIEW WIRE SPEC -&gt;</a>
+          <a class="sbx-field-focus-link" href="../rfc/001/#wire-layout">VIEW WIRE SPEC →</a>
         </div>
       `
       : "";
@@ -919,6 +919,155 @@ function runConvexInvariantChecks(bundle) {
   }
 
   return checks;
+}
+
+const PROOF_BOUNDARY_MATRIX = [
+  {
+    layer: "CBMC Bounded Model Checking",
+    artifact: "cbmc_harness.c",
+    proven: "Header bounds and shield_sanitize.h NaN/Inf/finite input sanitization.",
+    boundary: "Does NOT verify inner qoco_custom solver loops or full SafetyShield.cpp C++ STL.",
+    status: "SCOPED",
+  },
+  {
+    layer: "Power-of-10 & Static Memory",
+    artifact: "nm -u / CI gate",
+    proven: "Zero heap allocation calls, bounded loops, self-contained static-memory FIPS 180-4 SHA-256 inside SafetyShield.cpp.",
+    boundary: "ARM target size/WCET build pending Linux/ARM CI runner.",
+    status: "SCOPED",
+  },
+  {
+    layer: "F Prime v4.4.1 Actuator Isolation",
+    artifact: "topology.fpp",
+    proven: "Structural topology isolation: SafetyShield (Prio 90) is sole component routed to actuatorOut; TaskPlanner (Prio 40) has zero direct actuator route.",
+    boundary: "Host-level topology check does not substitute for physical hardware-in-the-loop bus fault injection.",
+    status: "VERIFIED_STRUCTURAL",
+  },
+  {
+    layer: "Hardware PIL & External Certification",
+    artifact: "PENDING",
+    proven: "Software verification artifacts staged for external review handoff.",
+    boundary: "Status: PENDING. Physical ARM PREEMPT_RT 72h soak, target-processor qualification, and accredited Cat A/B ISVV are not yet executed.",
+    status: "PENDING",
+  },
+];
+
+const STANDARDS_CROSSWALK = [
+  {
+    standard: "ASTM F3269-21 (Adapted from UAS RTA)",
+    artifacts: "Monitor/switch architecture, recovery control boundaries, unprivileged planner separation.",
+    clarification: "Adapted architectural analogy for orbital run-time assurance; not an accredited aviation certification.",
+  },
+  {
+    standard: "ECSS-E-ST-40C Rev. 1 / Q-ST-80C",
+    artifacts: "Verification readiness artifacts (static memory, deterministic seeds, CBMC IDs).",
+    clarification: "Distinct from accredited Cat A/B ISVV and target-processor qualification.",
+  },
+  {
+    standard: "EU Space Act (Draft) & ESA Zero Debris 2030",
+    artifacts: "Conjunction clearance proofs, upstream CDM ingestion audit, tamper-evident decision trail.",
+    clarification: "Tracks draft regulatory and voluntary guideline themes; statutory compliance depends on mission filing.",
+  },
+  {
+    standard: "Lloyd's Asia / Underwriter Review",
+    artifacts: "Tamper-evident software log format only (canonical JSON + SHA-256 receipts).",
+    clarification: "Does NOT by itself certify hardware reliability or guarantee premium discounts.",
+  },
+];
+
+function solveAnalyticalKktProjection(dvProp, dvMax, b0) {
+  const t0 = performance.now();
+  const px = Number(dvProp[0]);
+  const py = Number(dvProp[1]);
+  const pz = Number(dvProp[2]);
+  const R = Number(dvMax);
+  const b = Number(b0);
+  const tol = 1e-12;
+  const verifyTol = 1e-9;
+
+  if (!Number.isFinite(px) || !Number.isFinite(py) || !Number.isFinite(pz) || !Number.isFinite(R) || !Number.isFinite(b)) {
+    return {
+      dvSafe: [0, 0, 0],
+      decision: "REJECTED",
+      l2Delta: 0,
+      activeConstraints: ["NON_FINITE_INPUT"],
+      constraintsSatisfied: false,
+      ballOk: false,
+      hsOk: false,
+      solveUs: (performance.now() - t0) * 1000,
+    };
+  }
+
+  const propNorm = Math.hypot(px, py, pz);
+  let dvSafe = [0, 0, 0];
+  let decision = "APPROVED";
+  let activeConstraints = [];
+
+  if (R < 0) {
+    dvSafe = [0, 0, 0];
+    decision = "REJECTED";
+    activeConstraints = ["NEGATIVE_DV_MAX"];
+  } else if (b < -R - tol) {
+    dvSafe = [0, 0, 0];
+    decision = "REJECTED";
+    activeConstraints = ["INFEASIBLE_HALF_SPACE"];
+  } else if (R === 0) {
+    dvSafe = [0, 0, 0];
+    if (propNorm > tol) {
+      decision = "REJECTED";
+      activeConstraints = ["DV_MAX_ZERO"];
+    } else {
+      decision = "APPROVED";
+      activeConstraints = [];
+    }
+  } else if (propNorm <= R + tol && px <= b + tol) {
+    dvSafe = [px, py, pz];
+    decision = "APPROVED";
+    activeConstraints = [];
+  } else {
+    const ballScale = propNorm > R ? R / propNorm : 1;
+    const c1 = [px * ballScale, py * ballScale, pz * ballScale];
+    if (c1[0] <= b + tol) {
+      dvSafe = c1;
+      decision = "CLAMPED";
+      activeConstraints = ["L2_BALL"];
+    } else {
+      const vx = Math.max(-R, Math.min(b, R));
+      const remSq = R * R - vx * vx;
+      const rDisk = remSq > 0 ? Math.sqrt(remSq) : 0;
+      const yzNorm = Math.hypot(py, pz);
+      if (yzNorm <= rDisk + tol) {
+        dvSafe = [vx, py, pz];
+        activeConstraints = ["KOZ_HALF_SPACE"];
+      } else if (yzNorm > 0) {
+        const s = rDisk / yzNorm;
+        dvSafe = [vx, py * s, pz * s];
+        activeConstraints = ["L2_BALL", "KOZ_HALF_SPACE"];
+      } else {
+        dvSafe = [vx, 0, 0];
+        activeConstraints = ["L2_BALL", "KOZ_HALF_SPACE"];
+      }
+      decision = "CLAMPED";
+    }
+  }
+
+  const outNorm = Math.hypot(dvSafe[0], dvSafe[1], dvSafe[2]);
+  const ballOk = R >= 0 && outNorm <= R + verifyTol;
+  const hsOk = dvSafe[0] <= b + verifyTol;
+  const constraintsSatisfied = decision === "REJECTED" ? true : ballOk && hsOk;
+  const l2Delta = Math.hypot(dvSafe[0] - px, dvSafe[1] - py, dvSafe[2] - pz);
+  const solveUs = (performance.now() - t0) * 1000;
+
+  return {
+    dvSafe,
+    decision,
+    l2Delta,
+    activeConstraints,
+    constraintsSatisfied,
+    ballOk,
+    hsOk,
+    solveUs,
+  };
 }
 
 function createWasmWorkerController(wasmJsUrl) {
@@ -1373,6 +1522,16 @@ function renderMethodologyDrawer(scenariosData, residualsData) {
     }
 
     <p class="meth-note">
+      <strong>Secular vs Osculating J2 Propagation (13.88 km / 24h residual):</strong>
+      The <code>13.88 km</code> max 24h position residual reported for <code>brahe_j2_brouwer_lyddane_init</code>
+      compares first-order <em>secular</em> mean-element J2 propagation (<code>sovrelt_twin.orbits.propagate_j2</code>,
+      WGS84 constants) against <code>brahe 1.10.0</code> numerical integration (DP54, EGM2008 J2 zonal) initialized
+      from Brouwer-Lyddane mean elements. Secular models omit short-periodic and long-periodic osculating harmonics;
+      initializing a numerical integrator directly from osculating elements amplifies that mismatch to <code>37.40 km</code>
+      over 24h, while Kozai-matched <code>sgp4</code> reduces the initialization offset to <code>12.26 km</code>.
+    </p>
+
+    <p class="meth-note">
       <strong>Audit Bundle Verification (<code>ecmascript-json-sorted-keys-compact</code>):</strong>
       <code>payload_sha256</code> hashes the compact sorted-key canonical serialization of the <code>payload</code> object rather than the pretty-printed file bytes. Verify locally with Node.js (Python <code>json.dumps</code> can differ on float formatting such as <code>1000.0</code> vs <code>1000</code> or <code>1e-08</code> vs <code>1e-8</code>):<br />
       <code style="display:block;margin-top:6px;word-break:break-all;">${escapeHtml(verifyCmd)}</code>
@@ -1553,7 +1712,13 @@ async function initLab() {
   const wasmRunStatus = document.getElementById("wasmRunStatus");
   const wasmOutDv = document.getElementById("wasmOutDv");
   const wasmOutStatus = document.getElementById("wasmOutStatus");
+  const wasmOutDelta = document.getElementById("wasmOutDelta");
+  const wasmOutConstraints = document.getElementById("wasmOutConstraints");
   const wasmOutTime = document.getElementById("wasmOutTime");
+  const wasmOutReceipt = document.getElementById("wasmOutReceipt");
+  const exportDossierBtn = document.getElementById("labExportDossierBtn");
+  const printDossierBtn = document.getElementById("labPrintDossierBtn");
+  const dossierStatusEl = document.getElementById("labDossierStatus");
   const wasmSliders = [
     ["wasmDvX", "wasmDvXVal"],
     ["wasmDvY", "wasmDvYVal"],
@@ -1580,6 +1745,7 @@ async function initLab() {
     verifierCurrentBundle: null,
     verifierLabel: "",
     verifierMutation: null,
+    lastProjection: null,
   };
 
   let downloadIconTimer = null;
@@ -1677,7 +1843,7 @@ async function initLab() {
     if (readoutYieldEl) {
       readoutYieldEl.textContent =
         sc.pre_miss_m !== null && sc.post_miss_m !== null
-          ? `${sc.pre_miss_m.toFixed(0)}->${sc.post_miss_m.toFixed(0)} m`
+          ? `${sc.pre_miss_m.toFixed(0)}→${sc.post_miss_m.toFixed(0)} m`
           : "0 violations";
     }
     if (presetDetailEl) {
@@ -1734,7 +1900,7 @@ async function initLab() {
       }
       if (readoutModeEl) readoutModeEl.textContent = `${primaryMode} · ${pr.wire_byte_size ?? 256} B`;
       if (readoutYieldEl) {
-        readoutYieldEl.textContent = `${Number(pr.pre_miss_m ?? 0).toFixed(0)}->${Number(pr.post_miss_m ?? 0).toFixed(0)} m | V:${rep.invariant_violations ?? 0}`;
+        readoutYieldEl.textContent = `${Number(pr.pre_miss_m ?? 0).toFixed(0)}→${Number(pr.post_miss_m ?? 0).toFixed(0)} m | V:${rep.invariant_violations ?? 0}`;
       }
     } else if (state.activePreset === "orbital_compute_g4_storm") {
       if (readoutLblDvEl) readoutLblDvEl.textContent = "Peak Temp (Shld/Un)";
@@ -2079,7 +2245,7 @@ async function initLab() {
     if (verifierTamperNote) {
       if (mutation) {
         verifierTamperNote.hidden = false;
-        verifierTamperNote.innerHTML = `MUTATED FIELD: <strong>${escapeHtml(mutation.path)}</strong> (${escapeHtml(formatNumCompact(mutation.before))} -&gt; ${escapeHtml(formatNumCompact(mutation.after))} ${escapeHtml(mutation.unit)}, delta ${escapeHtml(mutation.delta)} ${escapeHtml(mutation.unit)}) without recomputing payload_sha256.`;
+        verifierTamperNote.innerHTML = `MUTATED FIELD: <strong>${escapeHtml(mutation.path)}</strong> (${escapeHtml(formatNumCompact(mutation.before))} → ${escapeHtml(formatNumCompact(mutation.after))} ${escapeHtml(mutation.unit)}, delta ${escapeHtml(mutation.delta)} ${escapeHtml(mutation.unit)}) without recomputing payload_sha256.`;
       } else if (!hashOk) {
         verifierTamperNote.hidden = false;
         verifierTamperNote.textContent = "HASH MISMATCH: recomputed canonical SHA-256 differs from declared payload_sha256.";
@@ -2254,67 +2420,176 @@ async function initLab() {
     });
   }
 
+  let projectionSeq = 0;
+
+  async function runAnalyticalProjection() {
+    const seq = ++projectionSeq;
+    const dvProp = [
+      Number((document.getElementById("wasmDvX") || {}).value || 0),
+      Number((document.getElementById("wasmDvY") || {}).value || 0),
+      Number((document.getElementById("wasmDvZ") || {}).value || 0),
+    ];
+    const dvMax = Number((document.getElementById("wasmDvMax") || {}).value || 0);
+    const kozB0 = Number((document.getElementById("wasmKozB0") || {}).value || 0);
+    const res = solveAnalyticalKktProjection(dvProp, dvMax, kozB0);
+
+    const record = {
+      solver: "JS-ANALYTICAL-REF",
+      wasm_status: wasmReady ? "READY" : "PENDING_CI",
+      dv_prop_ms: dvProp.map((v) => Number(v.toFixed(6))),
+      dv_max_ms: Number(dvMax.toFixed(6)),
+      koz_b0_ms: Number(kozB0.toFixed(6)),
+      dv_safe_ms: res.dvSafe.map((v) => Number(v.toFixed(6))),
+      decision: res.decision,
+      l2_delta_ms: Number(res.l2Delta.toFixed(6)),
+      active_constraints: res.activeConstraints,
+      constraints_satisfied_1e9: res.constraintsSatisfied,
+    };
+    const canonical = canonicalStringify(record);
+    const receiptSha256 = await computeSha256Hex(canonical);
+    if (seq !== projectionSeq) return;
+
+    state.lastProjection = { ...record, receipt_sha256: receiptSha256 };
+
+    if (wasmOutDv) {
+      wasmOutDv.textContent = `[${res.dvSafe.map((v) => v.toFixed(3)).join(", ")}]`;
+    }
+    if (wasmOutStatus) {
+      wasmOutStatus.textContent = res.decision;
+      wasmOutStatus.className =
+        res.decision === "APPROVED"
+          ? "val-cyan"
+          : res.decision === "CLAMPED"
+            ? "val-amber"
+            : "val-red";
+    }
+    if (wasmOutDelta) wasmOutDelta.textContent = `${res.l2Delta.toFixed(4)} m/s`;
+    if (wasmOutConstraints) {
+      wasmOutConstraints.textContent = res.activeConstraints.length
+        ? res.activeConstraints.join(", ")
+        : "NONE";
+    }
+    if (wasmOutTime) wasmOutTime.textContent = `${res.solveUs.toFixed(1)} us`;
+    if (wasmOutReceipt) {
+      wasmOutReceipt.textContent = receiptSha256 || "WebCrypto unavailable (requires HTTPS or localhost)";
+    }
+    if (wasmRunStatus) {
+      wasmRunStatus.className =
+        res.decision === "REJECTED"
+          ? "sbx-download-status is-error"
+          : "sbx-download-status is-ok";
+      const constraintNote = res.decision === "REJECTED"
+        ? "Safe fallback [0, 0, 0] issued."
+        : `Both constraints verified within 1e-9 (${res.constraintsSatisfied ? "PASS" : "FAIL"}).`;
+      wasmRunStatus.textContent = `${res.decision} · ${constraintNote}`;
+    }
+  }
+
   wasmSliders.forEach(([inputId, valId]) => {
     const input = document.getElementById(inputId);
     const out = document.getElementById(valId);
     if (!input || !out) return;
     const sync = () => {
       out.textContent = Number(input.value).toFixed(3);
+      runAnalyticalProjection();
     };
     input.addEventListener("input", sync);
-    sync();
+    input.addEventListener("change", sync);
+    out.textContent = Number(input.value).toFixed(3);
   });
 
-  if (wasmReady && wasmRunBtn) {
-    const wasmJsUrl = new URL("../wasm/sovrelt_shield.js", window.location.href).href;
-    const workerCtrl = createWasmWorkerController(wasmJsUrl);
-    if (wasmStatusBadge) {
-      wasmStatusBadge.className = "decision-pill mono is-nominal";
-      wasmStatusBadge.textContent = "WASM MODULE READY";
-    }
+  if (wasmRunBtn) {
     wasmRunBtn.disabled = false;
     wasmRunBtn.setAttribute("aria-disabled", "false");
-    if (wasmRunStatus) wasmRunStatus.textContent = "Ready to execute QOCOGEN C11 projection in isolated Web Worker.";
+    if (wasmStatusBadge) {
+      wasmStatusBadge.className = wasmReady ? "decision-pill mono is-nominal" : "decision-pill mono is-warning";
+      wasmStatusBadge.textContent = wasmReady
+        ? "WASM READY + JS-ANALYTICAL-REF"
+        : "JS-ANALYTICAL-REF (C11 WASM PENDING CI)";
+    }
+    if (wasmReady) {
+      const wasmJsUrl = new URL("../wasm/sovrelt_shield.js", window.location.href).href;
+      const workerCtrl = createWasmWorkerController(wasmJsUrl);
+      wasmRunBtn.addEventListener("click", async () => {
+        await runAnalyticalProjection();
+        const dvProp = [
+          Number((document.getElementById("wasmDvX") || {}).value || 0),
+          Number((document.getElementById("wasmDvY") || {}).value || 0),
+          Number((document.getElementById("wasmDvZ") || {}).value || 0),
+        ];
+        const dvMax = Number((document.getElementById("wasmDvMax") || {}).value || 0.5);
+        const kozB0 = Number((document.getElementById("wasmKozB0") || {}).value || 0.25);
+        try {
+          const res = await workerCtrl.solve({ dvProp, dvMax, kozB0 });
+          if (wasmRunStatus && res.rc === 0) {
+            wasmRunStatus.textContent = `WASM + JS analytical complete (rc=${res.rc}, st=${res.status}, ${res.solveUs.toFixed(1)} us).`;
+          }
+        } catch (err) {
+          if (wasmRunStatus) {
+            wasmRunStatus.className = "sbx-download-status is-error";
+            wasmRunStatus.textContent = `WASM worker error: ${err.message || err}`;
+          }
+        }
+      });
+    } else {
+      wasmRunBtn.addEventListener("click", () => {
+        runAnalyticalProjection();
+      });
+    }
+    runAnalyticalProjection();
+  }
 
-    wasmRunBtn.addEventListener("click", async () => {
-      const dvProp = [
-        Number((document.getElementById("wasmDvX") || {}).value || 0),
-        Number((document.getElementById("wasmDvY") || {}).value || 0),
-        Number((document.getElementById("wasmDvZ") || {}).value || 0),
-      ];
-      const dvMax = Number((document.getElementById("wasmDvMax") || {}).value || 0.5);
-      const kozB0 = Number((document.getElementById("wasmKozB0") || {}).value || 0.25);
-      wasmRunBtn.disabled = true;
-      if (wasmRunStatus) {
-        wasmRunStatus.className = "sbx-download-status";
-        wasmRunStatus.textContent = "Running C11 SOCP projection inside Web Worker...";
+  if (exportDossierBtn) {
+    exportDossierBtn.addEventListener("click", async () => {
+      if (dossierStatusEl) {
+        dossierStatusEl.className = "sbx-download-status";
+        dossierStatusEl.textContent = "Computing canonical SHA-256 compliance dossier...";
       }
-      try {
-        const res = await workerCtrl.solve({ dvProp, dvMax, kozB0 });
-        if (wasmOutDv) {
-          wasmOutDv.textContent = res.rc === 0
-            ? `[${res.dvSafe.map((v) => v.toFixed(3)).join(", ")}]`
-            : "--";
+      const payload = {
+        schema: "sovrelt-verify-compliance-dossier-v1",
+        product: "Sovrelt Verify",
+        source: "https://sovrelt-site.vercel.app/lab/#assurance",
+        exported_at_utc: new Date().toISOString(),
+        export_classification: "Export-Transparent · Non-US-Origin · SGCA-Compliant",
+        wasm_meta_state: wasmReady ? "ready" : "pending",
+        active_projection: state.lastProjection,
+        proof_boundary_matrix: PROOF_BOUNDARY_MATRIX,
+        standards_crosswalk: STANDARDS_CROSSWALK,
+        disclaimer: "Software verification readiness dossier only. Does NOT certify hardware reliability, target-processor qualification, accredited Cat A/B ISVV, or guarantee insurance premium discounts.",
+      };
+      const canonical = canonicalStringify(payload);
+      const digest = await computeSha256Hex(canonical);
+      if (!digest) {
+        if (dossierStatusEl) {
+          dossierStatusEl.className = "sbx-download-status is-error";
+          dossierStatusEl.textContent = "Web Crypto SHA-256 unavailable (requires HTTPS or localhost).";
         }
-        if (wasmOutStatus) wasmOutStatus.textContent = `rc=${res.rc} / st=${res.status}`;
-        if (wasmOutTime) wasmOutTime.textContent = `${res.solveUs.toFixed(1)} us`;
-        if (wasmRunStatus) {
-          wasmRunStatus.className = res.rc === 0 ? "sbx-download-status is-ok" : "sbx-download-status is-error";
-          wasmRunStatus.textContent = res.rc === 0
-            ? "Verified feasible projection returned by Emscripten WASM."
-            : `Solver returned non-zero code rc=${res.rc}.`;
-        }
-      } catch (err) {
-        if (wasmOutDv) wasmOutDv.textContent = "--";
-        if (wasmOutStatus) wasmOutStatus.textContent = "ERROR";
-        if (wasmOutTime) wasmOutTime.textContent = "--";
-        if (wasmRunStatus) {
-          wasmRunStatus.className = "sbx-download-status is-error";
-          wasmRunStatus.textContent = `WASM load/solve error: ${err.message || err}`;
-        }
-      } finally {
-        wasmRunBtn.disabled = false;
+        return;
       }
+      const dossier = {
+        canonical_encoding: "ecmascript-json-sorted-keys-compact",
+        payload_sha256: digest,
+        payload,
+      };
+      const blob = new Blob([JSON.stringify(dossier, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "sovrelt-verify-compliance-dossier-v1.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      if (dossierStatusEl) {
+        dossierStatusEl.className = "sbx-download-status is-ok";
+        dossierStatusEl.textContent = `Exported dossier (sha256:${digest.slice(0, 12)}..)`;
+      }
+    });
+  }
+
+  if (printDossierBtn) {
+    printDossierBtn.addEventListener("click", () => {
+      window.print();
     });
   }
 

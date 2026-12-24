@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SOVRELT // TWIN - Mission Ops Console</title>
+  <title>SOVRELT VERIFY // Mission Ops &amp; Assurance Console</title>
   <link rel="canonical" href="https://sovrelt-site.vercel.app/console/" />
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://sovrelt-site.vercel.app/console/" />
-  <meta property="og:title" content="SOVRELT // TWIN - Mission Ops Console" />
-  <meta property="og:description" content="Interactive static replay console for a 5-satellite Near-Equatorial Orbit digital twin and deterministic safety shield." />
+  <meta property="og:title" content="SOVRELT VERIFY // Mission Ops &amp; Assurance Console" />
+  <meta property="og:description" content="Interactive static replay console for a 5-satellite Near-Equatorial LEO digital twin, deterministic qoco-socp safety shield, and compliance dossier export." />
   <meta property="og:image" content="https://sovrelt-site.vercel.app/assets/og-image.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -106,6 +106,7 @@
             <button type="button" id="importOrbitalBtn" class="ops-btn mono" title="Import CCSDS CDM, OMM JSON, or TLE locally">IMPORT</button>
             <button type="button" id="sampleCdmBtn" class="ops-btn mono" title="Load synthetic 142m LEO sample CDM">SAMPLE CDM</button>
             <button type="button" id="exportReceiptBtn" class="ops-btn mono" disabled title="Download canonical SHA-256 encounter receipt JSON">RECEIPT</button>
+            <button type="button" id="exportDossierBtn" class="ops-btn ops-btn-cyan mono" title="Download canonical SHA-256 compliance dossier JSON" aria-label="Export compliance dossier JSON">DOSSIER</button>
           </div>
           <div id="solverMetaRow" class="solver-meta-row mono hidden">
             <span id="solverBackendBadge" class="solver-tag">SOLVER: JS-BPLANE-SOCP (WASM pending CI)</span>
@@ -456,7 +457,7 @@
       <section class="panel audit-panel">
         <div class="panel-header">
           <span>SAFETY SHIELD AUDIT</span>
-          <span class="panel-tag mono" id="shieldBackendTag">scipy-slsqp</span>
+          <span class="panel-tag mono" id="shieldBackendTag">qoco-socp</span>
         </div>
         <div class="audit-counters mono">
           <div class="counter-cell"><span class="counter-lbl">APP</span><b id="cntApproved" class="val-ok">0</b></div>

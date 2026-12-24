@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Sovrelt Bench v0.1 | Orbital Autonomy Leaderboard</title>
-  <meta name="description" content="Reproducible 6-scenario autonomy benchmark comparing Ground-Pass Baseline, Unshielded AI, and Sovrelt Core with Draft 2020-12 external submission schema." />
+  <meta name="description" content="Reproducible 6-scenario autonomy benchmark comparing Ground-Pass Baseline, Comparison Control, and Sovrelt Core with Draft 2020-12 external submission schema." />
   <link rel="canonical" href="https://sovrelt-site.vercel.app/bench/" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://sovrelt-site.vercel.app/bench/" />
@@ -400,10 +400,71 @@
     }
 
     .origin-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border: 1px solid var(--border-grid);
+      border-radius: 4px;
+      background: var(--bg-surface);
       font-family: var(--font-mono);
-      font-size: 0.66rem;
+      font-size: 0.64rem;
       color: var(--fg-subtle);
       white-space: nowrap;
+    }
+
+    .sample-pill {
+      display: inline-flex;
+      align-items: center;
+      margin-top: 4px;
+      padding: 2px 6px;
+      border: 1px solid var(--border-grid);
+      border-radius: 4px;
+      background: var(--bg-void);
+      font-family: var(--font-mono);
+      font-size: 0.61rem;
+      color: var(--fg-body);
+      white-space: nowrap;
+    }
+
+    .sample-pill.is-mc {
+      border-color: rgba(6, 182, 212, 0.45);
+      color: var(--accent-bright);
+    }
+
+    .sample-pill.is-analytical {
+      border-color: rgba(245, 158, 11, 0.4);
+      color: var(--state-warning);
+    }
+
+    .bench-disclosure {
+      margin: 0 0 14px;
+      padding: 12px 14px;
+      border-left: 2px solid var(--state-warning);
+      border-radius: 4px;
+      background: var(--bg-surface);
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: var(--fg-subtle);
+    }
+
+    .bench-disclosure strong {
+      color: var(--fg-strong);
+    }
+
+    .cli-alt-note {
+      margin: 0;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-charcoal);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--fg-muted);
+      line-height: 1.5;
+      overflow-x: auto;
+    }
+
+    .cli-alt-note code {
+      color: var(--fg-body);
     }
 
     .latency-na {
@@ -672,7 +733,7 @@
         <p class="section-eyebrow">SOVRELT BENCH V0.1 // DETERMINISTIC AUTONOMY LEADERBOARD</p>
         <h1 id="benchHeading" class="bench-title">SOVRELT <span>BENCH v0.1.</span></h1>
         <p class="bench-lead">
-          Six clean-room orbital scenarios evaluating Ground-Pass Baseline, Unshielded AI, and
+          Six clean-room orbital scenarios evaluating Ground-Pass Baseline, Comparison Control, and
           Sovrelt Core across tropical cloud cueing, FDIR sensor/actuator faults, dual-operator
           conjunction negotiation, and G4 geomagnetic storm drag.
         </p>
@@ -698,7 +759,7 @@
           <div class="bench-stat-card">
             <span class="bench-stat-kicker mono">STACKS COMPARED</span>
             <span id="statStackCount" class="bench-stat-value">--</span>
-            <span id="statStackNames" class="bench-stat-note mono">Ground-Pass · Unshielded AI · Sovrelt Core</span>
+            <span id="statStackNames" class="bench-stat-note mono">Ground-Pass · Comparison Control · Sovrelt Core</span>
           </div>
           <div class="bench-stat-card">
             <span class="bench-stat-kicker mono">SOVRELT CORE VIOLATIONS</span>
@@ -720,9 +781,21 @@
             Filter by scenario or stack and click any column header to sort ascending or descending.
             Null latencies represent unshielded or baseline configurations without a runtime shield
             and are reported as <span class="mono">N/A (no shield)</span>.
-            Click any scenario row to inspect in <span class="mono">/lab/</span>, or use <span class="mono">3D -&gt;</span> for <span class="mono">/console/</span> replay.
+            Click any scenario row to inspect in <span class="mono">/lab/</span>, or use <span class="mono">3D →</span> for <span class="mono">/console/</span> replay.
           </p>
         </div>
+
+        <p class="bench-disclosure" role="note">
+          <strong>Arm Labeling &amp; Sample-Size Disclosure:</strong>
+          In Phase 0 Monte Carlo and FDIR scenarios (<code>nominal_phase0_100seed</code>,
+          <code>shared_ephemeris_bias</code>, <code>star_tracker_blind_90s</code>,
+          <code>thruster_loe_40</code>), all three arms ran with <code>SafetyShield</code> active;
+          schema key <code>unshielded_ai</code> is displayed as <strong>Comparison Control</strong>
+          so shield-active baselines are not mislabeled as unshielded policies. Only
+          <code>orbital_compute_g4_storm</code> evaluates an unthrottled/unshielded 100% GPU arm.
+          Sample counts (<code>100 seeds</code>, <code>n=3600</code>, <code>n=11</code>,
+          <code>n=1</code>, analytical) and <code>data_origin</code> pills are shown per row.
+        </p>
 
         <div class="bench-controls">
           <div class="bench-filter-group" role="group" aria-label="Filter by scenario">
@@ -810,9 +883,9 @@
             <p>
               Every submission must declare provenance tier (<span class="mono">SIMULATION</span>,
               <span class="mono">HIL_TESTBED</span>, or <span class="mono">ON_ORBIT</span>),
-              export status (<span class="mono">ITAR-FREE</span>, <span class="mono">EAR99</span>,
-              or <span class="mono">RESTRICTED</span>), clean-room flag, and metrics for all 6
-              required scenarios.
+              export classification (Export-Transparent · Non-US-Origin · SGCA-Compliant; schema enum:
+              <span class="mono">EAR99</span>, <span class="mono">RESTRICTED</span>, or non-ITAR),
+              clean-room flag, and metrics for all 6 required scenarios.
             </p>
             <ul class="submit-list mono">
               <li>Schema ID: sovrelt-bench-v0.1-submission</li>
@@ -841,17 +914,19 @@
             </p>
             <div class="code-shell">
               <div class="code-shell-head mono">
-                <span>POWERSHELL / PYTHON · PRODUCTS/TWIN</span>
+                <span>BASH (POSIX) / PYTHON · PRODUCTS/TWIN</span>
                 <button type="button" id="copyCliBtn" class="code-copy-btn">COPY SNIPPET</button>
               </div>
               <pre class="bench-code-block"><code id="cliSnippet">cd products/twin
-$env:PYTHONPATH = "src"
 
-python -m sovrelt_twin.cli benchmark --seeds 100 --hours 6.0 --out bench-phase0.json
-python -m sovrelt_twin.cli bench-solvers --iters 500 --seed 42 --out solver-wcet.json
-python -m sovrelt_twin.cli bench-gnc --iters 100 --horizon 12 --seed 42 --out gnc-mpc-wcet.json
+PYTHONPATH=src python -m sovrelt_twin.cli benchmark --seeds 100 --hours 6.0 --out bench-phase0.json
+PYTHONPATH=src python -m sovrelt_twin.cli bench-solvers --iters 500 --seed 42 --out solver-wcet.json
+PYTHONPATH=src python -m sovrelt_twin.cli bench-gnc --iters 100 --horizon 12 --seed 42 --out gnc-mpc-wcet.json
 
 python -c "import json, jsonschema; s=json.load(open('../../site/data/bench-submission-schema.json')); d=json.load(open('my-submission.json')); jsonschema.Draft202012Validator(s).validate(d); print('VALID')"</code></pre>
+              <p class="cli-alt-note">
+                Optional Windows PowerShell: <code>$env:PYTHONPATH = "src"</code> before running the <code>python -m sovrelt_twin.cli</code> commands above.
+              </p>
             </div>
             <span id="copyCliStatus" class="copy-status mono" aria-live="polite"></span>
           </div>
@@ -894,7 +969,7 @@ python -c "import json, jsonschema; s=json.load(open('../../site/data/bench-subm
           <h4 class="footer-col-title">Station</h4>
           <ul class="footer-list">
             <li><span>GS-SG 1.35°N 103.82°E</span></li>
-            <li><span id="footerUtcClock">2026-12-20 UTC</span><script>(function(){var e=document.getElementById("footerUtcClock");if(!e)return;function u(){var d=new Date();e.textContent=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0")+":"+String(d.getUTCSeconds()).padStart(2,"0")+" UTC";}u();window.setInterval(u,1000);})();</script></li>
+            <li><span id="footerUtcClock">--:--:-- UTC</span><script>(function(){var e=document.getElementById("footerUtcClock");if(!e)return;function u(){var d=new Date();e.textContent=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0")+":"+String(d.getUTCSeconds()).padStart(2,"0")+" UTC";}u();window.setInterval(u,1000);})();</script></li>
             <li><a href="mailto:daveseahyongsheng@gmail.com?subject=Sovrelt%20Bench%20v0.1%20Submission">Submit Benchmark</a></li>
             <li><a href="https://github.com/DSeahYS/Sovrelt" target="_blank" rel="noopener noreferrer">github.com/DSeahYS/Sovrelt</a></li>
           </ul>
@@ -904,8 +979,8 @@ python -c "import json, jsonschema; s=json.load(open('../../site/data/bench-subm
       <p class="footer-watermark" aria-hidden="true">SOVRELT</p>
 
       <div class="footer-bar mono">
-        <span>SOVRELT // SINGAPORE</span>
-        <span>ITAR-FREE ORBITAL AUTONOMY</span>
+        <span>SOVRELT VERIFY // SINGAPORE</span>
+        <span>Export-Transparent · Non-US-Origin · SGCA-Compliant</span>
       </div>
     </div>
   </footer>

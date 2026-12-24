@@ -1108,6 +1108,25 @@ button:active {
   color: #22D3EE;
 }
 
+.deferred-packs-strip {
+  margin: 18px 0 0;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--panel-radius);
+  background: #050507;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  color: var(--fg-muted);
+}
+
+.deferred-packs-strip strong {
+  color: var(--fg-subtle);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
 /* 04. Four-Layer Exploded Stack */
 .stack-split {
   display: grid;
@@ -1117,14 +1136,12 @@ button:active {
 }
 
 .anatomy-shell {
-  min-height: 520px;
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  min-height: 0;
+  border: 0;
   border-radius: var(--panel-radius);
-  background: #000000;
-  overflow: hidden;
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
+  background: transparent;
+  overflow: visible;
+  display: block;
 }
 
 .anatomy-schematic {
@@ -2425,17 +2442,16 @@ button:active {
 
 .who-artifacts-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
 }
 
 .who-artifact-card {
-  grid-column: span 2;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding: clamp(24px, 3vw, 32px);
-  min-height: 250px;
+  min-height: 240px;
   background: #060609;
   border: 1px solid rgba(255, 255, 255, 0.10);
   border-top: 2px solid var(--accent-bright);
@@ -2443,9 +2459,73 @@ button:active {
   transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
 }
 
-.who-artifact-card:nth-child(4),
-.who-artifact-card:nth-child(5) {
-  grid-column: span 3;
+.who-prior-wrap {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.who-prior-heading {
+  margin: 0 0 14px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+.who-prior-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.who-prior-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 20px;
+  background: #050507;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--panel-radius);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.who-prior-card:hover {
+  background: #0A0A0E;
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.who-prior-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.who-prior-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #FFFFFF;
+}
+
+.who-prior-link {
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+  color: var(--accent-bright);
+  text-transform: uppercase;
+}
+
+.who-prior-desc {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--fg-subtle);
 }
 
 a.who-artifact-card:hover {
@@ -2613,14 +2693,12 @@ div.who-artifact-card:hover {
   }
 
   .wave2-grid,
-  .who-artifacts-grid {
+  .who-artifacts-grid,
+  .who-prior-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .who-artifact-card,
-  .who-artifact-card:nth-child(4),
-  .who-artifact-card:nth-child(5) {
-    grid-column: auto;
+  .who-artifact-card {
     min-height: 0;
   }
 

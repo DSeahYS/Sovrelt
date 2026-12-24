@@ -1241,7 +1241,7 @@
         <div class="rfc-status-strip">
           <span class="rfc-pill rfc-pill-cyan">RFC-001 // SOVRELT-ROW v0.1</span>
           <span class="rfc-pill rfc-pill-amber">STATUS: DRAFT-OPEN</span>
-          <span class="rfc-pill">ITAR-FREE // CLEAN-ROOM</span>
+          <span class="rfc-pill">Export-Transparent · Non-US-Origin · SGCA-Compliant</span>
         </div>
         <h1 id="rfcTitle" class="rfc-doc-title">SOVRELT-ROW <span>RFC-001</span></h1>
         <p class="rfc-doc-sub">
@@ -1264,8 +1264,8 @@
             <dd class="rfc-meta-val">rfc-001-wire-schema.json // bus_interface.fpp</dd>
           </div>
           <div class="rfc-meta-cell">
-            <dt class="rfc-meta-key">Integrity / Updated</dt>
-            <dd class="rfc-meta-val">Ed25519 + CRC-16-CCITT // 2026-12-20 UTC</dd>
+            <dt class="rfc-meta-key">Integrity / Status</dt>
+            <dd class="rfc-meta-val">Ed25519 + CRC-16-CCITT // v0.1 Draft</dd>
           </div>
         </dl>
       </div>
@@ -1299,10 +1299,10 @@
                 <a class="rfc-toc-link" href="#crypto-security"><span class="rfc-toc-num">07</span><span>Receipt &amp; Security</span></a>
               </nav>
               <div class="rfc-toc-foot">
-                <a href="../../data/rfc-001-wire-schema.json" target="_blank" rel="noopener noreferrer">JSON Schema -&gt;</a>
-                <a href="../../console/">3D Replay Console -&gt;</a>
-                <a href="../../lab/">Safety Shield Lab -&gt;</a>
-                <a href="../../bench/">Benchmark Suite -&gt;</a>
+                <a href="../../data/rfc-001-wire-schema.json" target="_blank" rel="noopener noreferrer">JSON Schema →</a>
+                <a href="../../console/">3D Replay Console →</a>
+                <a href="../../lab/">Safety Shield Lab →</a>
+                <a href="../../bench/">Benchmark Suite →</a>
               </div>
             </div>
           </div>
@@ -1464,7 +1464,7 @@
                 <!-- Stale feed box -->
                 <rect x="288" y="294" width="212" height="46" rx="2" fill="#0A0A0E" stroke="#475569" stroke-dasharray="4 3" stroke-width="1.2" />
                 <text x="394" y="313" text-anchor="middle" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">STALE GATE (age &gt; 60.0 s)</text>
-                <text x="394" y="328" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="8.5">0 fresh -&gt; NO_FRESH_OBSERVATIONS</text>
+                <text x="394" y="328" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="8.5">0 fresh → NO_FRESH_OBSERVATIONS</text>
 
                 <!-- GLOBAL_BIAS_DECOUPLED -->
                 <rect x="606" y="42" width="246" height="86" rx="2" fill="#0A0A0E" stroke="#22D3EE" stroke-width="1.6" />
@@ -1516,7 +1516,7 @@
 
                 <!-- Recovery dashed path back to NOMINAL -->
                 <path d="M 729 358 L 729 376 L 120 376 L 120 243" fill="none" stroke="#475569" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#arrowSlate)" />
-                <text x="424" y="370" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="8.5">fresh observations coherent &amp; ||r_i|| &lt;= 250 m -&gt; clear episode &amp; resume NOMINAL</text>
+                <text x="424" y="370" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="8.5">fresh observations coherent &amp; ||r_i|| &lt;= 250 m → clear episode &amp; resume NOMINAL</text>
               </svg>
               <p class="diagram-caption">
                 Derived directly from <code>products/twin/src/sovrelt_twin/fdir.py</code> (<code>SwarmConsensusFdir</code>) and
@@ -1611,12 +1611,12 @@ where:
               </div>
               <div class="math-metric">
                 <span class="math-metric-lbl">TCA Miss Distance</span>
-                <span class="math-metric-val">120 -&gt; 1,437 m</span>
+                <span class="math-metric-val">120 → 1,437 m</span>
                 <span class="math-metric-sub">CAZ clearance +89.56 m</span>
               </div>
               <div class="math-metric">
                 <span class="math-metric-lbl">QOCO Solve Latency</span>
-                <span class="math-metric-val val-cyan">0.248 ms</span>
+                <span class="math-metric-val val-cyan">0.3358 ms</span>
                 <span class="math-metric-sub">3-sigma margin 304.47 m</span>
               </div>
             </div>
@@ -1665,7 +1665,7 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
                     <td><span class="val-cyan">Cooperative</span></td>
                     <td class="num">0.484 m/s</td>
                     <td class="num">0.260 m/s</td>
-                    <td class="num">120 -&gt; 1,437</td>
+                    <td class="num">120 → 1,437</td>
                     <td class="num">304.47</td>
                     <td>4 ok / 0 rej // Dual receipt issued</td>
                     <td>Nominal symmetric split</td>
@@ -1674,7 +1674,7 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
                     <td><span class="val-amber">Silent Peer</span></td>
                     <td class="num">0.774 m/s</td>
                     <td class="num">0.0 m/s</td>
-                    <td class="num">120 -&gt; 1,490</td>
+                    <td class="num">120 → 1,490</td>
                     <td class="num">352.70</td>
                     <td>2 ok / 1 timeout // Receipt null</td>
                     <td><code class="rfc-inline-code">PEER_TIMEOUT_NO_PACKET</code></td>
@@ -1683,7 +1683,7 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
                     <td><span class="val-red">Spoofed Peer</span></td>
                     <td class="num">0.774 m/s</td>
                     <td class="num">0.0 m/s</td>
-                    <td class="num">120 -&gt; 1,490</td>
+                    <td class="num">120 → 1,490</td>
                     <td class="num">352.70</td>
                     <td>3 ok / 1 rej // Receipt null</td>
                     <td>+2,000 m fake offset; <code class="rfc-inline-code">INVALID_SIGNATURE</code></td>
@@ -1695,8 +1695,9 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
               Both fault bundles (<code class="rfc-inline-code">bundle-tcas-dual-op-silent.json</code> and
               <code class="rfc-inline-code">bundle-tcas-dual-op-spoofed.json</code>) clear the
               <code class="rfc-inline-code">1,000 m</code> KOZ with <code class="rfc-inline-code">+90.92 m</code>
-              TCA CAZ clearance (<code class="rfc-inline-code">0.307 ms</code> silent solve,
-              <code class="rfc-inline-code">0.237 ms</code> spoofed solve, zero invariant violations).
+              TCA CAZ clearance (<code class="rfc-inline-code">0.2464 ms</code> silent solve,
+              <code class="rfc-inline-code">0.2496 ms</code> spoofed solve, zero invariant violations; reconciled to
+              <code class="rfc-inline-code">sandbox-scenarios.json</code>).
             </p>
           </section>
 
@@ -1755,6 +1756,15 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
               <code class="rfc-inline-code">key_origin: "deterministic-demo-seed"</code>. These are
               reproducible seeded test keys strictly for simulation verification and offline decoding—never
               flight hardware credentials or operational PKI anchors.
+            </div>
+
+            <div class="rfc-callout">
+              <span class="rfc-callout-label">PKI &amp; Physical-Layer Scope Note</span>
+              RFC-001 currently specifies fixed 256-byte wire framing and Ed25519 signature verification
+              (<code class="rfc-inline-code">deterministic-demo-seed</code> in sandbox fixtures).
+              Operator PKI key distribution and rotation, certificate revocation across disconnected
+              orbits, and RF or optical ISL link-layer interoperability remain out-of-scope future
+              standardization work.
             </div>
 
             <div class="sec-grid">
@@ -1887,7 +1897,7 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
           <h4 class="footer-col-title">Station</h4>
           <ul class="footer-list">
             <li><span>GS-SG 1.35°N 103.82°E</span></li>
-            <li><span id="footerUtcClock">2026-12-20 UTC</span><script>(function(){var e=document.getElementById("footerUtcClock");if(!e)return;function u(){var d=new Date();e.textContent=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0")+":"+String(d.getUTCSeconds()).padStart(2,"0")+" UTC";}u();window.setInterval(u,1000);})();</script></li>
+            <li><span id="footerUtcClock">--:--:-- UTC</span><script>(function(){var e=document.getElementById("footerUtcClock");if(!e)return;function u(){var d=new Date();e.textContent=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0")+":"+String(d.getUTCSeconds()).padStart(2,"0")+" UTC";}u();window.setInterval(u,1000);})();</script></li>
             <li><a href="../../who/">Principal Architect</a></li>
             <li><a href="mailto:daveseahyongsheng@gmail.com?subject=Sovrelt%20RFC-001%20Inquiry">Technical Briefing</a></li>
             <li><a href="https://github.com/DSeahYS/Sovrelt" target="_blank" rel="noopener noreferrer">github.com/DSeahYS/Sovrelt</a></li>
@@ -1898,8 +1908,8 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
       <p class="footer-watermark" aria-hidden="true">SOVRELT</p>
 
       <div class="footer-bar mono">
-        <span>SOVRELT // SINGAPORE</span>
-        <span>ITAR-FREE ORBITAL AUTONOMY</span>
+        <span>SOVRELT-ROW // SINGAPORE</span>
+        <span>Export-Transparent · Non-US-Origin · SGCA-Compliant</span>
       </div>
     </div>
   </footer>

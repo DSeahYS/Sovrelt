@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Sovrelt | Sovereign in Orbit</title>
-  <meta name="description" content="Fly any AI, bus, or GPU in orbit. Nothing touches a thruster until it clears Sovrelt Core. ITAR-free autonomous flight safety middleware built in Singapore." />
+  <title>Sovrelt | Runtime Assurance &amp; Verification Chokepoint for Autonomous Spacecraft</title>
+  <meta name="description" content="Export-transparent, non-US-origin, SGCA-compliant Runtime Assurance (RTA) and deterministic verification chokepoint for autonomous spacecraft. Built in Singapore." />
   <meta name="flatsat-metrics" content="pending" />
   <link rel="canonical" href="https://sovrelt-site.vercel.app/" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://sovrelt-site.vercel.app/" />
-  <meta property="og:title" content="Sovrelt | Sovereign in Orbit" />
-  <meta property="og:description" content="Fly any AI, bus, or GPU in orbit. Nothing touches a thruster until it clears Sovrelt Core. ITAR-free autonomous flight safety middleware built in Singapore." />
+  <meta property="og:title" content="Sovrelt | Runtime Assurance &amp; Verification Chokepoint" />
+  <meta property="og:description" content="Deterministic F' v4.4.1 actuator isolation, static-memory C11 SOCP shielding, and EU Space Act / ECSS readiness dossiers built in Singapore." />
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
   <meta property="og:image" content="https://sovrelt-site.vercel.app/assets/og-image.png" />
@@ -78,7 +78,6 @@
   </header>
 
   <main id="top">
-    <!-- 01. Cinematic Vantablack Hero -->
     <section class="hero" id="hero" aria-labelledby="heroHeading">
       <div id="heroStage" class="hero-stage">
         <img
@@ -95,13 +94,15 @@
 
       <div class="hero-content">
         <div class="hero-copy">
-          <h1 id="heroHeading" class="hero-title"><span class="hero-line-solid">Flight safety for</span><span class="hero-line-sub">autonomous satellites.</span></h1>
+          <p class="hero-eyebrow mono">Export-Transparent · Non-US-Origin · SGCA-Compliant</p>
+          <h1 id="heroHeading" class="hero-title"><span class="hero-line-solid">Runtime assurance</span><span class="hero-line-sub">for autonomous spacecraft.</span></h1>
           <p class="hero-subhead">
-            Fly any AI, bus, or GPU in orbit. Nothing touches a thruster until it clears Sovrelt Core.
+            The deterministic verification chokepoint between untrusted AI planners and flight actuators.
+            Built in Singapore to complement ST Engineering, ZES, Aliena, Digantara, and NSAS missions.
           </p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="./lab/">Launch Safety Lab</a>
-            <a class="btn btn-quiet" href="#systems">Explore systems <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></a>
+            <a class="btn btn-quiet" href="#systems">Explore architecture <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></a>
           </div>
         </div>
       </div>
@@ -110,22 +111,21 @@
         <div class="hero-status-row mono">
           <span class="hero-status-chip">
             <span class="hero-status-dot" aria-hidden="true"></span>
-            GS-SG 1.35°N 103.82°E · 550 km NEO
+            GS-SG 1.35°N 103.82°E · 550 km Near-Equatorial LEO
           </span>
-          <span class="hero-utc-chip" id="heroLiveUtc">2026-12-20 UTC</span>
+          <span class="hero-utc-chip" id="heroLiveUtc">--:--:-- UTC</span>
           <script>(function(){var e=document.getElementById("heroLiveUtc");if(!e)return;var d=new Date();e.textContent=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0")+":"+String(d.getUTCSeconds()).padStart(2,"0")+" UTC";})();</script>
         </div>
 
-        <form class="mission-dock" id="missionBar" aria-label="Mission architecture configurator">
+        <form class="mission-dock" id="missionBar" aria-label="Assurance architecture configurator">
           <div class="dock-field">
-            <label class="dock-label" for="cfgMission">MISSION</label>
+            <label class="dock-label" for="cfgMission">WORKLOAD</label>
             <div class="dock-select-wrap">
               <select id="cfgMission" class="dock-select">
-                <option value="eo" selected>Equatorial EO</option>
-                <option value="maritime">Maritime ISR</option>
-                <option value="sda">Conjunction SDA</option>
-                <option value="orbital_compute">Orbital Compute (Thermal-Drag)</option>
-                <option value="tcas">Multi-Operator TCAS (Right-of-Way)</option>
+                <option value="rta" selected>Runtime Assurance (RTA)</option>
+                <option value="verify">Verification &amp; Compliance</option>
+                <option value="row">Multi-Operator ROW</option>
+                <option value="guardrail">CDM Sanity-Check Guardrail</option>
               </select>
             </div>
           </div>
@@ -134,8 +134,8 @@
             <label class="dock-label" for="cfgFleet">FLEET SCALE</label>
             <div class="dock-select-wrap">
               <select id="cfgFleet" class="dock-select">
-                <option value="single">Single Bus (1-4)</option>
-                <option value="swarm" selected>Regional Swarm (5-24)</option>
+                <option value="single">Single Bus (1–4)</option>
+                <option value="swarm" selected>Regional Fleet (5–24)</option>
                 <option value="constellation">Constellation (25+)</option>
               </select>
             </div>
@@ -145,10 +145,10 @@
             <label class="dock-label" for="cfgLayer">ENTRY LAYER</label>
             <div class="dock-select-wrap">
               <select id="cfgLayer" class="dock-select">
-                <option value="twin">Twin V&amp;V</option>
-                <option value="core" selected>Core Flight</option>
-                <option value="node">Node Hardware</option>
-                <option value="cloud">Cloud Fleet</option>
+                <option value="core" selected>Core RTA</option>
+                <option value="verify">Verify Workbench</option>
+                <option value="row">Sovrelt-ROW</option>
+                <option value="guardrail">Audit &amp; Guardrail</option>
               </select>
             </div>
           </div>
@@ -161,57 +161,58 @@
       </div>
     </section>
 
-    <!-- 02. Proof Strip -->
     <section class="section proof-section" id="mission" aria-labelledby="missionHeading">
       <div class="container">
         <p class="section-eyebrow">01 // VERIFIED TELEMETRY</p>
         <h2 id="missionHeading" class="manifesto-text">
-          Constellations are scaling from single spacecraft to swarms.
-          <span>Manual ground control breaks.</span>
+          Autonomous planners propose maneuvers.
+          <span>Only deterministic RTA touches actuators.</span>
         </h2>
 
         <div class="proof-grid">
           <article class="proof-card">
-            <strong class="proof-value">83.8%</strong>
-            <span class="proof-label">Usable Equatorial Yield</span>
-            <span class="proof-note">vs 25.2% ground-pass baseline</span>
+            <strong class="proof-value">0 B</strong>
+            <span class="proof-label">Dynamic Heap Allocation</span>
+            <span class="proof-note">nm -u static C11 codegen · ARM soak pending</span>
           </article>
           <article class="proof-card">
             <div class="proof-value-row">
               <strong class="proof-value">0.41 ms</strong>
               <span class="flatsat-pill mono" id="flatsatTelemetryPill" hidden></span>
             </div>
-            <span class="proof-label">Safety Shield P99 Latency</span>
-            <span class="proof-note">qoco-socp convex projection</span>
+            <span class="proof-label">Multi-Threat SOCP P99</span>
+            <span class="proof-note">desktop AMD64 ref · ARM soak pending</span>
           </article>
           <article class="proof-card">
             <strong class="proof-value">0</strong>
-            <span class="proof-label">Invariant Violations Across 300 Benchmark Runs</span>
-            <span class="proof-note">100 seeds x 3 autonomy arms</span>
+            <span class="proof-label">Shield-Active Violations</span>
+            <span class="proof-note">300 seeded runs · all arms shielded</span>
           </article>
           <article class="proof-card">
-            <strong class="proof-value">0.003°</strong>
-            <span class="proof-label">GPS-Denied Star-Tracker Attitude Lock</span>
-            <span class="proof-note">6-DOF inertial bias convergence</span>
+            <strong class="proof-value">Prio 90</strong>
+            <span class="proof-label">F' v4.4.1 Actuator Isolation</span>
+            <span class="proof-note">TaskPlanner has zero route to thrusterOut</span>
           </article>
         </div>
 
         <aside class="insure-callout" aria-labelledby="insureHeading">
           <div class="insure-main">
             <p class="insure-kicker mono">
-              <span>INSURABLE AUTONOMY</span>
+              <span>READINESS DOSSIER</span>
               <span class="fit-divider">//</span>
-              <span class="insure-tag">TARGET HYPOTHESIS — NOT A SIGNED POLICY</span>
+              <span class="insure-tag">PRE-AUDIT EVIDENCE — NOT ACCREDITED CAT A/B ISVV</span>
             </p>
-            <h3 id="insureHeading" class="insure-title">Deterministic evidence built for space-liability underwriting.</h3>
+            <h3 id="insureHeading" class="insure-title">Tamper-evident assurance artifacts aligned with underwriters and regulators.</h3>
             <p class="insure-desc">
-              Static-memory C codegen (0 malloc calls in generated <code>qoco_custom</code> C; ARM FlatSat soak pending),
-              bounded convex safety envelopes, and SHA-256 integrity hashes (demo-seed Ed25519 in sandbox) target how underwriters price orbital autonomy risk.
+              Static-memory <code>qoco_custom</code> C11 codegen, SHA-256 command receipts (demo-seed Ed25519 in browser sandbox),
+              and automated Monte Carlo regression bundles support <strong>EU Space Act</strong>, <strong>ESA Zero Debris 2030</strong>,
+              <strong>ECSS-E-ST-40C</strong> readiness packs, and <strong>Lloyd's Asia</strong>-aligned liability reviews.
+              Clean-room non-US-origin codebase carries no US ITAR nexus.
             </p>
             <div class="insure-facts mono">
-              <span>0 MALLOC // QOCO_CUSTOM C</span>
+              <span>0 B HEAP // NM -U VERIFIED</span>
               <span>ARM FLATSAT SOAK PENDING</span>
-              <span>SHA-256 FLIGHT RECEIPTS</span>
+              <span>SHA-256 AUDIT RECEIPTS</span>
             </div>
           </div>
           <div class="insure-actions">
@@ -222,38 +223,36 @@
       </div>
     </section>
 
-    <!-- 03. Autonomy Architecture Suite -->
     <section class="section section-charcoal" id="systems" aria-labelledby="systemsHeading">
       <div class="container">
         <div class="section-head-row">
           <div>
-            <p class="section-eyebrow">02 // AUTONOMY ARCHITECTURE SUITE</p>
-            <h2 id="systemsHeading" class="section-heading">Four modular systems from twin to orbit.</h2>
+            <p class="section-eyebrow">02 // ASSURANCE ARCHITECTURE SUITE</p>
+            <h2 id="systemsHeading" class="section-heading">Four modules forming one deterministic chokepoint.</h2>
           </div>
           <p class="section-lead">
-            Adopt a single verification layer before launch or deploy the full autonomous flight stack
-            across sovereign and commercial smallsat fleets.
+            Adopt pre-launch verification dossiers before flight or deploy the sole-authority F' Prio 90
+            runtime assurance hypervisor across commercial and institutional smallsat buses.
           </p>
         </div>
 
-        <!-- Live Mission Fit Brief -->
         <aside class="fit-banner" id="missionProfileBanner" aria-live="polite">
           <div class="fit-banner-main">
             <div class="fit-banner-kicker mono">
               <span class="fit-tag-dot" aria-hidden="true"></span>
               <span>MATCHED ARCHITECTURE BRIEF</span>
               <span class="fit-divider">//</span>
-              <span id="fitTrack" class="val-cyan">Track 02 // Shadow-Mode Flight</span>
+              <span id="fitTrack" class="val-cyan">Track 02 // Virtual Mission Shadow Mode</span>
             </div>
-            <h3 id="fitTitle" class="fit-title">Clear-Sky Equatorial Imaging Stack</h3>
+            <h3 id="fitTitle" class="fit-title">F' v4.4.1 Runtime Assurance Chokepoint</h3>
             <p id="fitSummary" class="fit-summary">
-              Pairs cloud-aware optical filtering with 256-byte inter-satellite cues so imagers capture
-              sunlit targets inside brief clear-sky breaks across Southeast Asia. Regional swarms combine
-              passive onboard qualification with low-bandwidth scout-to-imager cross-cueing.
+              Isolates untrusted AI or autonomy planners at Priority 40 behind a static-memory C11 qoco_custom
+              SOCP SafetyShield at Priority 90, enforcing ASTM F3269-21 (adapted from UAS RTA) constraints before any
+              actuatorOut command fires.
             </p>
             <div class="fit-meta-row mono">
-              <span class="fit-pill" id="fitProduct">Sovrelt Core // Deterministic Flight Autonomy Middleware</span>
-              <span class="fit-metric" id="fitMetric">83.8% USABLE YIELD // VS 25.2% BASELINE</span>
+              <span class="fit-pill" id="fitProduct">Sovrelt Core // Deterministic RTA Hypervisor</span>
+              <span class="fit-metric" id="fitMetric">0.41 MS P99 // 0 B DYNAMIC HEAP</span>
             </div>
           </div>
 
@@ -269,57 +268,57 @@
           </div>
         </aside>
 
-        <!-- 2x2 Darkroom Luxury Product Showcase -->
         <div class="product-grid">
-          <article class="product-card" data-product-card="0">
-            <div class="product-media">
-              <img
-                class="product-img"
-                src="./assets/plate-equatorial-clouds.webp"
-                alt="Equatorial cloud deck covering Southeast Asia viewed from low Earth orbit"
-                loading="lazy"
-                decoding="async"
-              />
-              <div class="product-scrim" aria-hidden="true"></div>
-              <span class="product-index mono">01 // SOVRELT TWIN</span>
-              <span class="product-match-badge mono">MATCHED</span>
-            </div>
-            <div class="product-body">
-              <h3 class="product-title">Pre-Launch Verification Suite</h3>
-              <p class="product-desc">
-                Deterministic orbital digital twin simulating persistent equatorial cloud decks,
-                conjunction geometry, link blackouts, and radiation single-event fault injection on
-                mission-specific spacecraft profiles.
-              </p>
-              <div class="product-specs mono">
-                <span>100-SEED MONTE CARLO</span>
-                <span>CLOUD &amp; RADIATION FAULTS</span>
-              </div>
-            </div>
-          </article>
-
-          <article class="product-card is-matched" data-product-card="1">
+          <article class="product-card is-matched" data-product-card="0">
             <div class="product-media">
               <img
                 class="product-img"
                 src="./assets/plate-flight-core.webp"
-                alt="Dark precision spacecraft flight core avionics unit with optical status hairline"
+                alt="Deterministic spacecraft flight core housing the Priority 90 runtime assurance shield"
                 loading="lazy"
                 decoding="async"
               />
               <div class="product-scrim" aria-hidden="true"></div>
-              <span class="product-index mono">02 // SOVRELT CORE</span>
+              <span class="product-index mono">01 // SOVRELT CORE</span>
               <span class="product-match-badge mono">MATCHED</span>
             </div>
             <div class="product-body">
-              <h3 class="product-title">Deterministic Flight Autonomy Middleware</h3>
+              <h3 class="product-title">Deterministic RTA Hypervisor</h3>
               <p class="product-desc">
-                Sole-authority convex safety shield and spacecraft guidance stack delivering sub-millisecond
-                SOCP maneuver projection, bounded MPC planning, and SHA-256 command audit trails.
+                Sole-authority runtime assurance gate following ASTM F3269-21 (adapted from UAS RTA).
+                Static-memory <code>qoco_custom</code> C11 convex projection runs inside an F' v4.4.1
+                Priority 90 active component with zero heap allocation and deterministic safe-hold preemption.
               </p>
               <div class="product-specs mono">
-                <span>0.41 MS P99 SHIELD</span>
-                <span>SHA-256 AUDIT LOG</span>
+                <span>QOCO_CUSTOM C11 // 0 B HEAP</span>
+                <span>F' PRIO 90 SOLE AUTHORITY</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="product-card" data-product-card="1">
+            <div class="product-media">
+              <img
+                class="product-img"
+                src="./assets/plate-equatorial-clouds.webp"
+                alt="Equatorial orbital simulation scene for HIL telemetry and compliance verification"
+                loading="lazy"
+                decoding="async"
+              />
+              <div class="product-scrim" aria-hidden="true"></div>
+              <span class="product-index mono">02 // SOVRELT VERIFY</span>
+              <span class="product-match-badge mono">MATCHED</span>
+            </div>
+            <div class="product-body">
+              <h3 class="product-title">Mission Verification &amp; Compliance Workbench</h3>
+              <p class="product-desc">
+                HIL telemetry replay, seeded Monte Carlo CI, and automated readiness dossiers aligned with
+                EU Space Act, ESA Zero Debris 2030, and ECSS-E-ST-40C documentation artifacts.
+                Readiness packs prepare programs for external audit and are distinct from accredited Cat A/B ISVV.
+              </p>
+              <div class="product-specs mono">
+                <span>HIL + MONTE CARLO CI</span>
+                <span>READINESS PACK ≠ CAT A/B ISVV</span>
               </div>
             </div>
           </article>
@@ -328,24 +327,25 @@
             <div class="product-media">
               <img
                 class="product-img"
-                src="./assets/plate-spacecraft-bus.webp"
-                alt="Precision CNC-machined matte black and titanium spacecraft avionics chassis with star-tracker baffle"
+                src="./assets/plate-orbital-swarm.webp"
+                alt="Autonomous satellites exchanging compact right-of-way negotiation frames across orbital planes"
                 loading="lazy"
                 decoding="async"
               />
               <div class="product-scrim" aria-hidden="true"></div>
-              <span class="product-index mono">03 // SOVRELT NODE</span>
+              <span class="product-index mono">03 // SOVRELT-ROW</span>
               <span class="product-match-badge mono">MATCHED</span>
             </div>
             <div class="product-body">
-              <h3 class="product-title">Low-SWaP Optical Edge Avionics Kit</h3>
+              <h3 class="product-title">Apache-2.0 Open Standard</h3>
               <p class="product-desc">
-                Compact edge compute and optical sensing package pairing onboard cloud filtering with
-                lost-in-space star tracking and 256-byte inter-satellite target cueing for smallsat buses.
+                Open wire protocol and regression harness combining RFC-001 256-byte Ed25519 mutual
+                right-of-way negotiation packets with Sovrelt Bench v0.1 deterministic multi-scenario
+                adversarial scoring across independent operators.
               </p>
               <div class="product-specs mono">
-                <span>&lt;1.5 KG // &lt;10W ENVELOPE</span>
-                <span>0.003° ATTITUDE LOCK</span>
+                <span>RFC-001 // 256 B ED25519</span>
+                <span>SOVRELT BENCH V0.1</span>
               </div>
             </div>
           </article>
@@ -354,136 +354,199 @@
             <div class="product-media">
               <img
                 class="product-img"
-                src="./assets/plate-orbital-swarm.webp"
-                alt="Three microsatellites flying in formation with an optical cyan inter-satellite laser link"
+                src="./assets/plate-spacecraft-bus.webp"
+                alt="Spacecraft avionics assembly with upstream conjunction sanity-check and compliance ledger"
                 loading="lazy"
                 decoding="async"
               />
               <div class="product-scrim" aria-hidden="true"></div>
-              <span class="product-index mono">04 // SOVRELT CLOUD</span>
+              <span class="product-index mono">04 // AUDIT &amp; GUARDRAIL</span>
               <span class="product-match-badge mono">MATCHED</span>
             </div>
             <div class="product-body">
-              <h3 class="product-title">Fleet Orchestration &amp; Orbital SDA Plane</h3>
+              <h3 class="product-title">Compliance Ledger &amp; Upstream SSA Sanity-Check</h3>
               <p class="product-desc">
-                Sovereign ground control plane governing operator behavioral envelopes, heterogeneous
-                cross-cueing, conjunction replay, and compliance export across multi-plane constellations.
+                Tamper-evident SHA-256 receipt ledger paired with geometric consistency checks on ingested
+                external Digantara, Space-Track, and Neuraspace CDMs before maneuver execution. Zero rival
+                SDA catalog — pure ingestion verification.
               </p>
               <div class="product-specs mono">
-                <span>83.8% CLEAR-SKY YIELD</span>
-                <span>MULTI-PLANE GOVERNANCE</span>
+                <span>EXTERNAL CDM SANITY-CHECK</span>
+                <span>ZERO RIVAL SDA CATALOG</span>
               </div>
             </div>
           </article>
         </div>
+
+        <p class="deferred-packs-strip mono">
+          <strong>Deferred roadmap packs:</strong> Orbital Compute Thermal-Power-Drag Firewall · Equatorial Space-to-Maritime Autonomy · Custom Hardware Node Kit (procurement-triggered).
+        </p>
       </div>
     </section>
 
-    <!-- 04. Exploded Isometric Flight Stack -->
     <section class="section" id="stack" aria-labelledby="stackHeading">
       <div class="container">
         <div class="section-head-row">
           <div>
-            <p class="section-eyebrow">03 // ARCHITECTURE</p>
-            <h2 id="stackHeading" class="section-heading">The four-layer autonomy stack.</h2>
+            <p class="section-eyebrow">03 // ACTUATOR ISOLATION TOPOLOGY</p>
+            <h2 id="stackHeading" class="section-heading">F Prime v4.4.1 RTA chokepoint.</h2>
           </div>
           <p class="section-lead">
-            Inspect each subsystem from ground verification twin to multi-constellation cloud orchestration.
-            Select any layer or scrub the exploded assembly.
+            TaskPlanner holds zero direct topology connection to <code>thrusterOut</code>. Select any
+            component node or card to inspect priority boundaries, data contracts, and audit receipts.
           </p>
         </div>
 
         <div class="stack-split">
-          <div id="anatomyMount" class="anatomy-shell" aria-label="Interactive exploded 4-layer spacecraft autonomy stack">
-            <div class="anatomy-schematic">
-              <div class="anatomy-schematic-bar mono">
-                <span class="anatomy-schematic-fig">FIG 01 // 4-LAYER AUTONOMY STACK</span>
-                <span class="anatomy-schematic-flow">01 TWIN · 02 CORE · 03 NODE · 04 CLOUD</span>
+          <div id="anatomyMount" class="anatomy-shell" aria-label="Interactive F Prime v4.4.1 actuator isolation diagram">
+            <div class="rta-card">
+              <div class="rta-topbar mono">
+                <span class="rta-fig">FIG 01 // F' V4.4.1 RTA CHOKEPOINT</span>
+                <span class="rta-readout" id="rtaReadout">ACTIVE: TASKPLANNER (PRIO 40)</span>
               </div>
-              <div class="anatomy-schematic-stage">
-                <svg viewBox="0 0 720 560" class="anatomy-schematic-svg" role="img" aria-label="Isometric schematic showing 01 TWIN to 02 CORE to 03 NODE to 04 CLOUD">
+
+              <div class="rta-stage">
+                <svg viewBox="0 0 760 480" class="rta-svg" role="img" aria-label="F Prime v4.4.1 topology showing TaskPlanner Prio 40 blocked from actuatorOut, NavFilter and FdirConsensus Prio 80/70, SafetyShield Prio 90 as sole actuatorOut route, and Sovrelt Verify ground audit loop">
                   <defs>
-                    <marker id="schArr" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+                    <marker id="rtaArrMuted" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M0,1 L7,4 L0,7 z" fill="rgba(255,255,255,0.45)" />
+                    </marker>
+                    <marker id="rtaArrCyan" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
                       <path d="M0,1 L7,4 L0,7 z" fill="#22D3EE" />
                     </marker>
+                    <marker id="rtaArrRed" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M0,1 L7,4 L0,7 z" fill="#EF4444" />
+                    </marker>
                   </defs>
-                  <g stroke="rgba(255,255,255,0.10)" stroke-width="1" stroke-dasharray="3 5">
-                    <line x1="176" y1="142" x2="176" y2="412" />
-                    <line x1="544" y1="142" x2="544" y2="412" />
-                    <line x1="360" y1="62" x2="360" y2="494" />
+
+                  <rect x="0" y="0" width="760" height="480" fill="#000000" />
+                  <g stroke="rgba(255,255,255,0.04)" stroke-width="1">
+                    <line x1="0" y1="120" x2="760" y2="120" />
+                    <line x1="0" y1="240" x2="760" y2="240" />
+                    <line x1="0" y1="360" x2="760" y2="360" />
+                    <line x1="190" y1="0" x2="190" y2="480" />
+                    <line x1="380" y1="0" x2="380" y2="480" />
+                    <line x1="570" y1="0" x2="570" y2="480" />
                   </g>
-                  <g stroke="#22D3EE" stroke-width="1.2" opacity="0.72" marker-end="url(#schArr)">
-                    <line x1="108" y1="398" x2="108" y2="328" />
-                    <line x1="108" y1="308" x2="108" y2="238" />
-                    <line x1="108" y1="218" x2="108" y2="148" />
+
+                  <!-- Flight software boundary -->
+                  <rect x="20" y="20" width="720" height="304" rx="6" fill="rgba(10,10,14,0.48)" stroke="rgba(255,255,255,0.10)" stroke-dasharray="4 4" />
+                  <text x="36" y="42" class="rta-edge-label">FLIGHT SOFTWARE DOMAIN // F PRIME V4.4.1 TOPOLOGY</text>
+
+                  <!-- Ground verification boundary -->
+                  <rect x="20" y="346" width="720" height="114" rx="6" fill="rgba(5,5,7,0.72)" stroke="rgba(255,255,255,0.09)" />
+                  <text x="36" y="368" class="rta-edge-label">GROUND ASSURANCE &amp; AUDIT DOMAIN</text>
+
+                  <!-- Edges -->
+                  <!-- TaskPlanner X-> actuatorOut (BLOCKED) routed cleanly across top lane -->
+                  <path class="rta-edge is-blocked" data-rta-edge="0" d="M 146 92 L 146 66 L 657 66 L 657 148" marker-end="url(#rtaArrRed)" />
+                  <rect x="330" y="54" width="176" height="22" rx="3" fill="#000000" stroke="rgba(239,68,68,0.55)" />
+                  <text x="418" y="69" text-anchor="middle" class="rta-edge-label is-red">NO ROUTE TO ACTUATOROUT</text>
+
+                  <!-- TaskPlanner -> SafetyShield (proposedCmd) -->
+                  <path class="rta-edge is-active" data-rta-edge="0 2" d="M 248 140 L 298 140 L 298 168 L 340 168" marker-end="url(#rtaArrCyan)" />
+                  <text x="294" y="130" text-anchor="middle" class="rta-edge-label">proposedCmd</text>
+
+                  <!-- NavFilter & FdirConsensus -> SafetyShield -->
+                  <path class="rta-edge" data-rta-edge="1 2" d="M 248 250 L 298 250 L 298 214 L 340 214" marker-end="url(#rtaArrMuted)" />
+                  <text x="294" y="274" text-anchor="middle" class="rta-edge-label">state+FREEZE</text>
+
+                  <!-- SafetyShield -> actuatorOut (SOLE AUTHORITY) -->
+                  <path class="rta-edge is-authority" data-rta-edge="2" d="M 556 192 L 596 192" marker-end="url(#rtaArrCyan)" />
+                  <text x="576" y="180" text-anchor="middle" class="rta-edge-label is-cyan">SOLE</text>
+
+                  <!-- SafetyShield -> Sovrelt Verify (receiptHash) -->
+                  <path class="rta-edge" data-rta-edge="2 3" d="M 448 264 L 448 378" marker-end="url(#rtaArrMuted)" />
+                  <rect x="458" y="302" width="84" height="18" rx="3" fill="#000000" />
+                  <text x="462" y="315" class="rta-edge-label">receiptHash</text>
+
+                  <!-- Sovrelt Verify -> NavFilter / TaskPlanner replay feed -->
+                  <path class="rta-edge" data-rta-edge="3 0 1" d="M 230 412 L 56 412 L 56 292" marker-end="url(#rtaArrMuted)" />
+                  <text x="72" y="402" class="rta-edge-label">HIL replay + CDM checks</text>
+
+                  <!-- Node 0: TaskPlanner (Prio 40) -->
+                  <g class="rta-node is-active" data-rta-node="0" data-active="true" role="button" tabindex="0" aria-pressed="true" aria-label="TaskPlanner Priority 40">
+                    <rect class="rta-node-box" x="38" y="92" width="210" height="94" rx="6" />
+                    <text x="52" y="114" class="rta-node-tag">UNTRUSTED PLANNER</text>
+                    <rect class="rta-node-badge" x="176" y="100" width="58" height="20" rx="3" />
+                    <text x="205" y="113" text-anchor="middle" class="rta-node-badge-text">PRIO 40</text>
+                    <text x="52" y="142" class="rta-node-title">TaskPlanner</text>
+                    <text x="52" y="162" class="rta-node-sub">AI / autonomy proposal emitter</text>
+                    <text x="52" y="177" class="rta-node-sub">0 direct actuator bindings</text>
                   </g>
-                  <g class="sch-layer">
-                    <polygon points="360,342 544,412 360,482 176,412" fill="rgba(10,10,14,0.92)" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" />
-                    <polygon points="176,412 360,482 360,498 176,428" fill="rgba(8,8,12,0.96)" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
-                    <polygon points="544,412 360,482 360,498 544,428" fill="rgba(18,18,24,0.96)" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
-                    <polygon points="360,368 476,412 360,456 244,412" fill="none" stroke="rgba(34,211,238,0.34)" stroke-width="1" stroke-dasharray="4 3" />
-                    <line x1="544" y1="412" x2="574" y2="412" stroke="rgba(255,255,255,0.32)" stroke-width="1" />
-                    <text x="582" y="408" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" letter-spacing="1.2">01 TWIN</text>
-                    <text x="582" y="424" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="0.8">VERIFICATION</text>
+
+                  <!-- Node 1: NavFilter & FdirConsensus (Prio 80 / 70) -->
+                  <g class="rta-node" data-rta-node="1" data-active="false" role="button" tabindex="0" aria-pressed="false" aria-label="NavFilter and FdirConsensus Priority 80 and 70">
+                    <rect class="rta-node-box" x="38" y="206" width="210" height="84" rx="6" />
+                    <text x="52" y="227" class="rta-node-tag">ESTIMATION &amp; FDIR</text>
+                    <rect class="rta-node-badge" x="162" y="214" width="72" height="20" rx="3" />
+                    <text x="198" y="227" text-anchor="middle" class="rta-node-badge-text">PRIO 80/70</text>
+                    <text x="52" y="252" class="rta-node-title">NavFilter &amp; FDIR</text>
+                    <text x="52" y="271" class="rta-node-sub">Bias decoupling · FREEZE quorum</text>
                   </g>
-                  <g class="sch-layer is-accent">
-                    <polygon points="360,252 544,322 360,392 176,322" fill="rgba(6,182,212,0.10)" stroke="#22D3EE" stroke-width="1.5" />
-                    <polygon points="176,322 360,392 360,408 176,338" fill="rgba(7,29,40,0.92)" stroke="rgba(34,211,238,0.58)" stroke-width="1" />
-                    <polygon points="544,322 360,392 360,408 544,338" fill="rgba(11,42,56,0.92)" stroke="rgba(34,211,238,0.58)" stroke-width="1" />
-                    <polygon points="360,280 468,322 360,364 252,322" fill="none" stroke="#22D3EE" stroke-width="1" />
-                    <circle cx="360" cy="322" r="5" fill="#22D3EE" />
-                    <line x1="544" y1="322" x2="574" y2="322" stroke="#22D3EE" stroke-width="1.1" />
-                    <text x="582" y="318" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" letter-spacing="1.2">02 CORE</text>
-                    <text x="582" y="334" fill="#B4B4BE" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="0.8">SAFETY SHIELD</text>
+
+                  <!-- Node 2: SafetyShield (Prio 90) -->
+                  <g class="rta-node" data-rta-node="2" data-active="false" role="button" tabindex="0" aria-pressed="false" aria-label="SafetyShield Priority 90 sole authority">
+                    <rect class="rta-node-box" x="340" y="118" width="216" height="146" rx="6" />
+                    <text x="356" y="141" class="rta-node-tag">RTA CHOKEPOINT</text>
+                    <rect class="rta-node-badge" x="480" y="127" width="60" height="20" rx="3" />
+                    <text x="510" y="140" text-anchor="middle" class="rta-node-badge-text">PRIO 90</text>
+                    <text x="356" y="170" class="rta-node-title">SafetyShield</text>
+                    <text x="356" y="191" class="rta-node-sub">qoco_custom C11 SOCP (0 B heap)</text>
+                    <text x="356" y="207" class="rta-node-sub">shield_sanitize.h bounds gate</text>
+                    <text x="356" y="223" class="rta-node-sub">Static SHA-256 audit hash</text>
+                    <text x="356" y="245" class="rta-edge-label is-cyan">SOLE ACTUATOROUT OWNER</text>
                   </g>
-                  <g class="sch-layer">
-                    <polygon points="360,162 544,232 360,302 176,232" fill="rgba(10,10,14,0.90)" stroke="rgba(255,255,255,0.30)" stroke-width="1.2" />
-                    <polygon points="176,232 360,302 360,318 176,248" fill="rgba(8,8,12,0.94)" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
-                    <polygon points="544,232 360,302 360,318 544,248" fill="rgba(18,18,24,0.94)" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
-                    <circle cx="360" cy="232" r="24" fill="none" stroke="rgba(34,211,238,0.45)" stroke-width="1" stroke-dasharray="3 3" />
-                    <circle cx="360" cy="232" r="3.5" fill="#FFFFFF" />
-                    <line x1="544" y1="232" x2="574" y2="232" stroke="rgba(255,255,255,0.32)" stroke-width="1" />
-                    <text x="582" y="228" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" letter-spacing="1.2">03 NODE</text>
-                    <text x="582" y="244" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="0.8">EDGE OPTICAL</text>
+
+                  <!-- Hardware Actuator Bus sink -->
+                  <g aria-label="Actuator output bus">
+                    <rect class="rta-actuator-box" x="598" y="150" width="118" height="84" rx="6" />
+                    <text x="657" y="178" text-anchor="middle" class="rta-actuator-title">actuatorOut</text>
+                    <text x="657" y="198" text-anchor="middle" class="rta-actuator-sub">THRUSTER /</text>
+                    <text x="657" y="212" text-anchor="middle" class="rta-actuator-sub">REACTION WHEEL</text>
                   </g>
-                  <g class="sch-layer">
-                    <polygon points="360,72 544,142 360,212 176,142" fill="rgba(10,10,14,0.88)" stroke="rgba(255,255,255,0.34)" stroke-width="1.2" />
-                    <polygon points="176,142 360,212 360,228 176,158" fill="rgba(8,8,12,0.92)" stroke="rgba(255,255,255,0.20)" stroke-width="1" />
-                    <polygon points="544,142 360,212 360,228 544,158" fill="rgba(18,18,24,0.92)" stroke="rgba(255,255,255,0.20)" stroke-width="1" />
-                    <ellipse cx="360" cy="142" rx="84" ry="28" fill="none" stroke="rgba(34,211,238,0.42)" stroke-width="1" />
-                    <circle cx="294" cy="130" r="3" fill="#22D3EE" />
-                    <circle cx="426" cy="154" r="3" fill="#FFFFFF" />
-                    <circle cx="360" cy="114" r="3" fill="#22D3EE" />
-                    <line x1="544" y1="142" x2="574" y2="142" stroke="rgba(255,255,255,0.32)" stroke-width="1" />
-                    <text x="582" y="138" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" letter-spacing="1.2">04 CLOUD</text>
-                    <text x="582" y="154" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="0.8">FLEET PLANE</text>
+
+                  <!-- Node 3: Sovrelt Verify -->
+                  <g class="rta-node" data-rta-node="3" data-active="false" role="button" tabindex="0" aria-pressed="false" aria-label="Sovrelt Verify ground assurance workbench">
+                    <rect class="rta-node-box" x="230" y="378" width="486" height="68" rx="6" />
+                    <text x="246" y="400" class="rta-node-tag">VERIFICATION &amp; COMPLIANCE WORKBENCH</text>
+                    <rect class="rta-node-badge" x="626" y="387" width="76" height="20" rx="3" />
+                    <text x="664" y="400" text-anchor="middle" class="rta-node-badge-text">GROUND HIL</text>
+                    <text x="246" y="427" class="rta-node-title">Sovrelt Verify</text>
+                    <text x="366" y="427" class="rta-node-sub">ECSS-E-ST-40C · EU Space Act · Lloyd's Asia receipts</text>
                   </g>
-                  <text x="86" y="276" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="9.5" letter-spacing="1.6" text-anchor="middle" transform="rotate(-90 86 276)">TWIN · CORE · NODE · CLOUD</text>
                 </svg>
               </div>
-              <div class="anatomy-schematic-legend mono">
-                <span>01 TWIN</span>
-                <span class="sch-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></span>
-                <span class="val-cyan">02 CORE</span>
-                <span class="sch-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></span>
-                <span>03 NODE</span>
-                <span class="sch-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></span>
-                <span>04 CLOUD</span>
+
+              <div class="rta-detail-bar">
+                <div class="rta-detail-head">
+                  <span class="rta-detail-name" id="rtaDetailName">TaskPlanner (Prio 40)</span>
+                  <span class="rta-detail-spec" id="rtaDetailSpec">UNTRUSTED · 0 DIRECT ROUTES</span>
+                </div>
+                <p class="rta-detail-copy" id="rtaDetailCopy">
+                  Emits candidate maneuver proposals only. Topology wiring enforces zero direct port connection from TaskPlanner to thrusterOut or actuatorOut.
+                </p>
+              </div>
+
+              <div class="rta-legend mono">
+                <span class="rta-legend-item"><span class="rta-swatch is-cyan"></span>Authorized route</span>
+                <span class="rta-legend-item"><span class="rta-swatch is-blocked"></span>Blocked direct path</span>
+                <span class="rta-legend-item"><span class="rta-swatch"></span>Telemetry / replay</span>
               </div>
             </div>
           </div>
 
-          <div class="stack-cards" role="list" aria-label="Sovrelt stack layers">
+          <div class="stack-cards" role="list" aria-label="F Prime RTA chokepoint components">
             <div role="listitem">
               <button type="button" class="stack-card is-active" data-stack-card="0" aria-pressed="true">
                 <div class="stack-card-top">
-                  <span class="stack-num">01</span>
-                  <span class="stack-tag">Verification</span>
+                  <span class="stack-num">01 // PRIO 40</span>
+                  <span class="stack-tag">Untrusted</span>
                 </div>
-                <h3 class="stack-title">Sovrelt Twin</h3>
+                <h3 class="stack-title">TaskPlanner (Prio 40)</h3>
                 <p class="stack-desc">
-                  Deterministic ground digital twin simulating equatorial cloud fields, orbital mechanics,
-                  conjunction geometry, and radiation fault injection before any flight software deploys.
+                  AI or autonomy proposal emitter running at lower scheduling priority. Holds zero direct
+                  route to <code>thrusterOut</code> or <code>actuatorOut</code> in the F' topology.
                 </p>
               </button>
             </div>
@@ -491,13 +554,13 @@
             <div role="listitem">
               <button type="button" class="stack-card" data-stack-card="1" aria-pressed="false">
                 <div class="stack-card-top">
-                  <span class="stack-num">02</span>
-                  <span class="stack-tag">Flight Core</span>
+                  <span class="stack-num">02 // PRIO 80 / 70</span>
+                  <span class="stack-tag">Estimation</span>
                 </div>
-                <h3 class="stack-title">Sovrelt Core</h3>
+                <h3 class="stack-title">NavFilter &amp; FdirConsensus</h3>
                 <p class="stack-desc">
-                  Sole-authority convex safety shield and spacecraft guidance stack delivering bounded MPC
-                  planning, CARA collision avoidance, and cryptographic SHA-256 command audit trails.
+                  State estimation, inertial bias decoupling, and Byzantine-resilient quorum checks. Triggers
+                  <code>CONSENSUS_FREEZE</code> when sensor or peer telemetry diverges beyond bounds.
                 </p>
               </button>
             </div>
@@ -505,13 +568,14 @@
             <div role="listitem">
               <button type="button" class="stack-card" data-stack-card="2" aria-pressed="false">
                 <div class="stack-card-top">
-                  <span class="stack-num">03</span>
-                  <span class="stack-tag">Edge Payload</span>
+                  <span class="stack-num">03 // PRIO 90</span>
+                  <span class="stack-tag">Sole Authority</span>
                 </div>
-                <h3 class="stack-title">Sovrelt Node</h3>
+                <h3 class="stack-title">SafetyShield (Prio 90)</h3>
                 <p class="stack-desc">
-                  Onboard optical edge intelligence pairing cloud-aware filtering with lost-in-space star
-                  tracking and low-bandwidth inter-satellite target cues across heterogeneous payloads.
+                  Sole component wired to <code>actuatorOut</code>. Runs static-memory <code>qoco_custom</code>
+                  SOCP projection, <code>shield_sanitize.h</code> bounds validation, and emits a static
+                  SHA-256 audit hash per command.
                 </p>
               </button>
             </div>
@@ -519,13 +583,13 @@
             <div role="listitem">
               <button type="button" class="stack-card" data-stack-card="3" aria-pressed="false">
                 <div class="stack-card-top">
-                  <span class="stack-num">04</span>
-                  <span class="stack-tag">Fleet Ground</span>
+                  <span class="stack-num">04 // GROUND</span>
+                  <span class="stack-tag">Assurance</span>
                 </div>
-                <h3 class="stack-title">Sovrelt Cloud</h3>
+                <h3 class="stack-title">Sovrelt Verify</h3>
                 <p class="stack-desc">
-                  Mission orchestration plane providing operator behavioral envelopes, fleet telemetry
-                  replay, compliance export, and sovereign multi-constellation tasking oversight.
+                  Ground HIL replay workbench producing ECSS-E-ST-40C and EU Space Act readiness dossiers
+                  with Lloyd's Asia-aligned tamper-evident receipt verification.
                 </p>
               </button>
             </div>
@@ -534,75 +598,70 @@
       </div>
     </section>
 
-    <!-- 05. Capabilities Split-Stage -->
     <section class="section section-charcoal" id="capabilities" aria-labelledby="capabilitiesHeading">
       <div class="container">
         <div class="section-head-row">
           <div>
             <p class="section-eyebrow">04 // CAPABILITIES</p>
-            <h2 id="capabilitiesHeading" class="section-heading">Flight-grade autonomy under hard envelopes.</h2>
+            <h2 id="capabilitiesHeading" class="section-heading">Deterministic assurance under hard envelopes.</h2>
           </div>
           <p class="section-lead">
-            Every command proposed by an onboard planner or AI model passes through deterministic convex
-            verification before reaching actuators.
+            Every command proposed by an onboard planner or AI model clears static-memory convex
+            verification and upstream consistency checks before reaching flight hardware.
           </p>
         </div>
 
         <div class="cap-split">
-          <div class="cap-list" role="tablist" aria-label="Core autonomy capabilities">
+          <div class="cap-list" role="tablist" aria-label="Core assurance capabilities">
             <button type="button" id="capTab0" class="cap-row is-active" role="tab" aria-selected="true" aria-controls="capPanel0" tabindex="0" data-cap-btn="0">
               <span class="cap-idx">01</span>
               <span>
-                <span class="cap-title">Deterministic Safety Shield</span>
+                <span class="cap-title">Deterministic RTA Chokepoint</span>
                 <span class="cap-desc">
-                  Sole-authority convex SOCP projection enforces conjunction corridors, solar keep-out cones,
-                  slew limits, fuel floors, and watchdog safe-hold preemption before the actuator bus.
+                  ASTM F3269-21 (adapted from UAS RTA) architecture enforces conjunction corridors, solar
+                  keep-out cones, slew bounds, fuel floors, and safe-hold preemption at F' Priority 90.
                 </span>
-                <span class="cap-spec">Sub-millisecond P99 // Zero violations</span>
+                <span class="cap-spec">0.41 ms AMD64 ref · 0 B dynamic heap</span>
               </span>
             </button>
 
             <button type="button" id="capTab1" class="cap-row" role="tab" aria-selected="false" aria-controls="capPanel1" tabindex="-1" data-cap-btn="1">
               <span class="cap-idx">02</span>
               <span>
-                <span class="cap-title">Equatorial Cross-Cueing</span>
+                <span class="cap-title">Verification &amp; Compliance Dossier</span>
                 <span class="cap-desc">
-                  Cloud-piercing SAR and RF scouts transmit compact 256-byte target cues over inter-satellite
-                  links so optical imagers capture transient maritime events inside brief clear-sky windows.
+                  HIL telemetry replay and 300-run seeded CI compile evidence packs mapped to EU Space Act,
+                  ESA Zero Debris 2030, and ECSS-E-ST-40C clauses — separate from accredited Cat A/B ISVV.
                 </span>
-                <span class="cap-spec">256-byte ISL wire // 83.8% yield</span>
+                <span class="cap-spec">Readiness packs · SHA-256 receipts</span>
               </span>
             </button>
 
             <button type="button" id="capTab2" class="cap-row" role="tab" aria-selected="false" aria-controls="capPanel2" tabindex="-1" data-cap-btn="2">
               <span class="cap-idx">03</span>
               <span>
-                <span class="cap-title">GPS-Denied Optical Autonomy</span>
+                <span class="cap-title">Upstream CDM Sanity-Check &amp; ROW</span>
                 <span class="cap-desc">
-                  Lost-in-space star-tracker triangle matching paired with quaternion MEKF filtering and
-                  smoothing maintains precision attitude determination across prolonged sensor blackouts.
+                  Validates ingested Digantara, Space-Track, and Neuraspace CDMs for covariance and epoch
+                  consistency, paired with Apache-2.0 RFC-001 256-byte Ed25519 mutual right-of-way frames.
                 </span>
-                <span class="cap-spec">6-DOF inertial lock // Outage resilient</span>
+                <span class="cap-spec">256 B Ed25519 · Zero rival catalog</span>
               </span>
             </button>
           </div>
 
           <div class="cap-stage">
             <div class="cap-stage-bar mono">
-              <span id="capStageLabel">INSTRUMENT // 01 CONVEX KEEP-OUT</span>
+              <span id="capStageLabel">INSTRUMENT // 01 CONVEX RTA CHOKEPOINT</span>
               <span class="val-cyan">NOMINAL</span>
             </div>
 
             <div class="cap-panels">
-              <!-- Panel 01: Convex keep-out deflection arc -->
               <div id="capPanel0" class="cap-panel is-active" data-cap-panel="0" role="tabpanel" aria-labelledby="capTab0" aria-hidden="false">
                 <svg viewBox="0 0 520 340" class="cap-svg" role="img" aria-label="Convex keep-out deflection diagram">
                   <defs>
                     <marker id="capArrRed" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
                       <path d="M0,1 L7,4 L0,7 z" fill="#EF4444" />
-                    </marker>
-                    <marker id="capArrCyan" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-                      <path d="M0,1 L7,4 L0,7 z" fill="#22D3EE" />
                     </marker>
                   </defs>
                   <rect width="520" height="340" fill="#030305" />
@@ -623,93 +682,84 @@
                   <circle cx="138" cy="210" r="7" fill="#000000" stroke="#22D3EE" stroke-width="2" />
                   <circle cx="268" cy="170" r="6" fill="#EF4444" />
                   <circle cx="438" cy="98" r="6" fill="#000000" stroke="#FFFFFF" stroke-width="2" />
-                  <text x="24" y="34" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="11">PROJECTION: QOCO-SOCP // 0.41 MS P99</text>
-                  <text x="24" y="54" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="10">CONJUNCTION FLOOR: 1000 M</text>
+                  <text x="24" y="34" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="11">QOCO_CUSTOM C11 // 0.41 MS AMD64 REF</text>
+                  <text x="24" y="54" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="10">0 B DYNAMIC HEAP // ARM SOAK PENDING</text>
                   <text x="278" y="174" fill="#FCA5A5" font-family="JetBrains Mono, monospace" font-size="10">KOZ</text>
-                  <text x="72" y="254" fill="#EF4444" font-family="JetBrains Mono, monospace" font-size="10">UNMITIGATED PATH</text>
+                  <text x="72" y="254" fill="#EF4444" font-family="JetBrains Mono, monospace" font-size="10">UNVERIFIED PLAN</text>
                   <text x="336" y="84" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">MIN-NORM DEFLECTION</text>
-                  <text x="24" y="314" fill="#B4B4BE" font-family="JetBrains Mono, monospace" font-size="10">INVARIANT ENVELOPE VERIFIED BEFORE ACTUATOR BUS</text>
+                  <text x="24" y="314" fill="#B4B4BE" font-family="JetBrains Mono, monospace" font-size="10">F' PRIO 90 ENFORCES INVARIANTS BEFORE ACTUATOROUT</text>
                 </svg>
               </div>
 
-              <!-- Panel 02: 256-byte SAR-to-Optical cross-cue -->
               <div id="capPanel1" class="cap-panel" data-cap-panel="1" role="tabpanel" aria-labelledby="capTab1" aria-hidden="true" inert>
-                <svg viewBox="0 0 520 340" class="cap-svg" role="img" aria-label="256-byte SAR to optical inter-satellite cross-cue diagram">
+                <svg viewBox="0 0 520 340" class="cap-svg" role="img" aria-label="Compliance dossier verification pipeline diagram">
                   <rect width="520" height="340" fill="#030305" />
                   <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
                     <line x1="0" y1="85" x2="520" y2="85" />
                     <line x1="0" y1="170" x2="520" y2="170" />
                     <line x1="0" y1="255" x2="520" y2="255" />
-                    <line x1="130" y1="0" x2="130" y2="340" />
-                    <line x1="260" y1="0" x2="260" y2="340" />
-                    <line x1="390" y1="0" x2="390" y2="340" />
                   </g>
-                  <!-- Cloud deck band -->
-                  <rect x="44" y="182" width="432" height="44" rx="22" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.18)" stroke-dasharray="4 4" />
-                  <rect x="330" y="178" width="68" height="52" fill="#030305" stroke="rgba(34,211,238,0.45)" stroke-dasharray="3 3" />
-                  <!-- Sea surface -->
-                  <line x1="30" y1="286" x2="490" y2="286" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
-                  <!-- SAR penetrating cloud -->
-                  <polygon points="122,82 88,286 156,286" fill="rgba(245,158,11,0.08)" stroke="rgba(245,158,11,0.45)" stroke-width="1" />
-                  <line x1="122" y1="82" x2="122" y2="286" stroke="#F59E0B" stroke-width="1.6" stroke-dasharray="4 4" />
-                  <!-- Optical through gap -->
-                  <polygon points="364,82 336,286 392,286" fill="rgba(34,211,238,0.10)" stroke="rgba(34,211,238,0.55)" stroke-width="1" />
-                  <!-- ISL 256-byte cue wave -->
-                  <path d="M 134 78 Q 246 28 352 78" fill="none" stroke="#22D3EE" stroke-width="2.4" class="svg-flow" />
-                  <rect x="200" y="42" width="114" height="22" rx="2" fill="#000000" stroke="#22D3EE" stroke-width="1" />
-                  <text x="257" y="57" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">256 B ISL CUE</text>
-                  <!-- Spacecraft nodes -->
-                  <rect x="104" y="68" width="36" height="16" rx="2" fill="#000000" stroke="#F59E0B" stroke-width="1.8" />
-                  <rect x="346" y="68" width="36" height="16" rx="2" fill="#000000" stroke="#22D3EE" stroke-width="1.8" />
-                  <circle cx="122" cy="286" r="5" fill="#F59E0B" />
-                  <circle cx="364" cy="286" r="5" fill="#22D3EE" class="svg-pulse" />
-                  <text x="122" y="102" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">SAR-1</text>
-                  <text x="364" y="102" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">OPT-1</text>
-                  <text x="24" y="34" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="11">EQUATORIAL CLOUD DECK // ~70% COVERAGE</text>
-                  <text x="364" y="208" text-anchor="middle" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="9">GAP</text>
-                  <text x="24" y="318" fill="#B4B4BE" font-family="JetBrains Mono, monospace" font-size="10">SCOUT DETECTS THROUGH CLOUD // IMAGER FIRES IN CLEAR WINDOW</text>
+                  <rect x="34" y="96" width="124" height="118" rx="4" fill="#0A0A0E" stroke="rgba(255,255,255,0.22)" />
+                  <text x="96" y="128" text-anchor="middle" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="10">INPUT</text>
+                  <text x="96" y="152" text-anchor="middle" fill="#FFFFFF" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">HIL Replay</text>
+                  <text x="96" y="174" text-anchor="middle" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="9">300 seeded runs</text>
+                  <text x="96" y="190" text-anchor="middle" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="9">Fault injection</text>
+
+                  <line x1="158" y1="155" x2="196" y2="155" stroke="#22D3EE" stroke-width="1.8" />
+                  <rect x="198" y="96" width="124" height="118" rx="4" fill="#071920" stroke="#22D3EE" />
+                  <text x="260" y="128" text-anchor="middle" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="10">GATE</text>
+                  <text x="260" y="152" text-anchor="middle" fill="#FFFFFF" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">Verify CI</text>
+                  <text x="260" y="174" text-anchor="middle" fill="#B4B4BE" font-family="JetBrains Mono, monospace" font-size="9">0 B heap nm -u</text>
+                  <text x="260" y="190" text-anchor="middle" fill="#B4B4BE" font-family="JetBrains Mono, monospace" font-size="9">SHA-256 chain</text>
+
+                  <line x1="322" y1="155" x2="360" y2="155" stroke="#22D3EE" stroke-width="1.8" />
+                  <rect x="362" y="96" width="124" height="118" rx="4" fill="#0A0A0E" stroke="rgba(255,255,255,0.22)" />
+                  <text x="424" y="128" text-anchor="middle" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="10">EXPORT</text>
+                  <text x="424" y="152" text-anchor="middle" fill="#FFFFFF" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">Dossier</text>
+                  <text x="424" y="174" text-anchor="middle" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="9">EU Space Act</text>
+                  <text x="424" y="190" text-anchor="middle" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="9">ECSS-E-ST-40C</text>
+
+                  <text x="24" y="34" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="11">READINESS PACK PIPELINE // ESA ZERO DEBRIS 2030</text>
+                  <text x="24" y="54" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="10">PRE-AUDIT EVIDENCE ≠ ACCREDITED CAT A/B ISVV</text>
+                  <text x="24" y="294" fill="#B4B4BE" font-family="JetBrains Mono, monospace" font-size="10">DETERMINISTIC RECEIPTS FOR LLOYD'S ASIA-ALIGNED REVIEW</text>
+                  <text x="24" y="314" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="9.5">DEMO-SEED ED25519 IN BROWSER SANDBOX</text>
                 </svg>
               </div>
 
-              <!-- Panel 03: Lost-in-space star-field triangle lock -->
               <div id="capPanel2" class="cap-panel" data-cap-panel="2" role="tabpanel" aria-labelledby="capTab2" aria-hidden="true" inert>
-                <svg viewBox="0 0 520 340" class="cap-svg" role="img" aria-label="Lost-in-space star-tracker triangle lock diagram">
+                <svg viewBox="0 0 520 340" class="cap-svg" role="img" aria-label="Upstream CDM ingestion and 256-byte Sovrelt-ROW frame diagram">
                   <rect width="520" height="340" fill="#030305" />
                   <g stroke="rgba(255,255,255,0.06)" stroke-width="1">
                     <line x1="0" y1="85" x2="520" y2="85" />
                     <line x1="0" y1="170" x2="520" y2="170" />
                     <line x1="0" y1="255" x2="520" y2="255" />
-                    <line x1="130" y1="0" x2="130" y2="340" />
-                    <line x1="260" y1="0" x2="260" y2="340" />
-                    <line x1="390" y1="0" x2="390" y2="340" />
                   </g>
-                  <!-- Sensor reticle -->
-                  <circle cx="260" cy="172" r="108" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1.2" />
-                  <circle cx="260" cy="172" r="68" fill="none" stroke="rgba(34,211,238,0.22)" stroke-width="1" stroke-dasharray="4 4" />
-                  <line x1="260" y1="54" x2="260" y2="290" stroke="rgba(255,255,255,0.08)" stroke-width="1" />
-                  <line x1="142" y1="172" x2="378" y2="172" stroke="rgba(255,255,255,0.08)" stroke-width="1" />
-                  <!-- Background catalog stars -->
-                  <g fill="#8A8A94">
-                    <circle cx="96" cy="96" r="1.5" /><circle cx="152" cy="112" r="1.8" />
-                    <circle cx="388" cy="108" r="1.4" /><circle cx="426" cy="158" r="1.7" />
-                    <circle cx="112" cy="242" r="1.6" /><circle cx="412" cy="238" r="1.5" />
-                    <circle cx="298" cy="82" r="1.4" /><circle cx="192" cy="252" r="1.4" />
-                    <circle cx="348" cy="258" r="1.8" /><circle cx="82" cy="176" r="1.2" />
-                  </g>
-                  <!-- Matched star triangle -->
-                  <polygon points="212,118 326,154 236,232" fill="rgba(34,211,238,0.09)" stroke="#22D3EE" stroke-width="1.8" />
-                  <circle cx="212" cy="118" r="5" fill="#FFFFFF" />
-                  <circle cx="326" cy="154" r="5" fill="#FFFFFF" />
-                  <circle cx="236" cy="232" r="5" fill="#FFFFFF" />
-                  <circle cx="212" cy="118" r="12" fill="none" stroke="#22D3EE" stroke-width="1" class="svg-pulse" />
-                  <circle cx="326" cy="154" r="12" fill="none" stroke="#22D3EE" stroke-width="1" class="svg-pulse" />
-                  <circle cx="236" cy="232" r="12" fill="none" stroke="#22D3EE" stroke-width="1" class="svg-pulse" />
-                  <text x="196" y="106" text-anchor="end" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">S-142</text>
-                  <text x="342" y="150" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">S-209</text>
-                  <text x="236" y="256" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">S-087</text>
-                  <text x="24" y="34" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="11">LOST-IN-SPACE LOCK // QUATERNION MEKF</text>
-                  <text x="24" y="54" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="10">GPS-DENIED ATTITUDE BIAS ESTIMATE: 0.003 DEG</text>
-                  <text x="24" y="314" fill="#B4B4BE" font-family="JetBrains Mono, monospace" font-size="10">RTS SMOOTHING BRIDGES 90 S SENSOR BLACKOUT WINDOWS</text>
+                  <rect x="34" y="88" width="136" height="44" rx="4" fill="#0A0A0E" stroke="rgba(255,255,255,0.2)" />
+                  <text x="102" y="114" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">DIGANTARA CDM</text>
+                  <rect x="34" y="148" width="136" height="44" rx="4" fill="#0A0A0E" stroke="rgba(255,255,255,0.2)" />
+                  <text x="102" y="174" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">SPACE-TRACK CDM</text>
+                  <rect x="34" y="208" width="136" height="44" rx="4" fill="#0A0A0E" stroke="rgba(255,255,255,0.2)" />
+                  <text x="102" y="234" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">NEURASPACE CDM</text>
+
+                  <line x1="170" y1="110" x2="232" y2="170" stroke="rgba(255,255,255,0.3)" stroke-width="1.2" />
+                  <line x1="170" y1="170" x2="232" y2="170" stroke="#22D3EE" stroke-width="1.8" />
+                  <line x1="170" y1="230" x2="232" y2="170" stroke="rgba(255,255,255,0.3)" stroke-width="1.2" />
+
+                  <rect x="234" y="112" width="136" height="116" rx="4" fill="#071920" stroke="#22D3EE" stroke-width="1.5" />
+                  <text x="302" y="144" text-anchor="middle" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="10">SANITY-CHECK</text>
+                  <text x="302" y="168" text-anchor="middle" fill="#FFFFFF" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="600">Guardrail</text>
+                  <text x="302" y="190" text-anchor="middle" fill="#B4B4BE" font-family="JetBrains Mono, monospace" font-size="9">Covariance + epoch</text>
+                  <text x="302" y="206" text-anchor="middle" fill="#B4B4BE" font-family="JetBrains Mono, monospace" font-size="9">0 rival catalog</text>
+
+                  <line x1="370" y1="170" x2="404" y2="170" stroke="#22D3EE" stroke-width="1.8" />
+                  <rect x="406" y="126" width="84" height="88" rx="4" fill="#0A0A0E" stroke="#22D3EE" />
+                  <text x="448" y="158" text-anchor="middle" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="9.5">RFC-001</text>
+                  <text x="448" y="177" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">256 B</text>
+                  <text x="448" y="194" text-anchor="middle" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="8.5">ED25519</text>
+
+                  <text x="24" y="34" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="11">EXTERNAL SSA INGESTION + SOVRELT-ROW</text>
+                  <text x="24" y="54" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="10">APACHE-2.0 OPEN NEGOTIATION STANDARD</text>
+                  <text x="24" y="314" fill="#B4B4BE" font-family="JetBrains Mono, monospace" font-size="10">DUAL-SIGNED MUTUAL SPLIT RECEIPTS ON CONJUNCTION</text>
                 </svg>
               </div>
             </div>
@@ -718,86 +768,84 @@
       </div>
     </section>
 
-    <!-- 06. Technical Evaluation Tracks -->
     <section class="section" id="deployment" aria-labelledby="deploymentHeading">
       <div class="container">
         <div class="section-head-row">
           <div>
             <p class="section-eyebrow">05 // DEPLOYMENT PATHWAYS</p>
-            <h2 id="deploymentHeading" class="section-heading">Technical evaluation tracks built for flight safety.</h2>
+            <h2 id="deploymentHeading" class="section-heading">Fastest path from ground HIL to TRL-7 shadow flight.</h2>
           </div>
           <p class="section-lead">
-            Progress from ground envelope qualification to shadow-mode flight verification and
-            multi-spacecraft fleet autonomy on operator-controlled schedules.
+            Qualify envelopes on desktop/HIL first, then earn passive TRL-7 flight heritage via
+            containerized Virtual Missions before requesting active actuator authority.
           </p>
         </div>
 
         <div class="track-grid">
           <article class="track-card" data-track-card="0">
             <div class="track-top mono">
-              <span>TRACK 01 // TWIN EVALUATION</span>
+              <span>TRACK 01 // VERIFY &amp; HIL</span>
               <span class="track-badge">STAGE 01</span>
             </div>
-            <h3 class="track-title">Twin Evaluation</h3>
+            <h3 class="track-title">Verify Workbench</h3>
             <p class="track-desc">
-              Pre-launch digital verification on operator orbits, equatorial cloud fields, sensor noise
-              models, and custom safety envelopes prior to flight bus integration.
+              Pre-launch verification on operator orbits, fault injection profiles, and automated
+              compliance readiness packs prior to any bus integration commit.
             </p>
             <ul class="track-list mono">
-              <li>Mission-specific orbital Monte Carlo runs</li>
-              <li>Custom conjunction and keep-out envelopes</li>
-              <li>Radiation and blackout fault injection</li>
-              <li>Deterministic SHA-256 verification archive</li>
+              <li>Seeded Monte Carlo &amp; SOCP regression CI</li>
+              <li>0 B dynamic heap check via nm -u</li>
+              <li>EU Space Act / ECSS-E-ST-40C readiness pack</li>
+              <li>Tamper-evident SHA-256 evidence archive</li>
             </ul>
-            <a class="btn btn-secondary track-cta" href="./lab/">Run Twin Sandbox</a>
+            <a class="btn btn-secondary track-cta" href="./lab/">Run Verify Sandbox</a>
           </article>
 
           <article class="track-card is-featured is-matched" data-track-card="1">
             <div class="track-top mono">
-              <span>TRACK 02 // SHADOW-MODE FLIGHT</span>
+              <span>TRACK 02 // VIRTUAL MISSION</span>
               <span class="track-badge is-cyan">STAGE 02</span>
             </div>
-            <h3 class="track-title">Shadow-Mode Flight</h3>
+            <h3 class="track-title">Shadow-Mode TRL-7</h3>
             <p class="track-desc">
-              Passive onboard qualification running beside existing flight software to prove bounded
-              timing, downlink culling, and maneuver safety before closed-loop authority.
+              Fast passive TRL-7 qualification via containerized Virtual Missions (such as Loft Orbital
+              / CRIMSON-1 or NSAS-JAXA CBPF host opportunities) with zero closed-loop actuator risk.
             </p>
             <ul class="track-list mono">
-              <li>Everything in Twin Evaluation, plus:</li>
-              <li>Zero-authority passive flight monitoring</li>
-              <li>Live solver latency and invariant telemetry</li>
-              <li>Read-only anomaly and deflection reporting</li>
-              <li>Staged promotion gate to active shield</li>
+              <li>Everything in Verify Workbench, plus:</li>
+              <li>Containerized passive shadow deployment</li>
+              <li>Live solver timing &amp; invariant telemetry</li>
+              <li>External CDM ingestion sanity-check</li>
+              <li>Promotion gate toward active RTA shield</li>
             </ul>
             <a class="btn btn-primary track-cta" href="./lab/">Verify Shadow Timing</a>
           </article>
 
           <article class="track-card" data-track-card="2">
             <div class="track-top mono">
-              <span>TRACK 03 // FLEET AUTONOMY</span>
+              <span>TRACK 03 // ACTIVE RTA FLEET</span>
               <span class="track-badge">STAGE 03</span>
             </div>
-            <h3 class="track-title">Fleet Autonomy</h3>
+            <h3 class="track-title">Active RTA Chokepoint</h3>
             <p class="track-desc">
-              Multi-spacecraft cross-cueing, drop-in optical edge avionics kits, and sovereign fleet
-              orchestration spanning heterogeneous SAR, RF, and optical buses.
+              Full F' v4.4.1 Priority 90 actuator isolation paired with Sovrelt-ROW mutual right-of-way
+              negotiation and compliance ledger governance across operator fleets.
             </p>
             <ul class="track-list mono">
-              <li>Everything in Shadow-Mode Flight, plus:</li>
-              <li>256-byte scout-to-imager cross-cueing</li>
-              <li>Low-SWaP edge avionics kit integration</li>
-              <li>Fleet-wide behavioral envelope governance</li>
-              <li>Sovereign on-premise replay and SDA export</li>
+              <li>Everything in Shadow-Mode TRL-7, plus:</li>
+              <li>Sole-authority SafetyShield actuator gate</li>
+              <li>256-byte Ed25519 Sovrelt-ROW negotiation</li>
+              <li>Upstream Digantara / Space-Track checks</li>
+              <li>Underwriter-ready receipt export</li>
             </ul>
-            <a class="btn btn-secondary track-cta" href="./console/">Open 3D Fleet Replay</a>
+            <a class="btn btn-secondary track-cta" href="./console/">Open 3D Replay Console</a>
           </article>
         </div>
 
-        <p class="track-reassurance mono">Clean-room ITAR-free · Zero bus hardware changes in shadow mode · Verifiable SHA-256 flight receipts</p>
+        <p class="track-reassurance mono">Export-Transparent · Non-US-Origin · SGCA-Compliant · Zero bus hardware changes in shadow mode · Tamper-evident SHA-256 receipts</p>
       </div>
     </section>
 
-    <!-- 07. Verification Portals & Trajectory -->
     <section class="section section-charcoal" id="verification" aria-labelledby="verificationHeading">
       <div class="container">
         <div class="section-head-row">
@@ -806,8 +854,8 @@
             <h2 id="verificationHeading" class="section-heading">Built to be audited, not just pitched.</h2>
           </div>
           <p class="section-lead">
-            Dive directly into live fault injection, deterministic solver timing, and full 3D orbital
-            replays inside our open verification consoles.
+            Inspect live fault injection, deterministic solver timing, and full 3D orbital replays
+            directly inside our public verification consoles.
           </p>
         </div>
 
@@ -817,8 +865,8 @@
               <span class="portal-kicker">Interactive Sandbox + Benchmarks</span>
               <h3 class="portal-title">Interactive Safety Lab</h3>
               <p class="portal-desc">
-                Try to break the convex safety shield live, inspect SHA-256 verdict trails, and review
-                100-seed Monte Carlo, 500-iter SOCP, and 12-step MPC benchmarks.
+                Test the convex safety shield against adversarial inputs, inspect SHA-256 verdict trails,
+                and review 300-run seeded benchmarks and SOCP timing telemetry.
               </p>
             </div>
             <div class="portal-foot">
@@ -832,8 +880,8 @@
               <span class="portal-kicker">CesiumJS Static Replay</span>
               <h3 class="portal-title">3D Mission Ops Console</h3>
               <p class="portal-desc">
-                Scrub 6 hours of 5-satellite equatorial orbital replay in CesiumJS with real-time fault
-                injection, behavioral envelopes, and CZML export.
+                Scrub 6 hours of 5-satellite orbital replay in CesiumJS with CDM ingestion screening,
+                behavioral envelopes, and CZML export.
               </p>
             </div>
             <div class="portal-foot">
@@ -849,69 +897,68 @@
       <div class="container">
         <div class="section-head-row">
           <div>
-            <p class="section-eyebrow">07 // TRAJECTORY</p>
-            <h2 id="roadmapHeading" class="section-heading">From deterministic ground twin to autonomous fleets.</h2>
+            <p class="section-eyebrow">07 // TRAJECTORY (2026–2027)</p>
+            <h2 id="roadmapHeading" class="section-heading">Clean-room proof to Virtual Mission shadow flight.</h2>
           </div>
         </div>
 
         <div class="roadmap-track">
           <article class="roadmap-step is-verified">
             <div class="roadmap-status-row">
-              <span>Phase 0</span>
-              <span class="status-tag is-verified">Verified</span>
+              <span>Phase 0 · 2026</span>
+              <span class="status-tag is-verified">Active Base</span>
             </div>
-            <h3 class="roadmap-title">Ground Digital Twin</h3>
+            <h3 class="roadmap-title">Clean-Room Core &amp; Bench</h3>
             <p class="roadmap-desc">
-              100-seed equatorial benchmark, decentralized cross-cueing, convex safety shield, and
-              replayable CesiumJS mission console.
+              Static-memory qoco_custom C11 shield, F' v4.4.1 Prio 90 isolation topology, 300-run seeded
+              suite, RFC-001 specification, and public replay console.
             </p>
           </article>
 
           <article class="roadmap-step is-active">
             <div class="roadmap-status-row">
-              <span>Phase 1</span>
-              <span class="status-tag is-active">Active</span>
+              <span>Q1 2027</span>
+              <span class="status-tag is-active">Next Gate</span>
             </div>
-            <h3 class="roadmap-title">Convex GNC &amp; Optical V&amp;V</h3>
+            <h3 class="roadmap-title">ARM Soak &amp; Space Summit 2027</h3>
             <p class="roadmap-desc">
-              12-step rendezvous MPC, 6-DOF MEKF and RTS blackout smoothing, Foster/Chan Pc avoidance,
-              and embedded hardware-in-the-loop timing checks.
+              Hardware ARM FlatSat latency soak, automated ECSS-E-ST-40C / EU Space Act readiness packs,
+              and technical briefings in Singapore around Space Summit 2027.
             </p>
           </article>
 
           <article class="roadmap-step">
             <div class="roadmap-status-row">
-              <span>Phase 2</span>
+              <span>H2 2027</span>
               <span class="status-tag">Planned</span>
             </div>
-            <h3 class="roadmap-title">Hosted Orbital Flight Heritage</h3>
+            <h3 class="roadmap-title">Virtual Mission Shadow Mode</h3>
             <p class="roadmap-desc">
-              Shadow-mode payload qualification demonstrating bounded onboard planning and verified
-              downlink culling aboard partner smallsat buses.
+              Passive containerized TRL-7 execution on hosted Virtual Mission platforms (e.g. Loft Orbital
+              / CRIMSON-1, NSAS-JAXA CBPF) logging real flight telemetry.
             </p>
           </article>
 
           <article class="roadmap-step">
             <div class="roadmap-status-row">
-              <span>Phase 3</span>
+              <span>2028+</span>
               <span class="status-tag">Scale</span>
             </div>
-            <h3 class="roadmap-title">Equatorial Autonomous Fleets</h3>
+            <h3 class="roadmap-title">Active RTA Integration</h3>
             <p class="roadmap-desc">
-              Multi-spacecraft sovereign orchestration coordinating heterogeneous SAR, RF, and optical
-              assets across Asia-Pacific orbits.
+              Commercial Prio 90 chokepoint deployment, multi-operator Sovrelt-ROW adoption, and
+              procurement-triggered deferred workload packs.
             </p>
           </article>
         </div>
 
-        <!-- 08. Executive Inquiry -->
         <div class="collab-panel">
           <div class="collab-meta">
             <p class="section-eyebrow" style="margin-bottom: 6px;">SOVRELT // SINGAPORE</p>
-            <h3 class="collab-title">ITAR-FREE ORBITAL AUTONOMY</h3>
+            <h3 class="collab-title">Export-Transparent · Non-US-Origin · SGCA-Compliant</h3>
             <p class="collab-desc">
-              Engineered for sovereign and commercial smallsat operators demanding deterministic safety,
-              auditable autonomy, and export-independent flight stacks.
+              Deterministic runtime assurance and verification infrastructure engineered in Singapore
+              for commercial and sovereign operators requiring clean-room software with no US ITAR nexus.
             </p>
           </div>
           <div class="collab-actions">
@@ -923,26 +970,25 @@
     </section>
   </main>
 
-  <!-- 08. Oversized Vantablack Architectural Footer -->
   <footer class="site-footer">
     <div class="container">
       <div class="footer-grid">
         <div>
           <h4 class="footer-col-title">Systems</h4>
           <ul class="footer-list">
-            <li><a href="#systems">01 Sovrelt Twin</a></li>
-            <li><a href="#systems">02 Sovrelt Core</a></li>
-            <li><a href="#systems">03 Sovrelt Node</a></li>
-            <li><a href="#systems">04 Sovrelt Cloud</a></li>
+            <li><a href="#systems">01 Sovrelt Core</a></li>
+            <li><a href="#systems">02 Sovrelt Verify</a></li>
+            <li><a href="#systems">03 Sovrelt-ROW</a></li>
+            <li><a href="#systems">04 Audit &amp; Guardrail</a></li>
           </ul>
         </div>
         <div>
           <h4 class="footer-col-title">Architecture</h4>
           <ul class="footer-list">
             <li><a href="#capabilities">Capabilities</a></li>
-            <li><a href="#stack">Exploded Flight Stack</a></li>
+            <li><a href="#stack">F' RTA Chokepoint</a></li>
             <li><a href="#deployment">Deployment Tracks</a></li>
-            <li><a href="#roadmap">Mission Trajectory</a></li>
+            <li><a href="#roadmap">2026–2027 Trajectory</a></li>
           </ul>
         </div>
         <div>
@@ -960,7 +1006,7 @@
           <h4 class="footer-col-title">Station</h4>
           <ul class="footer-list">
             <li><span>GS-SG 1.35°N 103.82°E</span></li>
-            <li><span id="footerUtcClock">2026-12-20 UTC</span><script>(function(){var e=document.getElementById("footerUtcClock");if(!e)return;var d=new Date();e.textContent=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0")+":"+String(d.getUTCSeconds()).padStart(2,"0")+" UTC";})();</script></li>
+            <li><span id="footerUtcClock">--:--:-- UTC</span><script>(function(){var e=document.getElementById("footerUtcClock");if(!e)return;var d=new Date();e.textContent=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0")+":"+String(d.getUTCSeconds()).padStart(2,"0")+" UTC";})();</script></li>
             <li><a href="./who/">Principal Architect</a></li>
             <li><a href="mailto:daveseahyongsheng@gmail.com?subject=Sovrelt%20Technical%20Briefing">Technical Briefing</a></li>
             <li><a href="https://github.com/DSeahYS/Sovrelt" target="_blank" rel="noopener noreferrer">github.com/DSeahYS/Sovrelt</a></li>
@@ -972,7 +1018,7 @@
 
       <div class="footer-bar mono">
         <span>SOVRELT // SINGAPORE</span>
-        <span>ITAR-FREE ORBITAL AUTONOMY</span>
+        <span>EXPORT-TRANSPARENT · NON-US-ORIGIN · SGCA-COMPLIANT</span>
       </div>
     </div>
   </footer>

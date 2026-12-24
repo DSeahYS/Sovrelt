@@ -286,6 +286,7 @@ const dom = {
   importOrbitalBtn: document.getElementById("importOrbitalBtn"),
   sampleCdmBtn: document.getElementById("sampleCdmBtn"),
   exportReceiptBtn: document.getElementById("exportReceiptBtn"),
+  exportDossierBtn: document.getElementById("exportDossierBtn"),
   solverMetaRow: document.getElementById("solverMetaRow"),
   solverBackendBadge: document.getElementById("solverBackendBadge"),
   consistencyDetails: document.getElementById("consistencyDetails"),
@@ -375,6 +376,161 @@ function escapeHtml(value) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
+}
+
+function canonicalSortedJson(value) {
+  if (value === undefined || value === null) return "null";
+  if (typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => canonicalSortedJson(item)).join(",")}]`;
+  }
+  const keys = Object.keys(value)
+    .filter((k) => value[k] !== undefined)
+    .sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalSortedJson(value[k])}`).join(",")}}`;
+}
+
+function sortKeysDeep(value) {
+  if (value === undefined || value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map((item) => sortKeysDeep(item));
+  const out = {};
+  for (const k of Object.keys(value).sort()) {
+    if (value[k] !== undefined) out[k] = sortKeysDeep(value[k]);
+  }
+  return out;
+}
+
+async function computeSha256HexOrFallback(text) {
+  if (
+    globalThis.crypto &&
+    globalThis.crypto.subtle &&
+    typeof globalThis.crypto.subtle.digest === "function" &&
+    typeof TextEncoder !== "undefined"
+  ) {
+    try {
+      const bytes = new TextEncoder().encode(text);
+      const buf = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+      const hex = Array.from(new Uint8Array(buf))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+      return { digest: hex, status: "SHA256_WEBCRYPTO" };
+    } catch {
+      return { digest: "UNAVAILABLE_SUBTLE_CRYPTO_ERROR", status: "UNAVAILABLE" };
+    }
+  }
+  return { digest: "UNAVAILABLE_INSECURE_CONTEXT", status: "UNAVAILABLE" };
+}
+
+async function buildComplianceDossier() {
+  const bundle = state.bundle;
+  const rep = (bundle && bundle.report) || {};
+  const verdicts = bundle && Array.isArray(bundle.verdicts) ? bundle.verdicts : [];
+  const nearVerdicts = verdicts.filter((v) => v.t_s <= state.t_s);
+  const latestVerdict = nearVerdicts.length
+    ? nearVerdicts[nearVerdicts.length - 1]
+    : verdicts.length
+      ? verdicts[verdicts.length - 1]
+      : null;
+  const timeline = bundle && Array.isArray(bundle.timeline) ? bundle.timeline : [];
+  const frame = timeline.length ? timeline[currentFrameIndex(state.t_s)] : null;
+  const satValues = frame && frame.sats ? Object.values(frame.sats) : [];
+  const dvValues = satValues
+    .map((s) => Number(s && s.dv_remaining_ms))
+    .filter((n) => Number.isFinite(n));
+  const minDvRemaining = dvValues.length ? Math.min(...dvValues) : null;
+  const env = (bundle && bundle.envelope) || {};
+  const policyMinDv = Number.isFinite(Number(env.min_dv_reserve_ms))
+    ? Number(env.min_dv_reserve_ms)
+    : Number(dom.envMinDv ? dom.envMinDv.value : DEFAULT_ENVELOPE.min_dv_reserve_ms);
+  const conjFloorM = Number.isFinite(Number(env.conjunction_floor_m))
+    ? Number(env.conjunction_floor_m)
+    : Number(dom.envConjFloor ? dom.envConjFloor.value : DEFAULT_ENVELOPE.conjunction_floor_m);
+  const solverBackend =
+    (state.activeSolution && state.activeSolution.solver_backend) ||
+    (bundle && bundle.backend) ||
+    "qoco-socp";
+  const latestVerdictSummary = latestVerdict
+    ? {
+        audit_hash_sha256: latestVerdict.audit_hash_sha256 || null,
+        decision: latestVerdict.decision || null,
+        sat_id: latestVerdict.sat_id || null,
+        t_s: Number.isFinite(Number(latestVerdict.t_s)) ? Number(latestVerdict.t_s) : null,
+        violated_codes: Array.isArray(latestVerdict.violated_codes)
+          ? latestVerdict.violated_codes
+          : [],
+      }
+    : null;
+  const payload = {
+    ASTM_F3269_21_Adapted: {
+      actuator_gate_model: "MONITOR_SWITCH_SOCP_GATE",
+      boundary: "Deterministic monitor/switch safety shield gating proposed maneuvers before actuation.",
+      latest_decision: latestVerdictSummary ? latestVerdictSummary.decision : null,
+      note: "Adapted from UAS Run-Time Assurance (ASTM F3269-21); software replay boundary only, not a flight certification claim.",
+      standard: "ASTM F3269-21 (adapted from UAS RTA)",
+      watchdog_recoveries: Number.isFinite(Number(rep.watchdog_recoveries))
+        ? Number(rep.watchdog_recoveries)
+        : 0,
+    },
+    ESA_Zero_Debris_2030: {
+      encounter_cleared: state.activeSolution ? Boolean(state.activeSolution.cleared) : null,
+      encounter_post_miss_m: state.activeSolution ? state.activeSolution.post_miss_m : null,
+      encounter_post_pc_foster: state.activeSolution ? state.activeSolution.post_pc_foster : null,
+      invariant_violations: Number.isFinite(Number(rep.invariant_violations))
+        ? Number(rep.invariant_violations)
+        : 0,
+      min_dv_reserve_policy_ms: policyMinDv,
+      min_dv_reserve_remaining_ms: minDvRemaining,
+      scope: "Post-pass clearance and delta-v reserve tracking.",
+      total_dv_used_ms: Number.isFinite(Number(rep.total_dv_ms)) ? Number(rep.total_dv_ms) : null,
+    },
+    EU_Space_Act_Draft: {
+      active_conjunction_loaded: Boolean(state.activeEncounter),
+      conjunction_floor_m: conjFloorM,
+      encounter_receipt_sha256:
+        state.activeReceipt && state.activeReceipt.digest_sha256_hex
+          ? state.activeReceipt.digest_sha256_hex
+          : null,
+      live_conjunction_feed_status: state.liveConjunctions
+        ? state.liveConjunctions.status
+        : "NOT_LOADED",
+      scope: "Conjunction screening and tamper-evident event log export.",
+      shield_approved: Number.isFinite(Number(rep.shield_approved)) ? Number(rep.shield_approved) : 0,
+      shield_clamped: Number.isFinite(Number(rep.shield_clamped)) ? Number(rep.shield_clamped) : 0,
+      shield_p99_ms: Number.isFinite(Number(rep.shield_p99_ms)) ? Number(rep.shield_p99_ms) : null,
+      shield_rejected: Number.isFinite(Number(rep.shield_rejected)) ? Number(rep.shield_rejected) : 0,
+      status: "SOFTWARE_LOG_ONLY",
+      tamper_evident_verdicts_total: verdicts.length,
+    },
+    Underwriter_Summary: {
+      classification: "TAMPER_EVIDENT_SOFTWARE_LOG_ONLY",
+      disclaimer: "Tamper-evident software log only; not accredited Cat A/B ISVV, flight-reliability guarantee, or regulatory approval.",
+      export_origin: "Export-Transparent · Non-US-Origin · SGCA-Compliant",
+      invariant_violations: Number.isFinite(Number(rep.invariant_violations))
+        ? Number(rep.invariant_violations)
+        : 0,
+      total_verdicts_logged: verdicts.length,
+    },
+    generated_utc: new Date().toISOString(),
+    mission_state: {
+      active_scenario: state.scenario,
+      arm: state.arm,
+      data_mode: state.dataMode,
+      fdir_replay: state.fdirReplay,
+      latest_shield_verdict: latestVerdictSummary,
+      reference_frame: state.referenceFrame,
+      report_hash_sha256: rep.report_hash_sha256 || null,
+      seed: state.seed,
+      sim_elapsed_s: Math.round(state.t_s),
+      solver_backend: solverBackend,
+    },
+    schema: "sovrelt-verify-compliance-dossier-v1",
+  };
+  const hashRes = await computeSha256HexOrFallback(canonicalSortedJson(payload));
+  return sortKeysDeep({
+    ...payload,
+    hash_status: hashRes.status,
+    payload_sha256: hashRes.digest,
+  });
 }
 
 function formatElapsed(t_s) {
@@ -1182,9 +1338,16 @@ function renderLiveOrbitPanel() {
         })
         .join("");
     } else {
+      const pendingCron = c.status === "PENDING_CRON";
+      const emptyCount = c.conjunctions.length === 0 || Number(c.count) === 0;
+      const statusText = pendingCron
+        ? "SCHEDULED FEED AWAITING FIRST CRON SYNC"
+        : emptyCount
+          ? "LIVE FEED CONNECTED · 0 ACTIVE CONJUNCTIONS"
+          : "LIVE CONJUNCTION FEED UNAVAILABLE";
       dom.liveConjList.innerHTML = `
         <div class="live-conj-pending">
-          <span>PENDING CRON SYNC · DROP CDM OR TRY SAMPLE</span>
+          <span>${escapeHtml(statusText)} · Offline fixture/sandbox conjunctions remain active.</span>
           <button type="button" id="liveSampleCdmBtn" class="ops-btn ops-btn-cyan mono">LOAD SYNTHETIC SAMPLE</button>
         </div>
       `;
@@ -2775,7 +2938,7 @@ function renderAuditStream() {
   rollNumericText(dom.cntClamped, String(rep.shield_clamped));
   rollNumericText(dom.cntRejected, String(rep.shield_rejected));
   rollNumericText(dom.cntP99, `${rep.shield_p99_ms.toFixed(2)}ms`);
-  dom.shieldBackendTag.textContent = bundle.backend;
+  dom.shieldBackendTag.textContent = bundle.backend || "qoco-socp";
 
   let rows = bundle.verdicts || [];
   if (state.auditFilter === "FLAGGED") {
@@ -3490,6 +3653,29 @@ function bindEvents() {
       a.remove();
       URL.revokeObjectURL(url);
       showToast(`SAVED RECEIPT ${state.activeReceipt.digest_sha256_hex.slice(0, 10)}…`, "info");
+    });
+  }
+
+  if (dom.exportDossierBtn) {
+    dom.exportDossierBtn.addEventListener("click", async () => {
+      try {
+        const dossier = await buildComplianceDossier();
+        const blob = new Blob([JSON.stringify(dossier, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "sovrelt-verify-compliance-dossier-v1.json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        const tag = String(dossier.payload_sha256 || "").startsWith("UNAVAILABLE")
+          ? "HASH UNAVAILABLE"
+          : dossier.payload_sha256.slice(0, 10);
+        showToast(`SAVED DOSSIER ${tag}…`, "info");
+      } catch (err) {
+        showError(`Compliance dossier export failed: ${err.message || err}`);
+      }
     });
   }
 

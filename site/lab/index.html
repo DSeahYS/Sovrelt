@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Sovrelt Lab | Safety Shield Sandbox &amp; Benchmarks</title>
-  <meta name="description" content="Interactive convex safety shield verification sandbox, SHA-256 audit trails, 100-seed Monte Carlo tables, 500-iter SOCP WCET, and Wave 2 GNC benchmarks." />
+  <title>Sovrelt Verify | Safety Shield Lab &amp; Assurance Matrix</title>
+  <meta name="description" content="Sovrelt Verify technical lab: interactive convex safety shield sandbox, JS analytical KKT reference projection, SHA-256 audit trails, proof boundaries, and standards crosswalk." />
   <meta name="sovrelt-wasm" content="pending" />
   <link rel="canonical" href="https://sovrelt-site.vercel.app/lab/" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://sovrelt-site.vercel.app/lab/" />
-  <meta property="og:title" content="Sovrelt Lab | Safety Shield Sandbox &amp; Benchmarks" />
-  <meta property="og:description" content="Try to break the convex safety shield live and audit deterministic orbital benchmark tables." />
+  <meta property="og:title" content="Sovrelt Verify | Safety Shield Lab &amp; Assurance Matrix" />
+  <meta property="og:description" content="Verify Sovrelt Core invariants live, inspect KKT analytical projections, and export SHA-256 compliance dossiers." />
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
   <meta property="og:image" content="https://sovrelt-site.vercel.app/assets/og-image.png" />
@@ -979,13 +979,178 @@
       color: var(--fg-subtle);
     }
 
+    .wasm-receipt-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 8px 10px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+    }
+
+    .wasm-receipt-row span {
+      font-size: 0.58rem;
+      letter-spacing: 0.09em;
+      color: var(--fg-muted);
+      text-transform: uppercase;
+    }
+
+    .wasm-receipt-row code {
+      font-size: 0.67rem;
+      color: var(--fg-strong);
+      word-break: break-all;
+    }
+
+    .assurance-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .assurance-block {
+      border: 1px solid var(--border-grid);
+      border-radius: var(--panel-radius);
+      background: var(--bg-charcoal);
+      overflow: hidden;
+    }
+
+    .assurance-block-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-grid);
+    }
+
+    .assurance-block-title {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--fg-strong);
+    }
+
+    .assurance-table {
+      width: 100%;
+      min-width: 680px;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    .assurance-table th {
+      padding: 10px 14px;
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+      background: var(--bg-charcoal);
+      border-bottom: 1px solid var(--border-grid);
+      white-space: nowrap;
+    }
+
+    .assurance-table td {
+      padding: 12px 14px;
+      vertical-align: top;
+      color: var(--fg-body);
+      border-bottom: 1px solid var(--border-subtle);
+      line-height: 1.5;
+    }
+
+    .assurance-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .assurance-table td strong {
+      color: var(--fg-strong);
+    }
+
+    .assurance-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 16px;
+      border-top: 1px solid var(--border-grid);
+      background: var(--bg-void);
+    }
+
+    .assurance-btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-grid);
+      border-radius: var(--btn-radius);
+      color: var(--fg-body);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease, transform 120ms ease;
+    }
+
+    .assurance-btn-secondary:hover {
+      border-color: var(--accent-bright);
+      color: var(--fg-strong);
+      background: var(--bg-elevated);
+    }
+
+    .lab-main {
+      padding-top: calc(var(--nav-height) + clamp(36px, 5vw, 60px));
+    }
+
+    @media print {
+      .site-header,
+      .sbx-actions-bar,
+      .assurance-actions,
+      .verifier-controls,
+      .verifier-dropzone,
+      .wasm-sliders,
+      .site-footer {
+        display: none !important;
+      }
+      body,
+      .lab-body,
+      .lab-main,
+      .assurance-block,
+      .assurance-table th,
+      .assurance-table td {
+        background: #FFFFFF !important;
+        color: #111111 !important;
+        border-color: #CCCCCC !important;
+      }
+      .assurance-table td strong,
+      .lab-h1,
+      .lab-h2,
+      .assurance-block-title {
+        color: #000000 !important;
+      }
+      .lab-main {
+        padding-top: 12px !important;
+      }
+    }
+
     @media (max-width: 980px) {
       .lab-nav-pill,
       .sbx-arm-btn,
       .sbx-fault-btn,
       .sbx-preset-btn,
       .fdir-tab-btn,
-      .verifier-btn {
+      .verifier-btn,
+      .assurance-btn-secondary {
         min-height: 44px;
       }
       .fdir-compare-grid,
@@ -999,18 +1164,6 @@
       .wasm-sliders {
         grid-template-columns: minmax(0, 1fr);
       }
-      .lab-header {
-        height: auto;
-        min-height: var(--nav-height);
-        padding: 8px 0;
-      }
-      .lab-header-inner {
-        flex-wrap: wrap;
-        gap: 8px;
-      }
-      .lab-nav-links {
-        max-width: 100%;
-      }
       .sbx-field-focus-link {
         margin-left: 0;
       }
@@ -1018,42 +1171,65 @@
   </style>
 </head>
 <body class="lab-body">
-  <header class="lab-header">
-    <div class="lab-header-inner">
-      <div class="lab-brand-group">
-        <a href="../" class="lab-nav-pill" aria-label="Back to Sovrelt home">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M13 8H3" />
-            <path d="M7 4L3 8l4 4" />
-          </svg>
-          <span>SOVRELT</span>
-        </a>
-        <span class="lab-title-chip">LAB</span>
-      </div>
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <a class="brand-link" href="../index.html" aria-label="Sovrelt home">
+        <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.4" />
+          <ellipse cx="12" cy="12" rx="9.6" ry="3.8" fill="none" stroke="#06B6D4" stroke-width="1.5" transform="rotate(-14 12 12)" />
+          <circle cx="12" cy="12" r="2.2" fill="#FFFFFF" />
+          <circle cx="20.4" cy="10.0" r="1.6" fill="#22D3EE" />
+        </svg>
+        <span class="brand-wordmark">SOVRELT</span>
+      </a>
 
-      <nav class="lab-nav-links" aria-label="Primary navigation">
-        <a href="../" class="lab-nav-pill">Systems</a>
-        <a href="./" class="lab-nav-pill is-active" aria-current="page">Lab</a>
-        <a href="../console/" class="lab-nav-pill">Console</a>
-        <a href="../rfc/001/" class="lab-nav-pill">RFC-001</a>
-        <a href="../bench/" class="lab-nav-pill">Bench</a>
-        <a href="../who/" class="lab-nav-pill">Who</a>
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <a href="../index.html">Home</a>
+        <a href="./" class="is-active" aria-current="page">Lab</a>
+        <a href="../bench/">Bench</a>
+        <a href="../rfc/001/">RFC-001</a>
+        <a href="../who/">Who</a>
       </nav>
 
-      <div class="lab-brand-group">
+      <div class="header-right">
         <span class="header-coords mono">1.35°N 103.82°E</span>
+        <a class="btn-nav" href="../console/">3D CONSOLE</a>
+        <button
+          type="button"
+          class="menu-toggle"
+          id="menuToggle"
+          aria-controls="mobileDrawer"
+          aria-expanded="false"
+          aria-label="Toggle navigation menu"
+        >
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobileDrawer" hidden>
+      <a href="../index.html">Home</a>
+      <a href="./" class="is-active" aria-current="page">Lab</a>
+      <a href="../bench/">Bench</a>
+      <a href="../rfc/001/">RFC-001</a>
+      <a href="../who/">Who</a>
+      <a href="../console/">3D Console</a>
+      <div class="mobile-drawer-meta mono">
+        <span>GS-SG</span>
+        <span>1.35°N 103.82°E</span>
       </div>
     </div>
   </header>
 
   <main class="lab-main">
     <div class="lab-hero-head">
-      <p class="section-eyebrow">TECHNICAL VERIFICATION LAB // SOVRELT</p>
+      <p class="section-eyebrow">SOVRELT VERIFY // SOVRELT CORE &amp; SOVRELT-ROW ASSURANCE LAB</p>
       <h1 class="lab-h1">Try to Break the Shield.</h1>
       <p class="lab-sub">
-        Inject nominal cross-cues, conjunction breaches, adversarial burns, or radiation single-event
-        upsets against the sole-authority convex safety shield. Inspect deterministic SHA-256 verdict
-        trails and full benchmark artifacts below.
+        Verify Sovrelt Core invariants across nominal cross-cues, conjunction breaches, adversarial
+        burns, and radiation single-event upsets. Inspect deterministic SHA-256 verdict trails, run
+        the closed-form KKT analytical reference projection, and export structured assurance dossiers.
       </p>
     </div>
 
@@ -1239,16 +1415,16 @@
     <!-- Live C Flight Shield (Emscripten WASM Worker) -->
     <section class="lab-section" id="wasm-shield" aria-labelledby="wasmHeading">
       <div class="lab-section-head">
-        <h2 id="wasmHeading" class="lab-h2">Live C Flight Shield (WebAssembly)</h2>
-        <span class="lab-meta mono">QOCOGEN C11 // isolated module Web Worker</span>
+        <h2 id="wasmHeading" class="lab-h2">Analytical Safety Projection (JS Reference)</h2>
+        <span class="lab-meta mono">KKT exact reference // C11 WASM pending CI</span>
       </div>
 
       <div class="wasm-panel">
         <div class="wasm-head">
           <span class="mono" style="font-size:0.7rem;letter-spacing:0.08em;color:var(--fg-body);">
-            MIN ||dv - dv_prop||_2 s.t. ||dv||_2 &lt;= dv_max, koz_n @ dv &lt;= koz_b
+            min ‖dv − dv_prop‖₂ s.t. ‖dv‖₂ ≤ dv_max, dv_x ≤ b₀
           </span>
-          <span id="wasmStatusBadge" class="decision-pill mono is-warning">WASM BINARY PENDING CI BUILD</span>
+          <span id="wasmStatusBadge" class="decision-pill mono is-warning">JS-ANALYTICAL-REF (C11 WASM PENDING CI)</span>
         </div>
 
         <div class="wasm-grid">
@@ -1268,20 +1444,20 @@
               </label>
               <label class="wasm-field" for="wasmDvMax">
                 <span class="wasm-field-head"><span>dv_max cap (m/s)</span><strong id="wasmDvMaxVal">0.500</strong></span>
-                <input id="wasmDvMax" type="range" min="0.05" max="1.0" step="0.01" value="0.500" />
+                <input id="wasmDvMax" type="range" min="0.00" max="1.0" step="0.01" value="0.500" />
               </label>
               <label class="wasm-field" for="wasmKozB0" style="grid-column: 1 / -1;">
-                <span class="wasm-field-head"><span>KOZ half-space distance (dv_x &lt;= b0, m/s)</span><strong id="wasmKozB0Val">0.250</strong></span>
-                <input id="wasmKozB0" type="range" min="-0.5" max="1.0" step="0.01" value="0.250" />
+                <span class="wasm-field-head"><span>KOZ half-space distance (dv_x ≤ b₀, m/s)</span><strong id="wasmKozB0Val">0.250</strong></span>
+                <input id="wasmKozB0" type="range" min="-0.7" max="1.0" step="0.01" value="0.250" />
               </label>
             </div>
 
             <div class="sbx-actions-bar" style="margin-top:4px;padding-top:4px;">
-              <button type="button" id="wasmRunBtn" class="sbx-download-btn" disabled aria-disabled="true">
-                RUN WASM PROJECTION
+              <button type="button" id="wasmRunBtn" class="sbx-download-btn">
+                RUN REFERENCE PROJECTION (JS ANALYTICAL)
               </button>
               <span id="wasmRunStatus" class="sbx-download-status" aria-live="polite">
-                No WASM binary loaded; inspect verified Python/QOCO presets above.
+                Interactive closed-form KKT solver ready (live updates on slider input).
               </span>
             </div>
           </div>
@@ -1289,12 +1465,123 @@
           <div class="wasm-pane">
             <div class="sbx-readout-strip">
               <div class="sbx-readout-cell"><span>Projected dv_safe</span><strong id="wasmOutDv">--</strong></div>
-              <div class="sbx-readout-cell"><span>Solver Status</span><strong id="wasmOutStatus">--</strong></div>
-              <div class="sbx-readout-cell"><span>Solve Time</span><strong id="wasmOutTime">--</strong></div>
+              <div class="sbx-readout-cell"><span>Decision</span><strong id="wasmOutStatus">--</strong></div>
+              <div class="sbx-readout-cell"><span>L2 Delta</span><strong id="wasmOutDelta">--</strong></div>
+            </div>
+            <div class="sbx-readout-strip" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+              <div class="sbx-readout-cell"><span>Active Constraint(s)</span><strong id="wasmOutConstraints">--</strong></div>
+              <div class="sbx-readout-cell"><span>Ref Compute Time</span><strong id="wasmOutTime">--</strong></div>
+            </div>
+            <div class="wasm-receipt-row">
+              <span>SHA-256 Projection Receipt (canonical JSON)</span>
+              <code id="wasmOutReceipt">--</code>
             </div>
             <p id="wasmProvenanceNote" class="wasm-note">
-              Emscripten artifact <code>site/wasm/sovrelt_shield.wasm</code> + <code>sovrelt_shield.js</code> is gated by <code>meta[name="sovrelt-wasm"]</code> to prevent 404 console errors until Linux CI builds it via <code>bash products/core/codegen/build_wasm.sh</code> (configured in <code>.github/workflows/ci.yml</code>). Zero simulated timing or fallback projections are displayed.
+              Emscripten artifact <code>site/wasm/sovrelt_shield.wasm</code> + <code>sovrelt_shield.js</code> remains gated by <code>meta[name="sovrelt-wasm"]</code> (<code>pending</code>) until Linux CI compiles it via <code>bash products/core/codegen/build_wasm.sh</code>. This sandbox executes the exact closed-form KKT analytical reference in JavaScript and makes no claim of compiled C11 WASM execution.
             </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lab-section" id="assurance" aria-labelledby="assuranceHeading">
+      <div class="lab-section-head">
+        <h2 id="assuranceHeading" class="lab-h2">Proof Boundaries &amp; Standards Crosswalk</h2>
+        <span class="lab-meta mono">Sovrelt Verify // non-certification readiness matrix</span>
+      </div>
+
+      <div class="assurance-grid">
+        <div class="assurance-block">
+          <div class="assurance-block-head">
+            <h3 class="assurance-block-title">01 // Proof Boundary Table</h3>
+            <span class="decision-pill mono is-warning">EXPLICIT SCOPE LIMITS</span>
+          </div>
+          <div class="table-scroll" style="border:0;border-radius:0;">
+            <table class="assurance-table">
+              <thead>
+                <tr>
+                  <th>Verification Layer</th>
+                  <th>Artifact / Gate</th>
+                  <th>What Is Proven / Verified</th>
+                  <th>Explicit Boundary (Not Proven)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>CBMC Bounded Model Checking</strong></td>
+                  <td class="mono">cbmc_harness.c</td>
+                  <td>Proves header bounds &amp; <code>shield_sanitize.h</code> NaN/Inf/finite input sanitization.</td>
+                  <td>Does NOT verify inner <code>qoco_custom</code> solver loops or full <code>SafetyShield.cpp</code> C++ STL.</td>
+                </tr>
+                <tr>
+                  <td><strong>Power-of-10 &amp; Static Memory</strong></td>
+                  <td class="mono">nm -u / CI gate</td>
+                  <td>Zero heap allocation calls, bounded loops, self-contained static-memory FIPS 180-4 SHA-256 inside <code>SafetyShield.cpp</code>.</td>
+                  <td>ARM target <code>size</code> / WCET build pending Linux/ARM CI runner.</td>
+                </tr>
+                <tr>
+                  <td><strong>F Prime v4.4.1 Actuator Isolation</strong></td>
+                  <td class="mono">topology.fpp</td>
+                  <td>Structural topology isolation: <code>SafetyShield (Prio 90)</code> is sole component routed to <code>actuatorOut</code>; <code>TaskPlanner (Prio 40)</code> has zero direct actuator route.</td>
+                  <td>Host-level topology check does not substitute for physical hardware-in-the-loop bus fault injection.</td>
+                </tr>
+                <tr>
+                  <td><strong>Hardware PIL &amp; External Certification</strong></td>
+                  <td class="mono">PENDING</td>
+                  <td>Software verification artifacts staged for external review handoff.</td>
+                  <td>Status: <strong>PENDING</strong>. Physical ARM <code>PREEMPT_RT</code> 72h soak, target-processor qualification, and accredited Cat A/B ISVV are not yet executed.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="assurance-block">
+          <div class="assurance-block-head">
+            <h3 class="assurance-block-title">02 // Standards Crosswalk</h3>
+            <span class="decision-pill mono is-nominal">READINESS ALIGNMENT</span>
+          </div>
+          <div class="table-scroll" style="border:0;border-radius:0;">
+            <table class="assurance-table">
+              <thead>
+                <tr>
+                  <th>Standard / Reviewer Frame</th>
+                  <th>Aligned Sovrelt Verify Artifacts</th>
+                  <th>Explicit Scope Clarification</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>ASTM F3269-21 (Adapted from UAS RTA)</strong></td>
+                  <td>Monitor/switch architecture, recovery control boundaries, unprivileged planner separation.</td>
+                  <td>Adapted architectural analogy for orbital run-time assurance; not an accredited aviation certification.</td>
+                </tr>
+                <tr>
+                  <td><strong>ECSS-E-ST-40C Rev. 1 / Q-ST-80C</strong></td>
+                  <td>Verification readiness artifacts (static memory, deterministic seeds, CBMC IDs).</td>
+                  <td>Distinct from accredited Cat A/B ISVV and target-processor qualification.</td>
+                </tr>
+                <tr>
+                  <td><strong>EU Space Act (Draft) &amp; ESA Zero Debris 2030</strong></td>
+                  <td>Conjunction clearance proofs, upstream CDM ingestion audit, tamper-evident decision trail.</td>
+                  <td>Tracks draft regulatory and voluntary guideline themes; final statutory compliance depends on mission filing.</td>
+                </tr>
+                <tr>
+                  <td><strong>Lloyd&apos;s Asia / Underwriter Review</strong></td>
+                  <td>Tamper-evident software log format only (canonical JSON + SHA-256 receipts).</td>
+                  <td>Does NOT by itself certify hardware reliability or guarantee premium discounts.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="assurance-actions">
+            <button type="button" id="labExportDossierBtn" class="sbx-download-btn">
+              Export Compliance Dossier (.json)
+            </button>
+            <button type="button" id="labPrintDossierBtn" class="assurance-btn-secondary">
+              Print Summary
+            </button>
+            <span id="labDossierStatus" class="sbx-download-status" aria-live="polite"></span>
           </div>
         </div>
       </div>
@@ -1407,20 +1694,48 @@
   <footer class="site-footer">
     <div class="container">
       <div class="footer-bar mono" style="border-top: 0; padding-top: 0;">
-        <span>SOVRELT // SINGAPORE - ITAR-FREE ORBITAL AUTONOMY</span>
+        <span>SOVRELT VERIFY // SINGAPORE · Export-Transparent · Non-US-Origin · SGCA-Compliant</span>
         <nav class="lab-footer-nav" aria-label="Footer navigation">
-          <a href="../">Systems</a>
+          <a href="../index.html">Home</a>
           <a href="./" class="is-active" aria-current="page">Lab</a>
-          <a href="../console/">Console</a>
-          <a href="../rfc/001/">RFC-001</a>
           <a href="../bench/">Bench</a>
+          <a href="../rfc/001/">RFC-001</a>
           <a href="../who/">Who</a>
+          <a href="../console/">Console</a>
         </nav>
         <span id="labFooterUtc">--:--:-- UTC</span>
       </div>
     </div>
   </footer>
 
+  <script>
+    (function () {
+      var header = document.getElementById("siteHeader");
+      if (header) {
+        function syncHeader() {
+          header.classList.toggle("is-scrolled", window.scrollY > 80);
+        }
+        syncHeader();
+        window.addEventListener("scroll", syncHeader, { passive: true });
+      }
+      var toggle = document.getElementById("menuToggle");
+      var drawer = document.getElementById("mobileDrawer");
+      if (!toggle || !drawer) return;
+      function setOpen(open) {
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        drawer.hidden = !open;
+      }
+      toggle.addEventListener("click", function () {
+        setOpen(toggle.getAttribute("aria-expanded") !== "true");
+      });
+      drawer.querySelectorAll("a").forEach(function (link) {
+        link.addEventListener("click", function () { setOpen(false); });
+      });
+      window.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && !drawer.hidden) setOpen(false);
+      });
+    })();
+  </script>
   <script type="module" src="./lab.js"></script>
 </body>
 </html>

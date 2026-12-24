@@ -27,7 +27,7 @@ const CONSOLE_DEEP_LINKS = {
 
 const STACK_LABELS = {
   ground_pass_baseline: "Ground-Pass Baseline",
-  unshielded_ai: "Unshielded AI",
+  unshielded_ai: "Comparison Control",
   sovrelt_core: "Sovrelt Core",
 };
 
@@ -111,6 +111,10 @@ function flattenRows(data) {
         typeof m.latency_sample_count === "number" && Number.isFinite(m.latency_sample_count)
           ? m.latency_sample_count
           : null;
+      const numSeeds =
+        typeof m.num_seeds === "number" && Number.isFinite(m.num_seeds)
+          ? m.num_seeds
+          : null;
       rows.push({
         scenario_id: scenarioId,
         scenario_label: scenarioLabel(scenarioId),
@@ -126,6 +130,7 @@ function flattenRows(data) {
           m.p99_shield_latency_ms === null || m.p99_shield_latency_ms === undefined
             ? null
             : Number(m.p99_shield_latency_ms),
+        num_seeds: numSeeds,
         latency_sample_count: latencySampleCount,
         data_origin: String(m.data_origin ?? ""),
         notes: String(m.notes ?? ""),
@@ -323,10 +328,26 @@ function renderTable() {
             : "stack-pill";
       const violCls = r.invariant_violations === 0 ? "viol-ok" : "viol-fail";
       const fpCls = r.false_positive_abort_rate_pct > 0 ? "fp-warn" : "";
+      const samplePillText =
+        r.num_seeds !== null && r.num_seeds > 1
+          ? r.latency_sample_count !== null
+            ? `${r.num_seeds} seeds · n=${r.latency_sample_count}`
+            : `${r.num_seeds} seeds`
+          : r.latency_sample_count !== null
+            ? r.latency_sample_count === 0
+              ? "n=0 (analytical)"
+              : `n=${r.latency_sample_count}`
+            : "n=unarchived";
+      const samplePillCls =
+        r.num_seeds !== null && r.num_seeds > 1
+          ? "sample-pill is-mc"
+          : r.latency_sample_count === 0
+            ? "sample-pill is-analytical"
+            : "sample-pill";
       const latCell =
         r.p99_shield_latency_ms === null
-          ? `<span class="latency-na">N/A (no shield)</span>`
-          : `${escapeHtml(formatNumber(r.p99_shield_latency_ms, 4))}${r.latency_sample_count !== null ? `<span class="row-note">n=${escapeHtml(r.latency_sample_count)}</span>` : ""}`;
+          ? `<span class="latency-na">N/A (no shield)</span><div><span class="${samplePillCls}">${escapeHtml(samplePillText)}</span></div>`
+          : `${escapeHtml(formatNumber(r.p99_shield_latency_ms, 4))}<div><span class="${samplePillCls}">${escapeHtml(samplePillText)}</span></div>`;
       const capturesNote =
         r.usable_captures !== null && r.attempted_captures !== null
           ? `<span class="row-note">${escapeHtml(r.usable_captures)}/${escapeHtml(r.attempted_captures)}</span>`
@@ -339,7 +360,7 @@ function renderTable() {
         ? `<a class="scenario-link" href="${escapeHtml(labHref)}">${escapeHtml(r.scenario_label)}</a>`
         : `<span class="scenario-name">${escapeHtml(r.scenario_label)}</span>`;
       const consoleLink = consoleHref
-        ? `<a class="console-deep-link mono" href="${escapeHtml(consoleHref)}" aria-label="Open ${escapeHtml(r.scenario_label)} in 3D Console">3D -&gt;</a>`
+        ? `<a class="console-deep-link mono" href="${escapeHtml(consoleHref)}" aria-label="Open ${escapeHtml(r.scenario_label)} in 3D Console">3D →</a>`
         : "";
       return `
         <tr class="${rowClasses}"${rowHrefAttr}>
@@ -353,7 +374,7 @@ function renderTable() {
           <td class="is-num ${violCls}">${escapeHtml(r.invariant_violations)}</td>
           <td class="is-num">${escapeHtml(formatNumber(r.dv_overhead_ms, 3))}</td>
           <td class="is-num">${latCell}</td>
-          <td><span class="origin-tag">${escapeHtml(r.data_origin)}</span></td>
+          <td><span class="origin-tag">${escapeHtml(r.data_origin)}</span><div><span class="${samplePillCls}">${escapeHtml(r.num_seeds !== null ? `${r.num_seeds} seed${r.num_seeds === 1 ? "" : "s"}` : "seed n/a")}</span></div></td>
         </tr>
       `;
     })

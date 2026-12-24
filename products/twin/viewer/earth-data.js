@@ -68,10 +68,10 @@ export function createEarthTextureCanvas(width = 2048, height = 1024) {
   const toX = (lon) => ((lon + 180) / 360) * width;
   const toY = (lat) => ((90 - lat) / 180) * height;
 
-  ctx.fillStyle = "#0B0F17";
+  ctx.fillStyle = "#000000";
   ctx.fillRect(0, 0, width, height);
 
-  ctx.strokeStyle = "#172133";
+  ctx.strokeStyle = "#141418";
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let lon = -180; lon <= 180; lon += 15) {
@@ -86,8 +86,8 @@ export function createEarthTextureCanvas(width = 2048, height = 1024) {
   }
   ctx.stroke();
 
-  ctx.fillStyle = "#131C2E";
-  ctx.strokeStyle = "#2B3B55";
+  ctx.fillStyle = "#0A0A0E";
+  ctx.strokeStyle = "#1F1F26";
   ctx.lineWidth = 1.4;
   for (const ring of WORLD_POLYGONS) {
     ctx.beginPath();
@@ -103,7 +103,7 @@ export function createEarthTextureCanvas(width = 2048, height = 1024) {
   }
 
   ctx.save();
-  ctx.strokeStyle = "#26364F";
+  ctx.strokeStyle = "#1F1F26";
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   const eqY = Math.round(toY(0)) + 0.5;

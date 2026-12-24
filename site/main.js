@@ -1,93 +1,111 @@
 import { initHeroWebGL } from "./hero-webgl.js";
 
 const CAP_LABELS = [
-  "INSTRUMENT // 01 CONVEX KEEP-OUT",
-  "INSTRUMENT // 02 SAR-TO-OPTICAL CROSS-CUE",
-  "INSTRUMENT // 03 STAR-FIELD TRIANGLE LOCK",
+  "INSTRUMENT // 01 CONVEX RTA CHOKEPOINT",
+  "INSTRUMENT // 02 COMPLIANCE READINESS DOSSIER",
+  "INSTRUMENT // 03 UPSTREAM CDM + SOVRELT-ROW",
 ];
 
 const MISSION_PROFILES = {
-  eo: {
-    code: "EQUATORIAL EO",
-    title: "Clear-Sky Equatorial Imaging Stack",
+  rta: {
+    code: "RUNTIME ASSURANCE (RTA)",
+    title: "F' v4.4.1 Runtime Assurance Chokepoint",
     summary:
-      "Pairs cloud-aware optical filtering with 256-byte inter-satellite cues so imagers capture sunlit targets inside brief clear-sky breaks across Southeast Asia.",
-    metric: "83.8% USABLE YIELD // VS 25.2% BASELINE",
-    defaultLayer: "node",
+      "Isolates untrusted AI or autonomy planners at Priority 40 behind a static-memory C11 qoco_custom SOCP SafetyShield at Priority 90, enforcing ASTM F3269-21 (adapted from UAS RTA) constraints before any actuatorOut command fires.",
+    metric: "0.41 MS P99 // 0 B DYNAMIC HEAP",
+    defaultLayer: "core",
     labHref: "./lab/",
   },
-  maritime: {
-    code: "MARITIME ISR",
-    title: "Persistent Maritime Cueing Architecture",
+  verify: {
+    code: "VERIFICATION & COMPLIANCE",
+    title: "HIL Replay & Readiness Dossier Workbench",
     summary:
-      "Coordinates SAR and RF scouts with downstream optical buses over low-bandwidth links to track transient vessels without waiting for the next ground pass.",
-    metric: "256-BYTE ISL CUE // SUB-PASS REACTION",
-    defaultLayer: "cloud",
-    labHref: "./lab/?preset=ephemeris_bias",
+      "Compiles 300-run seeded Monte Carlo CI, nm -u heap audits, and tamper-evident receipts into EU Space Act, ESA Zero Debris 2030, and ECSS-E-ST-40C readiness packs (distinct from accredited Cat A/B ISVV).",
+    metric: "300 SEEDED RUNS // 0 SHIELD-ACTIVE VIOLATIONS",
+    defaultLayer: "verify",
+    labHref: "./lab/#benchmarks",
   },
-  sda: {
-    code: "CONJUNCTION SDA",
-    title: "Deterministic Conjunction Shielding",
+  row: {
+    code: "MULTI-OPERATOR ROW",
+    title: "RFC-001 Mutual Right-of-Way Negotiation",
     summary:
-      "Places a sole-authority convex SOCP safety shield ahead of actuators to enforce keep-out corridors, slew envelopes, fuel floors, and auditable maneuver logs.",
-    metric: "0.41 MS P99 SOLVE // 0 VIOLATIONS",
-    defaultLayer: "core",
-    labHref: "./lab/?preset=solar_storm_g4",
-  },
-  orbital_compute: {
-    code: "ORBITAL COMPUTE (THERMAL-DRAG)",
-    title: "Storm-Adaptive Thermal & Drag Shield",
-    summary:
-      "Throttles orbital GPU compute inside a 55 C thermal ceiling, offloads 20.0% mean load to eclipse-phase peers over ISL, and feathers radiators under NOAA G4 storm drag spikes.",
-    metric: "53.5 C VS 69.58 C // 131.1 M ALTITUDE SAVED // 0 VIOLATIONS",
-    defaultLayer: "core",
-    labHref: "./lab/?preset=orbital_compute_g4_storm",
-  },
-  tcas: {
-    code: "MULTI-OPERATOR TCAS (RIGHT-OF-WAY)",
-    title: "Zero-Blackout Mutual Split Negotiation",
-    summary:
-      "Exchanges 256-byte Ed25519 Sovrelt-ROW frames across independent operators during ground blackout to compute fuel-weighted mutual QOCO-SOCP burns with dual-signed receipts.",
-    metric: "120 M to 1,437 M // 256 B ED25519 ROW PACKET // 0 VIOLATIONS",
-    defaultLayer: "core",
+      "Uses Apache-2.0 256-byte Ed25519 negotiation frames across independent operators during ground blackout, scored deterministically under Sovrelt Bench v0.1.",
+    metric: "256 B ED25519 // SOVRELT BENCH V0.1",
+    defaultLayer: "row",
     labHref: "./lab/?preset=dual_operator_tcas",
+  },
+  guardrail: {
+    code: "CDM SANITY-CHECK GUARDRAIL",
+    title: "External SSA Ingestion & Audit Ledger",
+    summary:
+      "Checks covariance, epoch, and geometry consistency on external Digantara, Space-Track, and Neuraspace CDMs before maneuver execution. Zero rival SDA catalog.",
+    metric: "SHA-256 RECEIPTS // EXTERNAL CDM CHECKS",
+    defaultLayer: "guardrail",
+    labHref: "./console/",
   },
 };
 
 const FLEET_NOTES = {
   single: {
-    label: "Single Bus (1-4)",
-    note: "Single-bus missions typically qualify envelopes in Twin V&V before running Core in shadow mode.",
+    label: "Single Bus (1–4)",
+    note: "Single-bus missions typically qualify in Verify Workbench before moving to passive Virtual Mission shadow mode.",
     trackIdx: 0,
   },
   swarm: {
-    label: "Regional Swarm (5-24)",
-    note: "Regional swarms combine passive onboard qualification with low-bandwidth scout-to-imager cross-cueing.",
+    label: "Regional Fleet (5–24)",
+    note: "Regional fleets pair containerized Virtual Mission shadow mode with deterministic CDM sanity-checks.",
     trackIdx: 1,
   },
   constellation: {
     label: "Constellation (25+)",
-    note: "Large constellations deploy fleet orchestration, drop-in optical edge kits, and sovereign SDA governance.",
+    note: "Multi-plane constellations standardize on Core Prio 90 isolation and Apache-2.0 Sovrelt-ROW negotiation.",
     trackIdx: 2,
   },
 };
 
 const LAYER_META = {
-  twin: { idx: 0, label: "Sovrelt Twin", role: "Pre-Launch Verification Suite" },
-  core: { idx: 1, label: "Sovrelt Core", role: "Deterministic Flight Autonomy Middleware" },
-  node: { idx: 2, label: "Sovrelt Node", role: "Low-SWaP Optical Edge Avionics Kit" },
-  cloud: { idx: 3, label: "Sovrelt Cloud", role: "Fleet Orchestration & Orbital SDA Plane" },
+  core: { idx: 0, label: "Sovrelt Core", role: "Deterministic RTA Hypervisor" },
+  verify: { idx: 1, label: "Sovrelt Verify", role: "Mission Verification & Compliance Workbench" },
+  row: { idx: 2, label: "Sovrelt-ROW", role: "Apache-2.0 Open Standard" },
+  guardrail: { idx: 3, label: "Audit & Guardrail", role: "Compliance Ledger & Upstream SSA Sanity-Check" },
 };
 
 const TRACK_LABELS = [
-  "Track 01 // Twin Evaluation",
-  "Track 02 // Shadow-Mode Flight",
-  "Track 03 // Fleet Autonomy",
+  "Track 01 // Verify Workbench",
+  "Track 02 // Virtual Mission Shadow Mode",
+  "Track 03 // Active RTA Chokepoint",
+];
+
+const RTA_COMPONENTS = [
+  {
+    name: "TaskPlanner (Prio 40)",
+    readout: "ACTIVE: TASKPLANNER (PRIO 40)",
+    spec: "UNTRUSTED · 0 DIRECT ROUTES",
+    copy: "Emits candidate maneuver proposals only. Topology wiring enforces zero direct port connection from TaskPlanner to thrusterOut or actuatorOut.",
+  },
+  {
+    name: "NavFilter & FdirConsensus (Prio 80 / 70)",
+    readout: "ACTIVE: NAVFILTER & FDIR (PRIO 80/70)",
+    spec: "ESTIMATION · CONSENSUS_FREEZE",
+    copy: "Decouples inertial biases and checks peer/sensor quorum. Asserts CONSENSUS_FREEZE when disagreement exceeds safety bounds so stale estimates cannot command thrusters.",
+  },
+  {
+    name: "SafetyShield (Prio 90)",
+    readout: "ACTIVE: SAFETYSHIELD (PRIO 90)",
+    spec: "SOLE ACTUATOROUT OWNER · 0 B HEAP",
+    copy: "Sole F' component wired to actuatorOut. Projects proposed commands through static-memory qoco_custom C11 SOCP and shield_sanitize.h, logging a static SHA-256 audit hash.",
+  },
+  {
+    name: "Sovrelt Verify",
+    readout: "ACTIVE: SOVRELT VERIFY (GROUND HIL)",
+    spec: "ECSS / EU SPACE ACT READINESS",
+    copy: "Replays flight receipts in ground HIL to build ECSS-E-ST-40C and EU Space Act readiness dossiers with Lloyd's Asia-aligned tamper-evident receipt verification.",
+  },
 ];
 
 function resolveTrackIdx(fleetKey, layerKey) {
-  if (fleetKey === "constellation" || layerKey === "cloud") return 2;
-  if (fleetKey === "single" && layerKey === "twin") return 0;
+  if (fleetKey === "constellation" || layerKey === "row") return 2;
+  if (fleetKey === "single" && layerKey === "verify") return 0;
   return FLEET_NOTES[fleetKey]?.trackIdx ?? 1;
 }
 
@@ -117,7 +135,7 @@ function setupMobileMenu() {
 function setupLiveClocks() {
   const heroUtc = document.getElementById("heroLiveUtc");
   const footerUtc = document.getElementById("footerUtcClock");
-  if (!heroUtc && !footerUtc) return;
+  if (!heroUtc && !footerUtc) return null;
 
   function renderClock() {
     const now = new Date();
@@ -248,7 +266,7 @@ function setupMissionConfigurator() {
   const CHECK_ICON_PATHS = '<path d="M3.5 8.5l3 3 6-6.5"/>';
 
   function applySelection(shouldScroll) {
-    const missionKey = MISSION_PROFILES[missionSel.value] ? missionSel.value : "eo";
+    const missionKey = MISSION_PROFILES[missionSel.value] ? missionSel.value : "rta";
     const fleetKey = FLEET_NOTES[fleetSel.value] ? fleetSel.value : "swarm";
     const layerKey = LAYER_META[layerSel.value] ? layerSel.value : "core";
 
@@ -275,13 +293,14 @@ function setupMissionConfigurator() {
     });
 
     currentSpecText = [
-      "SOVRELT MISSION BRIEFING SPEC",
-      `Mission: ${profile.code}`,
+      "SOVRELT ASSURANCE BRIEFING SPEC",
+      `Workload: ${profile.code}`,
       `Fleet Scale: ${fleet.label}`,
       `Entry Layer: ${layer.label} (${layer.role})`,
       `Recommended Track: ${trackLabel}`,
       `Architecture: ${profile.title}`,
-      `Verified Benchmark: ${profile.metric}`,
+      `Evidence Baseline: ${profile.metric}`,
+      "Compliance Posture: Export-Transparent · Non-US-Origin · SGCA-Compliant",
       `Interactive Verification: https://sovrelt-site.vercel.app/${labHref.replace(/^\.\//, "")}`,
     ].join("\n");
 
@@ -418,50 +437,73 @@ function setupCapabilitiesShowcase() {
   });
 }
 
-function setActiveStackCard(idx) {
-  document.querySelectorAll("[data-stack-card]").forEach((card) => {
-    const active = Number(card.getAttribute("data-stack-card")) === idx;
-    card.classList.toggle("is-active", active);
-    card.setAttribute("aria-pressed", active ? "true" : "false");
-  });
-}
-
-async function setupAnatomyStack() {
-  const mountEl = document.getElementById("anatomyMount");
+function setupRtaChokepointDiagram() {
   const cards = Array.from(document.querySelectorAll("[data-stack-card]"));
-  let anatomyCtrl = null;
+  const nodes = Array.from(document.querySelectorAll("[data-rta-node]"));
+  const edges = Array.from(document.querySelectorAll("[data-rta-edge]"));
+  const readoutEl = document.getElementById("rtaReadout");
+  const detailNameEl = document.getElementById("rtaDetailName");
+  const detailSpecEl = document.getElementById("rtaDetailSpec");
+  const detailCopyEl = document.getElementById("rtaDetailCopy");
+
+  if (!cards.length && !nodes.length) return;
+
+  function setActive(rawIdx) {
+    const idx = Math.max(0, Math.min(RTA_COMPONENTS.length - 1, Number(rawIdx) || 0));
+    const info = RTA_COMPONENTS[idx];
+
+    cards.forEach((card) => {
+      const active = Number(card.getAttribute("data-stack-card")) === idx;
+      card.classList.toggle("is-active", active);
+      card.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+
+    nodes.forEach((node) => {
+      const active = Number(node.getAttribute("data-rta-node")) === idx;
+      node.classList.toggle("is-active", active);
+      node.setAttribute("data-active", active ? "true" : "false");
+      node.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+
+    edges.forEach((edge) => {
+      const owners = (edge.getAttribute("data-rta-edge") || "").split(/\s+/).filter(Boolean);
+      const isHighlighted = owners.includes(String(idx));
+      edge.classList.toggle("is-active", isHighlighted && !edge.classList.contains("is-blocked"));
+    });
+
+    if (readoutEl) readoutEl.textContent = info.readout;
+    if (detailNameEl) detailNameEl.textContent = info.name;
+    if (detailSpecEl) detailSpecEl.textContent = info.spec;
+    if (detailCopyEl) detailCopyEl.textContent = info.copy;
+  }
 
   cards.forEach((card) => {
     const idx = Number(card.getAttribute("data-stack-card"));
-    card.addEventListener("click", () => {
-      setActiveStackCard(idx);
-      if (anatomyCtrl && typeof anatomyCtrl.setActiveLayer === "function") {
-        anatomyCtrl.setActiveLayer(idx);
+    card.addEventListener("click", () => setActive(idx));
+  });
+
+  nodes.forEach((node) => {
+    const idx = Number(node.getAttribute("data-rta-node"));
+    node.addEventListener("click", () => setActive(idx));
+    node.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        setActive(idx);
+      } else if (ev.key === "ArrowRight" || ev.key === "ArrowDown") {
+        ev.preventDefault();
+        const next = (idx + 1) % nodes.length;
+        setActive(next);
+        nodes[next]?.focus();
+      } else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") {
+        ev.preventDefault();
+        const prev = (idx - 1 + nodes.length) % nodes.length;
+        setActive(prev);
+        nodes[prev]?.focus();
       }
     });
   });
 
-  if (!mountEl) return null;
-
-  try {
-    const mod = await import("./anatomy-stack.js");
-    if (mod && typeof mod.mountAnatomyStack === "function") {
-      mountEl.innerHTML = "";
-      anatomyCtrl = mod.mountAnatomyStack(mountEl, {
-        onLayerChange(idx) {
-          setActiveStackCard(Number(idx));
-        },
-      });
-      if (anatomyCtrl && typeof anatomyCtrl.setActiveLayer === "function") {
-        anatomyCtrl.setActiveLayer(0);
-      }
-      setActiveStackCard(0);
-    }
-  } catch {
-    return null;
-  }
-
-  return anatomyCtrl;
+  setActive(0);
 }
 
 function setupScrollBindings(heroCtrl) {
@@ -546,19 +588,16 @@ setupMobileMenu();
 const clockTimer = setupLiveClocks();
 const cleanupConfigurator = setupMissionConfigurator();
 setupCapabilitiesShowcase();
+setupRtaChokepointDiagram();
 hydrateFlatSatPill();
 
 const heroStage = document.getElementById("heroStage");
 const heroCtrl = initHeroWebGL(heroStage || "heroGlobe");
 const cleanupScroll = setupScrollBindings(heroCtrl);
 
-const anatomyPromise = setupAnatomyStack();
-
-window.addEventListener("pagehide", async () => {
+window.addEventListener("pagehide", () => {
   if (clockTimer) window.clearInterval(clockTimer);
   cleanupConfigurator();
   cleanupScroll();
   if (heroCtrl && typeof heroCtrl.destroy === "function") heroCtrl.destroy();
-  const anatomyCtrl = await anatomyPromise;
-  if (anatomyCtrl && typeof anatomyCtrl.destroy === "function") anatomyCtrl.destroy();
 });
