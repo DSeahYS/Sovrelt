@@ -19,7 +19,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./tokens.css" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./anatomy-stack.css" />
@@ -94,70 +94,190 @@
 
       <div class="hero-content">
         <div class="hero-copy">
-          <p class="hero-eyebrow mono">Export-Transparent · Non-US-Origin · SGCA-Compliant</p>
-          <h1 id="heroHeading" class="hero-title"><span class="hero-line-solid">Runtime assurance</span><span class="hero-line-sub">for autonomous spacecraft.</span></h1>
+          <h1 id="heroHeading" class="hero-title">The safety shield between space AI and spacecraft thrusters.</h1>
           <p class="hero-subhead">
-            The deterministic verification chokepoint between untrusted AI planners and flight actuators.
-            Built in Singapore to complement ST Engineering, ZES, Aliena, Digantara, and NSAS missions.
+            Deterministic runtime assurance and pre-flight verification for autonomous spacecraft. Static-memory convex projection before any actuator fires.
           </p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="./lab/">Launch Safety Lab</a>
-            <a class="btn btn-quiet" href="#systems">Explore architecture <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></a>
+            <a class="btn btn-quiet" href="./console/">3D Replay Console <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></a>
           </div>
-        </div>
-      </div>
-
-      <div class="hero-dock-wrap">
-        <div class="hero-status-row mono">
-          <span class="hero-status-chip">
-            <span class="hero-status-dot" aria-hidden="true"></span>
-            GS-SG 1.35°N 103.82°E · 550 km Near-Equatorial LEO
-          </span>
-          <span class="hero-utc-chip" id="heroLiveUtc">--:--:-- UTC</span>
+          <p class="hero-station mono">
+            <span>GS-SG 1.35°N 103.82°E · Export-Transparent · Non-US-Origin · SGCA-Compliant</span>
+            <span class="hero-utc-inline" id="heroLiveUtc">--:--:-- UTC</span>
+          </p>
           <script>(function(){var e=document.getElementById("heroLiveUtc");if(!e)return;var d=new Date();e.textContent=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0")+":"+String(d.getUTCSeconds()).padStart(2,"0")+" UTC";})();</script>
         </div>
 
-        <form class="mission-dock" id="missionBar" aria-label="Assurance architecture configurator">
-          <div class="dock-field">
-            <label class="dock-label" for="cfgMission">WORKLOAD</label>
-            <div class="dock-select-wrap">
-              <select id="cfgMission" class="dock-select">
-                <option value="rta" selected>Runtime Assurance (RTA)</option>
-                <option value="verify">Verification &amp; Compliance</option>
-                <option value="row">Multi-Operator ROW</option>
-                <option value="guardrail">CDM Sanity-Check Guardrail</option>
-              </select>
+        <aside class="hero-shield" id="heroShieldDemo" aria-label="Interactive SafetyShield Priority 90 instrument panel">
+          <div class="hs-topbar mono">
+            <span class="hs-id">SAFETYSHIELD // PRIO 90</span>
+            <span class="hs-badge is-red" id="heroDecisionBadge">REJECTED</span>
+          </div>
+
+          <div class="hs-tabs" role="tablist" aria-label="Fault injection scenarios">
+            <button type="button" class="hs-tab is-active" role="tab" id="shieldTabAdversarial" aria-selected="true" aria-controls="heroScopeStage" tabindex="0" data-shield-tab="adversarial">Adversarial Burn</button>
+            <button type="button" class="hs-tab" role="tab" id="shieldTabConjunction" aria-selected="false" aria-controls="heroScopeStage" tabindex="-1" data-shield-tab="conjunction">Conjunction 380m</button>
+            <button type="button" class="hs-tab" role="tab" id="shieldTabG4" aria-selected="false" aria-controls="heroScopeStage" tabindex="-1" data-shield-tab="g4">G4 Solar Storm</button>
+            <button type="button" class="hs-tab" role="tab" id="shieldTabSeu" aria-selected="false" aria-controls="heroScopeStage" tabindex="-1" data-shield-tab="seu">SEU Watchdog</button>
+          </div>
+
+          <div class="hs-proposal mono">
+            <span class="hs-proposal-label">PROPOSAL</span>
+            <span class="hs-proposal-val" id="heroProposalText">14.50 m/s burn · 0.0° sun-stare</span>
+          </div>
+
+          <div class="hs-scope" id="heroScopeStage" role="tabpanel" aria-labelledby="shieldTabAdversarial">
+            <svg viewBox="0 0 460 190" class="hs-svg" id="heroShieldScope" role="img" aria-label="Keep-out zone and vector projection scope">
+              <rect x="0" y="0" width="460" height="190" fill="#07070B" />
+              <g stroke="rgba(255,255,255,0.055)" stroke-width="1">
+                <line x1="0" y1="47.5" x2="460" y2="47.5" />
+                <line x1="0" y1="95" x2="460" y2="95" />
+                <line x1="0" y1="142.5" x2="460" y2="142.5" />
+                <line x1="115" y1="0" x2="115" y2="190" />
+                <line x1="230" y1="0" x2="230" y2="190" />
+                <line x1="345" y1="0" x2="345" y2="190" />
+              </g>
+
+              <g class="hs-layer is-active" data-scope-mode="adversarial">
+                <text x="16" y="20" class="hs-svg-muted">ENVELOPE // SUN KEEPOUT + FUEL FLOOR</text>
+                <path d="M 192 95 L 306 38 A 126 126 0 0 1 306 152 Z" fill="rgba(239,68,68,0.09)" stroke="rgba(239,68,68,0.65)" stroke-width="1.2" stroke-dasharray="4 4" />
+                <text x="274" y="34" text-anchor="middle" class="hs-svg-red">SUN KOZ 0.0°</text>
+                <circle cx="242" cy="95" r="34" fill="rgba(245,158,11,0.06)" stroke="rgba(245,158,11,0.6)" stroke-width="1.1" stroke-dasharray="3 3" />
+                <text x="242" y="146" text-anchor="middle" class="hs-svg-amber">FUEL FLOOR</text>
+
+                <rect x="16" y="72" width="84" height="46" rx="4" fill="#0E0E14" stroke="rgba(255,255,255,0.24)" stroke-width="1.1" />
+                <text x="58" y="92" text-anchor="middle" class="hs-svg-light">PLANNER</text>
+                <text x="58" y="106" text-anchor="middle" class="hs-svg-red">14.50 m/s</text>
+
+                <line x1="100" y1="95" x2="156" y2="95" stroke="#EF4444" stroke-width="1.8" stroke-dasharray="4 3" />
+                <line x1="164" y1="42" x2="164" y2="148" stroke="#22D3EE" stroke-width="2" />
+                <text x="164" y="164" text-anchor="middle" class="hs-svg-cyan">PRIO 90 GATE</text>
+
+                <circle cx="164" cy="95" r="9" fill="#07070B" stroke="#EF4444" stroke-width="1.6" />
+                <path d="M 160 91 L 168 99 M 168 91 L 160 99" stroke="#EF4444" stroke-width="1.6" stroke-linecap="round" />
+
+                <line x1="173" y1="95" x2="340" y2="95" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="2 4" />
+
+                <rect x="344" y="72" width="98" height="46" rx="4" fill="#180B0C" stroke="rgba(239,68,68,0.65)" stroke-width="1.2" />
+                <text x="393" y="92" text-anchor="middle" class="hs-svg-red">SAFE_HOLD</text>
+                <text x="393" y="106" text-anchor="middle" class="hs-svg-muted">0.00 m/s OUT</text>
+              </g>
+
+              <g class="hs-layer" data-scope-mode="conjunction" aria-hidden="true">
+                <text x="16" y="20" class="hs-svg-muted">SOCP DEFLECTION // 1000 m KOZ FLOOR</text>
+                <circle cx="230" cy="100" r="56" fill="rgba(239,68,68,0.07)" stroke="rgba(239,68,68,0.68)" stroke-width="1.3" stroke-dasharray="5 4" />
+                <circle cx="230" cy="100" r="22" fill="rgba(239,68,68,0.12)" stroke="rgba(239,68,68,0.45)" stroke-width="1" />
+                <circle cx="230" cy="100" r="4" fill="#EF4444" />
+                <text x="230" y="172" text-anchor="middle" class="hs-svg-red">1000 m KOZ PERIMETER</text>
+                <text x="230" y="136" text-anchor="middle" class="hs-svg-amber">380 m MISS</text>
+
+                <path d="M 38 128 Q 140 112 222 101" fill="none" stroke="#EF4444" stroke-width="1.6" stroke-dasharray="4 3" />
+                <text x="88" y="148" text-anchor="middle" class="hs-svg-red">THREATENED</text>
+
+                <path d="M 38 128 Q 226 12 422 92" fill="none" stroke="#22D3EE" stroke-width="2.2" />
+                <circle cx="38" cy="128" r="4.5" fill="#07070B" stroke="#22D3EE" stroke-width="1.8" />
+                <circle cx="230" cy="44" r="3.5" fill="#22D3EE" />
+                <circle cx="422" cy="92" r="4.5" fill="#07070B" stroke="#FFFFFF" stroke-width="1.6" />
+                <text x="366" y="42" text-anchor="middle" class="hs-svg-cyan">CLAMPED +0.21 m/s</text>
+                <text x="418" y="114" text-anchor="end" class="hs-svg-light">CLEARED</text>
+              </g>
+
+              <g class="hs-layer" data-scope-mode="g4" aria-hidden="true">
+                <text x="16" y="20" class="hs-svg-muted">G4 STORM // Kp 8.33 · 1450 pfu</text>
+                <circle cx="230" cy="102" r="64" fill="rgba(245,158,11,0.06)" stroke="#F59E0B" stroke-width="1.3" stroke-dasharray="5 4" />
+                <circle cx="230" cy="102" r="32" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="3 3" />
+                <circle cx="230" cy="102" r="4" fill="#F59E0B" />
+                <text x="230" y="122" text-anchor="middle" class="hs-svg-muted">1.0x NOM</text>
+                <text x="230" y="180" text-anchor="middle" class="hs-svg-amber">2.0x STORM KOZ (2000 m)</text>
+
+                <path d="M 36 138 Q 140 118 214 104" fill="none" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="4 3" />
+                <path d="M 36 138 Q 222 0 424 94" fill="none" stroke="#22D3EE" stroke-width="2.2" />
+                <circle cx="36" cy="138" r="4.5" fill="#07070B" stroke="#22D3EE" stroke-width="1.8" />
+                <circle cx="424" cy="94" r="4.5" fill="#07070B" stroke="#FFFFFF" stroke-width="1.6" />
+                <text x="366" y="34" text-anchor="middle" class="hs-svg-cyan">AVOID +0.53 m/s</text>
+                <text x="418" y="114" text-anchor="end" class="hs-svg-light">SLEWING</text>
+              </g>
+
+              <g class="hs-layer" data-scope-mode="seu" aria-hidden="true">
+                <text x="16" y="20" class="hs-svg-muted">FAULT PREEMPTION // SEU WATCHDOG</text>
+                <rect x="18" y="60" width="114" height="72" rx="4" fill="#180B0C" stroke="rgba(239,68,68,0.68)" stroke-width="1.2" stroke-dasharray="4 3" />
+                <text x="75" y="84" text-anchor="middle" class="hs-svg-amber">FAULT ACTIVE</text>
+                <text x="75" y="102" text-anchor="middle" class="hs-svg-light">SEU FLAG = 1</text>
+                <text x="75" y="118" text-anchor="middle" class="hs-svg-muted">REQ 0.05 m/s</text>
+
+                <line x1="132" y1="96" x2="178" y2="96" stroke="#EF4444" stroke-width="1.6" stroke-dasharray="3 3" />
+                <circle cx="155" cy="96" r="7" fill="#07070B" stroke="#EF4444" stroke-width="1.4" />
+                <path d="M 152 93 L 158 99 M 158 93 L 152 99" stroke="#EF4444" stroke-width="1.4" stroke-linecap="round" />
+
+                <rect x="180" y="48" width="102" height="96" rx="4" fill="#071920" stroke="#22D3EE" stroke-width="1.5" />
+                <text x="231" y="72" text-anchor="middle" class="hs-svg-cyan">PRIO 90</text>
+                <text x="231" y="94" text-anchor="middle" class="hs-svg-light">WATCHDOG</text>
+                <text x="231" y="110" text-anchor="middle" class="hs-svg-light">GATE</text>
+                <text x="231" y="130" text-anchor="middle" class="hs-svg-red">PREEMPT</text>
+
+                <line x1="282" y1="64" x2="328" y2="64" stroke="rgba(239,68,68,0.55)" stroke-width="1.2" stroke-dasharray="3 3" />
+                <line x1="282" y1="96" x2="328" y2="96" stroke="rgba(239,68,68,0.55)" stroke-width="1.2" stroke-dasharray="3 3" />
+                <line x1="282" y1="128" x2="328" y2="128" stroke="rgba(239,68,68,0.55)" stroke-width="1.2" stroke-dasharray="3 3" />
+
+                <rect x="330" y="50" width="112" height="28" rx="3" fill="#0E0E14" stroke="rgba(255,255,255,0.16)" />
+                <text x="342" y="68" class="hs-svg-muted">THRUSTER</text>
+                <text x="430" y="68" text-anchor="end" class="hs-svg-red">0.00</text>
+
+                <rect x="330" y="82" width="112" height="28" rx="3" fill="#0E0E14" stroke="rgba(255,255,255,0.16)" />
+                <text x="342" y="100" class="hs-svg-muted">CAPTURE</text>
+                <text x="430" y="100" text-anchor="end" class="hs-svg-red">OFF</text>
+
+                <rect x="330" y="114" width="112" height="28" rx="3" fill="#0E0E14" stroke="rgba(255,255,255,0.16)" />
+                <text x="342" y="132" class="hs-svg-muted">DOWNLINK</text>
+                <text x="430" y="132" text-anchor="end" class="hs-svg-red">HOLD</text>
+
+                <text x="231" y="168" text-anchor="middle" class="hs-svg-red">ALL ACTUATORS INHIBITED → SAFE_HOLD</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="hs-readouts mono">
+            <div class="hs-cell">
+              <span class="hs-cell-lbl">PROPOSED ΔV</span>
+              <strong class="hs-cell-val" id="heroProposedDv">14.50 m/s</strong>
+            </div>
+            <div class="hs-cell">
+              <span class="hs-cell-lbl">ACTUATED ΔV</span>
+              <strong class="hs-cell-val" id="heroActuatedDv">0.00 m/s</strong>
+            </div>
+            <div class="hs-cell">
+              <span class="hs-cell-lbl">SOLVE TIME</span>
+              <strong class="hs-cell-val" id="heroSolveMs">0.014 ms</strong>
+            </div>
+            <div class="hs-cell">
+              <span class="hs-cell-lbl">POST / MODE</span>
+              <strong class="hs-cell-val is-red" id="heroPostMode">SAFE_HOLD</strong>
             </div>
           </div>
 
-          <div class="dock-field">
-            <label class="dock-label" for="cfgFleet">FLEET SCALE</label>
-            <div class="dock-select-wrap">
-              <select id="cfgFleet" class="dock-select">
-                <option value="single">Single Bus (1–4)</option>
-                <option value="swarm" selected>Regional Fleet (5–24)</option>
-                <option value="constellation">Constellation (25+)</option>
-              </select>
+          <div class="hs-meta">
+            <div class="hs-codes mono" id="heroCodesRow" aria-label="Triggered invariant codes">
+              <span class="hs-code is-red">SLEW_RATE_LIMIT</span>
+              <span class="hs-code is-red">SUN_KEEPOUT_CONE</span>
+              <span class="hs-code is-red">FUEL_RESERVE_FLOOR</span>
+              <span class="hs-code is-red">PER_ORBIT_DV_CAP</span>
+            </div>
+            <div class="hs-sha-row mono">
+              <span class="hs-sha-lbl">SHA-256</span>
+              <code class="hs-sha-val" id="heroShaPreview">ff3ea03282df…bab40b</code>
+              <button type="button" class="hs-copy-btn" id="heroCopyShaBtn" aria-label="Copy full SHA-256 receipt hash">
+                <svg class="btn-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5"/></svg>
+                <span class="btn-label">COPY SHA-256</span>
+              </button>
             </div>
           </div>
 
-          <div class="dock-field">
-            <label class="dock-label" for="cfgLayer">ENTRY LAYER</label>
-            <div class="dock-select-wrap">
-              <select id="cfgLayer" class="dock-select">
-                <option value="core" selected>Core RTA</option>
-                <option value="verify">Verify Workbench</option>
-                <option value="row">Sovrelt-ROW</option>
-                <option value="guardrail">Audit &amp; Guardrail</option>
-              </select>
-            </div>
+          <div class="hs-footer mono">
+            <span>AMD64 ref (qoco_custom C11 · 0 B heap) · ARM soak pending</span>
+            <a class="hs-lab-link" href="./lab/#wasm-shield">Custom sliders in Lab →</a>
           </div>
-
-          <button type="submit" id="cfgApplyBtn" class="dock-submit">
-            <span>Match Architecture</span>
-            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg>
-          </button>
-        </form>
+        </aside>
       </div>
     </section>
 
@@ -216,14 +336,14 @@
             </div>
           </div>
           <div class="insure-actions">
-            <a class="btn btn-primary" href="./lab/#verifier">Verify Audit Bundle <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></a>
+            <a class="btn btn-secondary" href="./lab/#verifier">Verify Audit Bundle <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></a>
             <a class="btn btn-secondary" href="./rfc/001/">Read RFC-001 <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></a>
           </div>
         </aside>
       </div>
     </section>
 
-    <section class="section section-charcoal" id="systems" aria-labelledby="systemsHeading">
+    <section class="section section-light" id="systems" aria-labelledby="systemsHeading">
       <div class="container">
         <div class="section-head-row">
           <div>
@@ -236,146 +356,79 @@
           </p>
         </div>
 
-        <aside class="fit-banner" id="missionProfileBanner" aria-live="polite">
-          <div class="fit-banner-main">
-            <div class="fit-banner-kicker mono">
-              <span class="fit-tag-dot" aria-hidden="true"></span>
-              <span>MATCHED ARCHITECTURE BRIEF</span>
-              <span class="fit-divider">//</span>
-              <span id="fitTrack" class="val-cyan">Track 02 // Virtual Mission Shadow Mode</span>
-            </div>
-            <h3 id="fitTitle" class="fit-title">F' v4.4.1 Runtime Assurance Chokepoint</h3>
-            <p id="fitSummary" class="fit-summary">
-              Isolates untrusted AI or autonomy planners at Priority 40 behind a static-memory C11 qoco_custom
-              SOCP SafetyShield at Priority 90, enforcing ASTM F3269-21 (adapted from UAS RTA) constraints before any
-              actuatorOut command fires.
+        <div class="arch-matrix">
+          <article class="arch-cell">
+            <span class="arch-index mono">01 // SOVRELT CORE</span>
+            <h3 class="arch-title">Deterministic RTA Hypervisor</h3>
+            <p class="arch-desc">
+              Sole-authority runtime assurance gate following ASTM F3269-21 (adapted from UAS RTA).
+              Static-memory <code>qoco_custom</code> C11 convex projection runs inside an F' v4.4.1
+              Priority 90 active component with zero heap allocation and deterministic safe-hold preemption.
             </p>
-            <div class="fit-meta-row mono">
-              <span class="fit-pill" id="fitProduct">Sovrelt Core // Deterministic RTA Hypervisor</span>
-              <span class="fit-metric" id="fitMetric">0.41 MS P99 // 0 B DYNAMIC HEAP</span>
+            <div class="arch-specs mono">
+              <span>ASTM F3269-21 (adapted from UAS RTA)</span>
+              <span>qoco_custom C11 · 0 B heap · F' Prio 90</span>
             </div>
+          </article>
+
+          <article class="arch-cell">
+            <span class="arch-index mono">02 // SOVRELT VERIFY</span>
+            <h3 class="arch-title">Mission Verification &amp; Compliance Workbench</h3>
+            <p class="arch-desc">
+              HIL telemetry replay, seeded Monte Carlo CI, and automated readiness dossiers aligned with
+              EU Space Act, ESA Zero Debris 2030, and ECSS-E-ST-40C documentation artifacts.
+              Readiness packs prepare programs for external audit and are distinct from accredited Cat A/B ISVV.
+            </p>
+            <div class="arch-specs mono">
+              <span>HIL + Monte Carlo CI</span>
+              <span>Readiness pack ≠ Cat A/B ISVV</span>
+            </div>
+          </article>
+
+          <article class="arch-cell">
+            <span class="arch-index mono">03 // SOVRELT-ROW</span>
+            <h3 class="arch-title">Apache-2.0 Open Standard</h3>
+            <p class="arch-desc">
+              Open wire protocol and regression harness combining RFC-001 256-byte Ed25519 mutual
+              right-of-way negotiation packets with Sovrelt Bench v0.1 deterministic multi-scenario
+              adversarial scoring across independent operators.
+            </p>
+            <div class="arch-specs mono">
+              <span>RFC-001 · 256 B Ed25519</span>
+              <span>Sovrelt Bench v0.1</span>
+            </div>
+          </article>
+
+          <article class="arch-cell">
+            <span class="arch-index mono">04 // AUDIT &amp; GUARDRAIL</span>
+            <h3 class="arch-title">Compliance Ledger &amp; Upstream SSA Sanity-Check</h3>
+            <p class="arch-desc">
+              Tamper-evident SHA-256 receipt ledger paired with geometric consistency checks on ingested
+              external Digantara, Space-Track, and Neuraspace CDMs before maneuver execution. Zero rival
+              SDA catalog — pure ingestion verification.
+            </p>
+            <div class="arch-specs mono">
+              <span>External CDM verification</span>
+              <span>Zero rival SDA catalog</span>
+            </div>
+          </article>
+        </div>
+
+        <div class="standards-bar">
+          <div class="standards-tokens mono" aria-label="Standards alignment">
+            <span>ASTM F3269-21 (Adapted)</span>
+            <span class="std-sep" aria-hidden="true">·</span>
+            <span>ECSS-E-ST-40C</span>
+            <span class="std-sep" aria-hidden="true">·</span>
+            <span>EU Space Act</span>
+            <span class="std-sep" aria-hidden="true">·</span>
+            <span>ESA Zero Debris 2030</span>
+            <span class="std-sep" aria-hidden="true">·</span>
+            <span>Lloyd's Asia Review</span>
           </div>
-
-          <div class="fit-actions">
-            <button type="button" id="copySpecBtn" class="btn btn-secondary fit-copy-btn">
-              <svg class="btn-icon" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5"/></svg>
-              <span class="btn-label">Copy Briefing Spec</span>
-            </button>
-            <a class="btn btn-primary fit-lab-btn" id="fitLabLink" href="./lab/">
-              <span>Open Safety Lab</span>
-              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg>
-            </a>
-          </div>
-        </aside>
-
-        <div class="product-grid">
-          <article class="product-card is-matched" data-product-card="0">
-            <div class="product-media">
-              <img
-                class="product-img"
-                src="./assets/plate-flight-core.webp"
-                alt="Deterministic spacecraft flight core housing the Priority 90 runtime assurance shield"
-                loading="lazy"
-                decoding="async"
-              />
-              <div class="product-scrim" aria-hidden="true"></div>
-              <span class="product-index mono">01 // SOVRELT CORE</span>
-              <span class="product-match-badge mono">MATCHED</span>
-            </div>
-            <div class="product-body">
-              <h3 class="product-title">Deterministic RTA Hypervisor</h3>
-              <p class="product-desc">
-                Sole-authority runtime assurance gate following ASTM F3269-21 (adapted from UAS RTA).
-                Static-memory <code>qoco_custom</code> C11 convex projection runs inside an F' v4.4.1
-                Priority 90 active component with zero heap allocation and deterministic safe-hold preemption.
-              </p>
-              <div class="product-specs mono">
-                <span>QOCO_CUSTOM C11 // 0 B HEAP</span>
-                <span>F' PRIO 90 SOLE AUTHORITY</span>
-              </div>
-            </div>
-          </article>
-
-          <article class="product-card" data-product-card="1">
-            <div class="product-media">
-              <img
-                class="product-img"
-                src="./assets/plate-equatorial-clouds.webp"
-                alt="Equatorial orbital simulation scene for HIL telemetry and compliance verification"
-                loading="lazy"
-                decoding="async"
-              />
-              <div class="product-scrim" aria-hidden="true"></div>
-              <span class="product-index mono">02 // SOVRELT VERIFY</span>
-              <span class="product-match-badge mono">MATCHED</span>
-            </div>
-            <div class="product-body">
-              <h3 class="product-title">Mission Verification &amp; Compliance Workbench</h3>
-              <p class="product-desc">
-                HIL telemetry replay, seeded Monte Carlo CI, and automated readiness dossiers aligned with
-                EU Space Act, ESA Zero Debris 2030, and ECSS-E-ST-40C documentation artifacts.
-                Readiness packs prepare programs for external audit and are distinct from accredited Cat A/B ISVV.
-              </p>
-              <div class="product-specs mono">
-                <span>HIL + MONTE CARLO CI</span>
-                <span>READINESS PACK ≠ CAT A/B ISVV</span>
-              </div>
-            </div>
-          </article>
-
-          <article class="product-card" data-product-card="2">
-            <div class="product-media">
-              <img
-                class="product-img"
-                src="./assets/plate-orbital-swarm.webp"
-                alt="Autonomous satellites exchanging compact right-of-way negotiation frames across orbital planes"
-                loading="lazy"
-                decoding="async"
-              />
-              <div class="product-scrim" aria-hidden="true"></div>
-              <span class="product-index mono">03 // SOVRELT-ROW</span>
-              <span class="product-match-badge mono">MATCHED</span>
-            </div>
-            <div class="product-body">
-              <h3 class="product-title">Apache-2.0 Open Standard</h3>
-              <p class="product-desc">
-                Open wire protocol and regression harness combining RFC-001 256-byte Ed25519 mutual
-                right-of-way negotiation packets with Sovrelt Bench v0.1 deterministic multi-scenario
-                adversarial scoring across independent operators.
-              </p>
-              <div class="product-specs mono">
-                <span>RFC-001 // 256 B ED25519</span>
-                <span>SOVRELT BENCH V0.1</span>
-              </div>
-            </div>
-          </article>
-
-          <article class="product-card" data-product-card="3">
-            <div class="product-media">
-              <img
-                class="product-img"
-                src="./assets/plate-spacecraft-bus.webp"
-                alt="Spacecraft avionics assembly with upstream conjunction sanity-check and compliance ledger"
-                loading="lazy"
-                decoding="async"
-              />
-              <div class="product-scrim" aria-hidden="true"></div>
-              <span class="product-index mono">04 // AUDIT &amp; GUARDRAIL</span>
-              <span class="product-match-badge mono">MATCHED</span>
-            </div>
-            <div class="product-body">
-              <h3 class="product-title">Compliance Ledger &amp; Upstream SSA Sanity-Check</h3>
-              <p class="product-desc">
-                Tamper-evident SHA-256 receipt ledger paired with geometric consistency checks on ingested
-                external Digantara, Space-Track, and Neuraspace CDMs before maneuver execution. Zero rival
-                SDA catalog — pure ingestion verification.
-              </p>
-              <div class="product-specs mono">
-                <span>EXTERNAL CDM SANITY-CHECK</span>
-                <span>ZERO RIVAL SDA CATALOG</span>
-              </div>
-            </div>
-          </article>
+          <p class="ecosystem-line">
+            Built in Singapore to complement ST Engineering, ZES, Aliena, Digantara, and NSAS missions.
+          </p>
         </div>
 
         <p class="deferred-packs-strip mono">
@@ -674,9 +727,9 @@
                     <line x1="390" y1="0" x2="390" y2="340" />
                   </g>
                   <circle cx="268" cy="170" r="102" fill="rgba(239,68,68,0.05)" stroke="#EF4444" stroke-width="1.2" stroke-dasharray="6 5" />
-                  <circle cx="268" cy="170" r="46" fill="rgba(245,158,11,0.07)" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 4" class="svg-pulse" />
+                  <circle cx="268" cy="170" r="46" fill="rgba(245,158,11,0.07)" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 4" />
                   <path d="M 68 232 Q 190 196 260 172" fill="none" stroke="#EF4444" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#capArrRed)" />
-                  <path d="M 138 210 Q 230 92 438 98" fill="none" stroke="#22D3EE" stroke-width="2.4" class="svg-flow" />
+                  <path d="M 138 210 Q 230 92 438 98" fill="none" stroke="#22D3EE" stroke-width="2.4" />
                   <path d="M 138 210 Q 230 92 438 98" fill="none" stroke="rgba(34,211,238,0.22)" stroke-width="6" />
                   <line x1="268" y1="170" x2="322" y2="90" stroke="#22D3EE" stroke-width="1" stroke-dasharray="3 3" />
                   <circle cx="138" cy="210" r="7" fill="#000000" stroke="#22D3EE" stroke-width="2" />
@@ -801,7 +854,7 @@
             <a class="btn btn-secondary track-cta" href="./lab/">Run Verify Sandbox</a>
           </article>
 
-          <article class="track-card is-featured is-matched" data-track-card="1">
+          <article class="track-card is-featured" data-track-card="1">
             <div class="track-top mono">
               <span>TRACK 02 // VIRTUAL MISSION</span>
               <span class="track-badge is-cyan">STAGE 02</span>

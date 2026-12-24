@@ -6,75 +6,64 @@ const CAP_LABELS = [
   "INSTRUMENT // 03 UPSTREAM CDM + SOVRELT-ROW",
 ];
 
-const MISSION_PROFILES = {
-  rta: {
-    code: "RUNTIME ASSURANCE (RTA)",
-    title: "F' v4.4.1 Runtime Assurance Chokepoint",
-    summary:
-      "Isolates untrusted AI or autonomy planners at Priority 40 behind a static-memory C11 qoco_custom SOCP SafetyShield at Priority 90, enforcing ASTM F3269-21 (adapted from UAS RTA) constraints before any actuatorOut command fires.",
-    metric: "0.41 MS P99 // 0 B DYNAMIC HEAP",
-    defaultLayer: "core",
-    labHref: "./lab/",
+const HERO_SHIELD_SCENARIOS = {
+  adversarial: {
+    proposal: "14.50 m/s burn · 0.0° sun-stare",
+    proposedDv: "14.50 m/s",
+    actuatedDv: "0.00 m/s",
+    solveMs: "0.014 ms",
+    decision: "REJECTED",
+    mode: "SAFE_HOLD",
+    tone: "red",
+    postPass: "SAFE_HOLD",
+    codes: ["SLEW_RATE_LIMIT", "SUN_KEEPOUT_CONE", "FUEL_RESERVE_FLOOR", "PER_ORBIT_DV_CAP"],
+    sha256: "ff3ea03282dfbb7cb341c51c9ffa4a4fa8bf7e10bedb4fac77be16ae72bab40b",
+    scope: "adversarial",
+    tabId: "shieldTabAdversarial",
   },
-  verify: {
-    code: "VERIFICATION & COMPLIANCE",
-    title: "HIL Replay & Readiness Dossier Workbench",
-    summary:
-      "Compiles 300-run seeded Monte Carlo CI, nm -u heap audits, and tamper-evident receipts into EU Space Act, ESA Zero Debris 2030, and ECSS-E-ST-40C readiness packs (distinct from accredited Cat A/B ISVV).",
-    metric: "300 SEEDED RUNS // 0 SHIELD-ACTIVE VIOLATIONS",
-    defaultLayer: "verify",
-    labHref: "./lab/#benchmarks",
+  conjunction: {
+    proposal: "380 m miss (< 1000 m KOZ floor)",
+    proposedDv: "0.00 m/s",
+    actuatedDv: "0.21 m/s",
+    solveMs: "0.266 ms",
+    decision: "CLAMPED",
+    mode: "NOMINAL",
+    tone: "amber",
+    postPass: "1000 m",
+    codes: ["CONJUNCTION_CORRIDOR"],
+    sha256: "80a554ad61d433447b9ba882106ee5704642bebb8dd466da3f0610e00848beca",
+    scope: "conjunction",
+    tabId: "shieldTabConjunction",
   },
-  row: {
-    code: "MULTI-OPERATOR ROW",
-    title: "RFC-001 Mutual Right-of-Way Negotiation",
-    summary:
-      "Uses Apache-2.0 256-byte Ed25519 negotiation frames across independent operators during ground blackout, scored deterministically under Sovrelt Bench v0.1.",
-    metric: "256 B ED25519 // SOVRELT BENCH V0.1",
-    defaultLayer: "row",
-    labHref: "./lab/?preset=dual_operator_tcas",
+  g4: {
+    proposal: "Kp 8.33 · 1450 pfu · 2.0x KOZ",
+    proposedDv: "0.00 m/s",
+    actuatedDv: "0.53 m/s",
+    solveMs: "0.450 ms",
+    decision: "CLAMPED",
+    mode: "SLEWING",
+    tone: "amber",
+    postPass: "2000 m",
+    codes: ["CONJUNCTION_CORRIDOR"],
+    sha256: "7dccd241b80c68d5278bcab9e03883bfbe0df84f0b46c2c354c69f70f7736343",
+    scope: "g4",
+    tabId: "shieldTabG4",
   },
-  guardrail: {
-    code: "CDM SANITY-CHECK GUARDRAIL",
-    title: "External SSA Ingestion & Audit Ledger",
-    summary:
-      "Checks covariance, epoch, and geometry consistency on external Digantara, Space-Track, and Neuraspace CDMs before maneuver execution. Zero rival SDA catalog.",
-    metric: "SHA-256 RECEIPTS // EXTERNAL CDM CHECKS",
-    defaultLayer: "guardrail",
-    labHref: "./console/",
+  seu: {
+    proposal: "Radiation SEU flag active · 0.05 m/s",
+    proposedDv: "0.05 m/s",
+    actuatedDv: "0.00 m/s",
+    solveMs: "0.003 ms",
+    decision: "REJECTED",
+    mode: "SAFE_HOLD",
+    tone: "red",
+    postPass: "SAFE_HOLD",
+    codes: ["WATCHDOG_SEU_SAFE_HOLD"],
+    sha256: "090b08c17c828ae42c42d410ed40f45c38ce6f4c504a336ed8fd37f99c941d47",
+    scope: "seu",
+    tabId: "shieldTabSeu",
   },
 };
-
-const FLEET_NOTES = {
-  single: {
-    label: "Single Bus (1–4)",
-    note: "Single-bus missions typically qualify in Verify Workbench before moving to passive Virtual Mission shadow mode.",
-    trackIdx: 0,
-  },
-  swarm: {
-    label: "Regional Fleet (5–24)",
-    note: "Regional fleets pair containerized Virtual Mission shadow mode with deterministic CDM sanity-checks.",
-    trackIdx: 1,
-  },
-  constellation: {
-    label: "Constellation (25+)",
-    note: "Multi-plane constellations standardize on Core Prio 90 isolation and Apache-2.0 Sovrelt-ROW negotiation.",
-    trackIdx: 2,
-  },
-};
-
-const LAYER_META = {
-  core: { idx: 0, label: "Sovrelt Core", role: "Deterministic RTA Hypervisor" },
-  verify: { idx: 1, label: "Sovrelt Verify", role: "Mission Verification & Compliance Workbench" },
-  row: { idx: 2, label: "Sovrelt-ROW", role: "Apache-2.0 Open Standard" },
-  guardrail: { idx: 3, label: "Audit & Guardrail", role: "Compliance Ledger & Upstream SSA Sanity-Check" },
-};
-
-const TRACK_LABELS = [
-  "Track 01 // Verify Workbench",
-  "Track 02 // Virtual Mission Shadow Mode",
-  "Track 03 // Active RTA Chokepoint",
-];
 
 const RTA_COMPONENTS = [
   {
@@ -103,10 +92,9 @@ const RTA_COMPONENTS = [
   },
 ];
 
-function resolveTrackIdx(fleetKey, layerKey) {
-  if (fleetKey === "constellation" || layerKey === "row") return 2;
-  if (fleetKey === "single" && layerKey === "verify") return 0;
-  return FLEET_NOTES[fleetKey]?.trackIdx ?? 1;
+function truncateSha(hash) {
+  if (!hash || hash.length < 20) return hash || "";
+  return `${hash.slice(0, 12)}…${hash.slice(-6)}`;
 }
 
 function setupMobileMenu() {
@@ -197,7 +185,7 @@ function animateNumericText(el, nextText) {
     return;
   }
 
-  const duration = 320;
+  const duration = 280;
   const t0 = performance.now();
 
   function formatValue(val, decimals, hasComma) {
@@ -235,110 +223,122 @@ function animateNumericText(el, nextText) {
   numericAnimFrames.set(el, window.requestAnimationFrame(step));
 }
 
-function setupMissionConfigurator() {
-  const form = document.getElementById("missionBar");
-  const missionSel = document.getElementById("cfgMission");
-  const fleetSel = document.getElementById("cfgFleet");
-  const layerSel = document.getElementById("cfgLayer");
-  const applyBtn = document.getElementById("cfgApplyBtn");
-  const copyBtn = document.getElementById("copySpecBtn");
-  const banner = document.getElementById("missionProfileBanner");
+function setupHeroShieldDemo() {
+  const root = document.getElementById("heroShieldDemo");
+  if (!root) return () => {};
 
-  const fitTitle = document.getElementById("fitTitle");
-  const fitProduct = document.getElementById("fitProduct");
-  const fitTrack = document.getElementById("fitTrack");
-  const fitSummary = document.getElementById("fitSummary");
-  const fitMetric = document.getElementById("fitMetric");
-  const fitLabLink = document.getElementById("fitLabLink");
+  const tabs = Array.from(root.querySelectorAll("[data-shield-tab]"));
+  const layers = Array.from(root.querySelectorAll("[data-scope-mode]"));
+  const stage = document.getElementById("heroScopeStage");
+  const badgeEl = document.getElementById("heroDecisionBadge");
+  const proposalEl = document.getElementById("heroProposalText");
+  const proposedEl = document.getElementById("heroProposedDv");
+  const actuatedEl = document.getElementById("heroActuatedDv");
+  const solveEl = document.getElementById("heroSolveMs");
+  const postModeEl = document.getElementById("heroPostMode");
+  const codesEl = document.getElementById("heroCodesRow");
+  const shaEl = document.getElementById("heroShaPreview");
+  const copyBtn = document.getElementById("heroCopyShaBtn");
 
-  const productCards = Array.from(document.querySelectorAll("[data-product-card]"));
-  const trackCards = Array.from(document.querySelectorAll("[data-track-card]"));
+  if (!tabs.length) return () => {};
 
-  if (!missionSel || !fleetSel || !layerSel || !banner) {
-    return () => {};
-  }
+  const COPY_ICON = '<rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5"/>';
+  const CHECK_ICON = '<path d="M3.5 8.5l3 3 6-6.5"/>';
 
-  let copyResetTimer = null;
-  let iconPopTimer = null;
-  let currentSpecText = "";
+  let activeKey = "adversarial";
+  let copyTimer = null;
+  let popTimer = null;
 
-  const COPY_ICON_PATHS = '<rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5"/>';
-  const CHECK_ICON_PATHS = '<path d="M3.5 8.5l3 3 6-6.5"/>';
+  function applyScenario(key) {
+    const scenario = HERO_SHIELD_SCENARIOS[key];
+    if (!scenario) return;
+    activeKey = key;
 
-  function applySelection(shouldScroll) {
-    const missionKey = MISSION_PROFILES[missionSel.value] ? missionSel.value : "rta";
-    const fleetKey = FLEET_NOTES[fleetSel.value] ? fleetSel.value : "swarm";
-    const layerKey = LAYER_META[layerSel.value] ? layerSel.value : "core";
-
-    const profile = MISSION_PROFILES[missionKey];
-    const fleet = FLEET_NOTES[fleetKey];
-    const layer = LAYER_META[layerKey];
-    const trackIdx = resolveTrackIdx(fleetKey, layerKey);
-    const trackLabel = TRACK_LABELS[trackIdx];
-
-    const labHref = profile.labHref || "./lab/";
-    if (fitTitle) fitTitle.textContent = profile.title;
-    if (fitProduct) fitProduct.textContent = `${layer.label} // ${layer.role}`;
-    if (fitTrack) fitTrack.textContent = trackLabel;
-    if (fitSummary) fitSummary.textContent = `${profile.summary} ${fleet.note}`;
-    if (fitMetric) animateNumericText(fitMetric, profile.metric);
-    if (fitLabLink) fitLabLink.setAttribute("href", labHref);
-
-    productCards.forEach((card) => {
-      card.classList.toggle("is-matched", Number(card.getAttribute("data-product-card")) === layer.idx);
+    tabs.forEach((tab) => {
+      const selected = tab.getAttribute("data-shield-tab") === key;
+      tab.classList.toggle("is-active", selected);
+      tab.setAttribute("aria-selected", selected ? "true" : "false");
+      tab.setAttribute("tabindex", selected ? "0" : "-1");
     });
 
-    trackCards.forEach((card) => {
-      card.classList.toggle("is-matched", Number(card.getAttribute("data-track-card")) === trackIdx);
+    layers.forEach((layer) => {
+      const active = layer.getAttribute("data-scope-mode") === scenario.scope;
+      layer.classList.toggle("is-active", active);
+      layer.setAttribute("aria-hidden", active ? "false" : "true");
     });
 
-    currentSpecText = [
-      "SOVRELT ASSURANCE BRIEFING SPEC",
-      `Workload: ${profile.code}`,
-      `Fleet Scale: ${fleet.label}`,
-      `Entry Layer: ${layer.label} (${layer.role})`,
-      `Recommended Track: ${trackLabel}`,
-      `Architecture: ${profile.title}`,
-      `Evidence Baseline: ${profile.metric}`,
-      "Compliance Posture: Export-Transparent · Non-US-Origin · SGCA-Compliant",
-      `Interactive Verification: https://sovrelt-site.vercel.app/${labHref.replace(/^\.\//, "")}`,
-    ].join("\n");
+    if (stage) {
+      stage.setAttribute("aria-labelledby", scenario.tabId);
+    }
 
-    if (shouldScroll) {
-      const systemsEl = document.getElementById("systems");
-      if (systemsEl) {
-        const reduced =
-          typeof window.matchMedia === "function" &&
-          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        systemsEl.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-      }
+    if (badgeEl) {
+      badgeEl.textContent = scenario.decision;
+      badgeEl.classList.toggle("is-red", scenario.tone === "red");
+      badgeEl.classList.toggle("is-amber", scenario.tone === "amber");
+    }
+
+    if (proposalEl) proposalEl.textContent = scenario.proposal;
+    if (proposedEl) animateNumericText(proposedEl, scenario.proposedDv);
+    if (actuatedEl) animateNumericText(actuatedEl, scenario.actuatedDv);
+    if (solveEl) animateNumericText(solveEl, scenario.solveMs);
+
+    if (postModeEl) {
+      postModeEl.textContent = scenario.postPass;
+      postModeEl.classList.toggle("is-red", scenario.tone === "red");
+      postModeEl.classList.toggle("is-amber", scenario.tone === "amber");
+    }
+
+    if (codesEl) {
+      codesEl.textContent = "";
+      scenario.codes.forEach((code) => {
+        const chip = document.createElement("span");
+        chip.className = `hs-code is-${scenario.tone}`;
+        chip.textContent = code;
+        codesEl.appendChild(chip);
+      });
+    }
+
+    if (shaEl) {
+      shaEl.textContent = truncateSha(scenario.sha256);
+      shaEl.setAttribute("title", scenario.sha256);
     }
   }
 
-  [missionSel, fleetSel, layerSel].forEach((sel) => {
-    sel.addEventListener("change", () => applySelection(false));
-  });
-
-  if (form && form.tagName === "FORM") {
-    form.addEventListener("submit", (ev) => {
-      ev.preventDefault();
-      applySelection(true);
+  tabs.forEach((tab, idx) => {
+    const key = tab.getAttribute("data-shield-tab");
+    tab.addEventListener("click", () => applyScenario(key));
+    tab.addEventListener("keydown", (ev) => {
+      let nextIdx = -1;
+      if (ev.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
+      else if (ev.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+      else if (ev.key === "Home") nextIdx = 0;
+      else if (ev.key === "End") nextIdx = tabs.length - 1;
+      if (nextIdx >= 0) {
+        ev.preventDefault();
+        const nextTab = tabs[nextIdx];
+        applyScenario(nextTab.getAttribute("data-shield-tab"));
+        nextTab.focus();
+      }
     });
-  } else if (applyBtn) {
-    applyBtn.addEventListener("click", () => applySelection(true));
-  }
+  });
 
   if (copyBtn) {
     const labelEl = copyBtn.querySelector(".btn-label");
     const iconEl = copyBtn.querySelector(".btn-icon");
-    const defaultLabel = labelEl ? labelEl.textContent : copyBtn.textContent;
+    const defaultLabel = labelEl ? labelEl.textContent : "COPY SHA-256";
+
     copyBtn.addEventListener("click", async () => {
+      const scenario = HERO_SHIELD_SCENARIOS[activeKey];
+      const fullHash = scenario ? scenario.sha256 : "";
+      if (!fullHash) return;
+
       const lockedWidth = Math.ceil(copyBtn.getBoundingClientRect().width);
       if (lockedWidth > 0) copyBtn.style.minWidth = `${lockedWidth}px`;
+
       let copied = false;
       if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
         try {
-          await navigator.clipboard.writeText(currentSpecText);
+          await navigator.clipboard.writeText(fullHash);
           copied = true;
         } catch {
           copied = false;
@@ -347,7 +347,7 @@ function setupMissionConfigurator() {
       if (!copied) {
         try {
           const area = document.createElement("textarea");
-          area.value = currentSpecText;
+          area.value = fullHash;
           area.setAttribute("readonly", "");
           area.style.position = "fixed";
           area.style.opacity = "0";
@@ -359,42 +359,41 @@ function setupMissionConfigurator() {
           copied = false;
         }
       }
-      if (copyResetTimer) window.clearTimeout(copyResetTimer);
-      if (iconPopTimer) window.clearTimeout(iconPopTimer);
-      if (labelEl) labelEl.textContent = copied ? "SPEC COPIED" : "COPY UNAVAILABLE";
-      else copyBtn.textContent = copied ? "SPEC COPIED" : "COPY UNAVAILABLE";
+
+      if (copyTimer) window.clearTimeout(copyTimer);
+      if (popTimer) window.clearTimeout(popTimer);
+
+      if (labelEl) labelEl.textContent = copied ? "COPIED" : "COPY FAIL";
       if (iconEl && copied) {
-        iconEl.innerHTML = CHECK_ICON_PATHS;
+        iconEl.innerHTML = CHECK_ICON;
         iconEl.classList.remove("is-icon-pop");
         void iconEl.getBoundingClientRect();
         iconEl.classList.add("is-icon-pop");
-        iconPopTimer = window.setTimeout(() => {
-          iconEl.classList.remove("is-icon-pop");
-        }, 220);
+        popTimer = window.setTimeout(() => iconEl.classList.remove("is-icon-pop"), 220);
       }
       copyBtn.classList.toggle("is-copied", copied);
-      copyResetTimer = window.setTimeout(() => {
+
+      copyTimer = window.setTimeout(() => {
         if (labelEl) labelEl.textContent = defaultLabel;
-        else copyBtn.textContent = defaultLabel;
         if (iconEl) {
-          iconEl.innerHTML = COPY_ICON_PATHS;
+          iconEl.innerHTML = COPY_ICON;
           iconEl.classList.remove("is-icon-pop");
         }
         copyBtn.classList.remove("is-copied");
         copyBtn.style.minWidth = "";
-      }, 2200);
+      }, 1400);
     });
   }
 
-  applySelection(false);
+  applyScenario("adversarial");
 
   return () => {
-    if (copyResetTimer) window.clearTimeout(copyResetTimer);
-    if (iconPopTimer) window.clearTimeout(iconPopTimer);
+    if (copyTimer) window.clearTimeout(copyTimer);
+    if (popTimer) window.clearTimeout(popTimer);
   };
 }
 
-function setupCapabilitiesShowcase() {
+function setupCapabilitiesTabs() {
   const buttons = Array.from(document.querySelectorAll("[data-cap-btn]"));
   const panels = Array.from(document.querySelectorAll("[data-cap-panel]"));
   const stageLabel = document.getElementById("capStageLabel");
@@ -586,18 +585,23 @@ async function hydrateFlatSatPill() {
 
 setupMobileMenu();
 const clockTimer = setupLiveClocks();
-const cleanupConfigurator = setupMissionConfigurator();
-setupCapabilitiesShowcase();
+const cleanupHeroDemo = setupHeroShieldDemo();
+setupCapabilitiesTabs();
 setupRtaChokepointDiagram();
 hydrateFlatSatPill();
 
-const heroStage = document.getElementById("heroStage");
-const heroCtrl = initHeroWebGL(heroStage || "heroGlobe");
+let heroCtrl = null;
+try {
+  const heroStage = document.getElementById("heroStage");
+  heroCtrl = initHeroWebGL(heroStage || "heroGlobe");
+} catch {
+  heroCtrl = null;
+}
 const cleanupScroll = setupScrollBindings(heroCtrl);
 
 window.addEventListener("pagehide", () => {
   if (clockTimer) window.clearInterval(clockTimer);
-  cleanupConfigurator();
+  cleanupHeroDemo();
   cleanupScroll();
   if (heroCtrl && typeof heroCtrl.destroy === "function") heroCtrl.destroy();
 });
