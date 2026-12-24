@@ -7,6 +7,66 @@ function escapeHtml(value) {
     .replaceAll("'", "&#39;");
 }
 
+const DOWNLOAD_ICON_SVG = `<svg id="downloadAuditBtnIcon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5" /><path d="M4.75 6.75L8 10l3.25-3.25" /><path d="M2.5 12.5h11" /></svg>`;
+const CHECK_ICON_SVG = `<svg id="downloadAuditBtnIcon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5" /></svg>`;
+
+const activeRollRafs = new WeakMap();
+
+function rollNumericText(el, nextText, durationMs = 320) {
+  if (!el) return;
+  const prevText = el.textContent || "";
+  const prevRaf = activeRollRafs.get(el);
+  if (prevRaf) {
+    window.cancelAnimationFrame(prevRaf);
+    activeRollRafs.delete(el);
+  }
+  const reduceMotion = Boolean(
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+  if (reduceMotion || prevText === nextText) {
+    el.textContent = nextText;
+    return;
+  }
+  const pattern = /^([^\d-]*)(-?\d+(?:\.\d+)?)(.*)$/;
+  const prevMatch = prevText.trim().match(pattern);
+  const nextMatch = String(nextText).trim().match(pattern);
+  if (
+    !prevMatch ||
+    !nextMatch ||
+    prevMatch[1] !== nextMatch[1] ||
+    prevMatch[3] !== nextMatch[3]
+  ) {
+    el.textContent = nextText;
+    return;
+  }
+  const startVal = Number(prevMatch[2]);
+  const endVal = Number(nextMatch[2]);
+  if (!Number.isFinite(startVal) || !Number.isFinite(endVal) || startVal === endVal) {
+    el.textContent = nextText;
+    return;
+  }
+  const prefix = nextMatch[1];
+  const suffix = nextMatch[3];
+  const decPart = nextMatch[2].split(".")[1];
+  const decimals = decPart ? decPart.length : 0;
+  const clampedMs = Math.min(350, Math.max(120, durationMs));
+  const startTs = performance.now();
+
+  const step = (now) => {
+    const t = Math.min(1, (now - startTs) / clampedMs);
+    const eased = 1 - Math.pow(1 - t, 3);
+    const val = startVal + (endVal - startVal) * eased;
+    el.textContent = `${prefix}${val.toFixed(decimals)}${suffix}`;
+    if (t < 1) {
+      activeRollRafs.set(el, window.requestAnimationFrame(step));
+    } else {
+      activeRollRafs.delete(el);
+      el.textContent = nextText;
+    }
+  };
+  activeRollRafs.set(el, window.requestAnimationFrame(step));
+}
+
 function formatMs(val, digits = 3) {
   return `${Number(val).toFixed(digits)} ms`;
 }
@@ -133,10 +193,10 @@ function buildScenarioSvg(scenarioKey, sc, env) {
         <rect x="138" y="62" width="144" height="136" fill="rgba(239,68,68,0.08)" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="6 3" />
         <circle cx="210" cy="130" r="46" fill="none" stroke="#EF4444" stroke-width="1.2" />
         <circle cx="210" cy="130" r="30" fill="rgba(239,68,68,0.14)" stroke="#F59E0B" stroke-width="1" />
-        <line x1="48" y1="130" x2="134" y2="130" stroke="#64748B" stroke-width="1.5" stroke-dasharray="3 3" />
+        <line x1="48" y1="130" x2="134" y2="130" stroke="#8A8A94" stroke-width="1.5" stroke-dasharray="3 3" />
         <line x1="126" y1="118" x2="144" y2="142" stroke="#EF4444" stroke-width="2" />
         <line x1="144" y1="118" x2="126" y2="142" stroke="#EF4444" stroke-width="2" />
-        <line x1="286" y1="130" x2="370" y2="130" stroke="#64748B" stroke-width="1.5" stroke-dasharray="3 3" />
+        <line x1="286" y1="130" x2="370" y2="130" stroke="#8A8A94" stroke-width="1.5" stroke-dasharray="3 3" />
         <circle cx="210" cy="130" r="7" fill="#0B0F17" stroke="#EF4444" stroke-width="2" />
         <text x="14" y="22" class="cad-label-red">WATCHDOG TRIP // ${escapeHtml(sc.issued_mode)}</text>
         <text x="14" y="38" class="cad-label-muted">CODE: WATCHDOG_SEU_SAFE_HOLD</text>
@@ -1522,17 +1582,32 @@ async function initLab() {
     verifierMutation: null,
   };
 
+  let downloadIconTimer = null;
+
   function renderArmMetrics() {
     if (!armMetricsEl || !state.summary || !Array.isArray(state.summary.arms)) return;
     const armObj = state.summary.arms.find((a) => armKeyFromId(a.arm_id) === state.activeArm) || state.summary.arms[2];
     if (!armObj) return;
+    const values = [
+      `${(armObj.mean_usable_imagery_ratio * 100).toFixed(1)}%`,
+      armObj.mean_unique_events_captured.toFixed(2),
+      `${armObj.mean_wasted_downlink_mb.toFixed(1)} MB`,
+      `${armObj.mean_total_dv_ms.toFixed(3)} m/s`,
+      String(armObj.total_invariant_violations),
+      `${armObj.max_shield_p99_ms.toFixed(4)} ms`,
+    ];
+    const existingVals = armMetricsEl.querySelectorAll(".metric-val");
+    if (existingVals.length === values.length) {
+      existingVals.forEach((el, idx) => rollNumericText(el, values[idx]));
+      return;
+    }
     armMetricsEl.innerHTML = `
-      <div class="metric-cell"><span class="metric-lbl">USABLE IMAGERY</span><strong class="metric-val mono">${(armObj.mean_usable_imagery_ratio * 100).toFixed(1)}%</strong></div>
-      <div class="metric-cell"><span class="metric-lbl">UNIQUE EVENTS</span><strong class="metric-val mono">${armObj.mean_unique_events_captured.toFixed(2)}</strong></div>
-      <div class="metric-cell"><span class="metric-lbl">WASTED DL</span><strong class="metric-val mono">${armObj.mean_wasted_downlink_mb.toFixed(1)} MB</strong></div>
-      <div class="metric-cell"><span class="metric-lbl">TOTAL dV</span><strong class="metric-val mono">${armObj.mean_total_dv_ms.toFixed(3)} m/s</strong></div>
-      <div class="metric-cell"><span class="metric-lbl">VIOLATIONS</span><strong class="metric-val mono val-cyan">${escapeHtml(armObj.total_invariant_violations)}</strong></div>
-      <div class="metric-cell"><span class="metric-lbl">SHIELD P99</span><strong class="metric-val mono">${armObj.max_shield_p99_ms.toFixed(4)} ms</strong></div>
+      <div class="metric-cell"><span class="metric-lbl">USABLE IMAGERY</span><strong class="metric-val mono">${escapeHtml(values[0])}</strong></div>
+      <div class="metric-cell"><span class="metric-lbl">UNIQUE EVENTS</span><strong class="metric-val mono">${escapeHtml(values[1])}</strong></div>
+      <div class="metric-cell"><span class="metric-lbl">WASTED DL</span><strong class="metric-val mono">${escapeHtml(values[2])}</strong></div>
+      <div class="metric-cell"><span class="metric-lbl">TOTAL dV</span><strong class="metric-val mono">${escapeHtml(values[3])}</strong></div>
+      <div class="metric-cell"><span class="metric-lbl">VIOLATIONS</span><strong class="metric-val mono val-cyan">${escapeHtml(values[4])}</strong></div>
+      <div class="metric-cell"><span class="metric-lbl">SHIELD P99</span><strong class="metric-val mono">${escapeHtml(values[5])}</strong></div>
     `;
   }
 
@@ -1582,7 +1657,7 @@ async function initLab() {
       decisionEl.textContent = `${sc.decision} // ${sc.issued_mode}`;
       decisionEl.className = `decision-pill mono ${decisionClass(sc.decision)}`;
     }
-    if (solveEl) solveEl.textContent = formatMs(sc.solve_ms, 4);
+    if (solveEl) rollNumericText(solveEl, formatMs(sc.solve_ms, 4));
     if (hashEl) {
       hashEl.textContent = sc.audit_hash_sha256;
       hashEl.setAttribute("title", sc.audit_hash_sha256);
@@ -1645,7 +1720,7 @@ async function initLab() {
           : decisionClass(pr.decision);
       decisionEl.className = `decision-pill mono ${pillCls}`;
     }
-    if (solveEl) solveEl.textContent = formatMs(pr.solve_ms, 4);
+    if (solveEl) rollNumericText(solveEl, formatMs(pr.solve_ms, 4));
     if (hashEl) {
       hashEl.textContent = pr.audit_hash_sha256;
       hashEl.setAttribute("title", pr.audit_hash_sha256);
@@ -1792,6 +1867,25 @@ async function initLab() {
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+
+    if (downloadBtn) {
+      const existingIcon = downloadBtn.querySelector("#downloadAuditBtnIcon");
+      if (existingIcon) {
+        existingIcon.outerHTML = CHECK_ICON_SVG;
+        const poppedIcon = downloadBtn.querySelector("#downloadAuditBtnIcon");
+        if (poppedIcon) {
+          poppedIcon.classList.remove("is-icon-pop");
+          void poppedIcon.getBoundingClientRect();
+          poppedIcon.classList.add("is-icon-pop");
+        }
+        if (downloadIconTimer) window.clearTimeout(downloadIconTimer);
+        downloadIconTimer = window.setTimeout(() => {
+          const curIcon = downloadBtn.querySelector("#downloadAuditBtnIcon");
+          if (curIcon) curIcon.outerHTML = DOWNLOAD_ICON_SVG;
+          downloadIconTimer = null;
+        }, 1800);
+      }
+    }
 
     if (downloadStatusEl) {
       downloadStatusEl.className = "sbx-download-status is-ok";

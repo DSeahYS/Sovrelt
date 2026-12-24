@@ -9,9 +9,9 @@
   --p-panel-surface: #0A0A0E;
   --p-elevated-surface: #121218;
   --p-text-primary: #FFFFFF;
-  --p-titanium-silver: #D4D4D8;
-  --p-text-subtle: #A1A1AA;
-  --p-text-muted: #71717A;
+  --p-titanium-silver: #E4E4E7;
+  --p-text-subtle: #B4B4BE;
+  --p-text-muted: #8A8A94;
   --p-equatorial-cyan: #06B6D4;
   --p-cyan-bright: #22D3EE;
   --p-cyan-dim: #0E7490;
@@ -22,12 +22,14 @@
   --p-row-rule: rgba(255, 255, 255, 0.06);
 
   /* Layer 1: Primitive typography and geometry */
-  --p-font-hero: "Barlow Condensed", "Space Grotesk", system-ui, sans-serif;
-  --p-font-display: "Space Grotesk", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --p-font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --p-font-hero: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
+  --p-font-display: "Space Grotesk", "IBM Plex Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --p-font-sans: "IBM Plex Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --p-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --p-stroke-grid: 1px;
   --p-stroke-orbit: 1.5px;
+  --p-radius-outer: 8px;
+  --p-radius-inner: 4px;
   --p-radius-xs: 2px;
 
   /* Layer 2: Semantic tokens */
@@ -60,10 +62,11 @@
   --nav-border: rgba(255, 255, 255, 0.08);
   --panel-bg: var(--bg-surface);
   --panel-border: var(--border-grid);
-  --panel-radius: var(--p-radius-xs);
-  --btn-radius: var(--p-radius-xs);
-  --btn-primary-bg: #FFFFFF;
-  --btn-primary-border: #FFFFFF;
+  --panel-radius: var(--p-radius-outer);
+  --btn-radius: var(--p-radius-inner);
+  --btn-primary-bg: #22D3EE;
+  --btn-primary-hover: #06B6D4;
+  --btn-primary-border: #22D3EE;
   --btn-primary-fg: #000000;
   --btn-secondary-bg: rgba(255, 255, 255, 0.04);
   --btn-secondary-border: rgba(255, 255, 255, 0.16);

@@ -18,7 +18,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../tokens.css" />
   <link rel="stylesheet" href="../styles.css" />
 </head>
@@ -185,7 +185,7 @@
             </div>
             <div class="who-artifact-foot mono">
               <span>OPEN SAFETY LAB</span>
-              <span aria-hidden="true">-&gt;</span>
+              <span aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></span>
             </div>
           </a>
 
@@ -199,7 +199,7 @@
             </div>
             <div class="who-artifact-foot mono">
               <span>OPEN 3D CONSOLE</span>
-              <span aria-hidden="true">-&gt;</span>
+              <span aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></span>
             </div>
           </a>
 
@@ -214,11 +214,11 @@
             <div class="who-artifact-foot who-artifact-links mono">
               <a class="who-artifact-link" href="../rfc/001/">
                 <span>READ RFC-001</span>
-                <span aria-hidden="true">-&gt;</span>
+                <span aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></span>
               </a>
               <a class="who-artifact-link" href="../bench/">
                 <span>OPEN BENCH</span>
-                <span aria-hidden="true">-&gt;</span>
+                <span aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></span>
               </a>
             </div>
           </div>
@@ -233,7 +233,7 @@
             </div>
             <div class="who-artifact-foot mono">
               <span>STRATUM-4D.VERCEL.APP</span>
-              <span aria-hidden="true">-&gt;</span>
+              <span aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></span>
             </div>
           </a>
 
@@ -247,7 +247,7 @@
             </div>
             <div class="who-artifact-foot mono">
               <span>VIEW REPOSITORY</span>
-              <span aria-hidden="true">-&gt;</span>
+              <span aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></span>
             </div>
           </a>
         </div>
@@ -331,6 +331,14 @@
 
   <script>
     (function () {
+      var header = document.getElementById("siteHeader");
+      if (header) {
+        function syncPill() {
+          header.classList.toggle("is-scrolled", (window.scrollY || 0) > 80);
+        }
+        window.addEventListener("scroll", syncPill, { passive: true });
+        syncPill();
+      }
       var toggle = document.getElementById("menuToggle");
       var drawer = document.getElementById("mobileDrawer");
       if (!toggle || !drawer) return;

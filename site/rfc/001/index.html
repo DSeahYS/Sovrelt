@@ -18,10 +18,30 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../../tokens.css" />
   <link rel="stylesheet" href="../../styles.css" />
   <style>
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    @keyframes iconPop {
+      0% { transform: scale(0.8); }
+      55% { transform: scale(1.16); }
+      100% { transform: scale(1); }
+    }
+
+    .is-icon-pop {
+      animation: iconPop 220ms ease-out 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .is-icon-pop {
+        animation: none;
+      }
+    }
+
     .rfc-body {
       background: var(--bg-void);
       color: var(--fg-body);
@@ -175,6 +195,7 @@
       align-items: center;
       justify-content: space-between;
       width: 100%;
+      min-height: 44px;
       padding: 12px 14px;
       border: 0;
       background: var(--bg-surface);
@@ -199,8 +220,9 @@
 
     .rfc-toc-link {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       gap: 9px;
+      min-height: 44px;
       padding: 9px 14px;
       border-left: 2px solid transparent;
       font-family: var(--font-mono);
@@ -522,9 +544,9 @@
       background: var(--bg-surface);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-top-width: 2px;
-      border-radius: 2px;
+      border-radius: 4px;
       color: var(--fg-body);
-      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease;
     }
 
     .wire-cell.span-2 { grid-column: span 2; }
@@ -548,16 +570,14 @@
     }
 
     .wire-cell[aria-pressed="true"] {
-      border-color: var(--accent-bright);
+      border: 1px solid var(--accent-bright);
       background: rgba(6, 182, 212, 0.14);
       color: #FFFFFF;
-      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.35);
     }
 
     .wire-cell.grp-bid[aria-pressed="true"] {
-      border-color: var(--state-warning);
+      border: 1px solid var(--state-warning);
       background: rgba(245, 158, 11, 0.14);
-      box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.38);
     }
 
     .wire-cell-top {
@@ -640,16 +660,17 @@
     }
 
     .wire-step-btn {
-      padding: 6px 11px;
+      min-height: 44px;
+      padding: 6px 12px;
       border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 2px;
+      border-radius: 4px;
       background: var(--bg-void);
       font-family: var(--font-mono);
       font-size: 0.66rem;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--fg-body);
-      transition: border-color 140ms ease, color 140ms ease;
+      transition: border-color 140ms ease, color 140ms ease, transform 120ms ease;
     }
 
     .wire-step-btn:hover:not(:disabled) {
@@ -736,9 +757,10 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 7px 12px;
+      min-height: 44px;
+      padding: 7px 14px;
       border: 1px solid rgba(34, 211, 238, 0.45);
-      border-radius: 2px;
+      border-radius: 4px;
       background: rgba(6, 182, 212, 0.10);
       font-family: var(--font-mono);
       font-size: 0.66rem;
@@ -968,9 +990,14 @@
     }
 
     .copy-btn {
-      padding: 5px 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 6px 12px;
       border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 2px;
+      border-radius: 4px;
       background: var(--bg-void);
       font-family: var(--font-mono);
       font-size: 0.62rem;
@@ -978,7 +1005,11 @@
       letter-spacing: 0.1em;
       text-transform: uppercase;
       color: var(--fg-body);
-      transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+      transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease, transform 120ms ease;
+    }
+
+    .copy-btn svg {
+      flex-shrink: 0;
     }
 
     .copy-btn:hover {
@@ -1088,7 +1119,8 @@
       .rfc-toc-link {
         border: 1px solid rgba(255, 255, 255, 0.12);
         border-left-width: 1px;
-        border-radius: 2px;
+        border-radius: 4px;
+        min-height: 44px;
         padding: 6px 10px;
         font-size: 0.66rem;
       }
@@ -1410,15 +1442,15 @@
 
                 <rect x="1" y="1" width="878" height="398" rx="2" fill="#050507" stroke="rgba(255,255,255,0.08)" />
 
-                <text x="22" y="25" fill="#71717A" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="1.4">SOVRELT-ROW // FDIR_MODE [BITS 0..1] // FRESHNESS WINDOW: 60.0 s</text>
+                <text x="22" y="25" fill="var(--fg-muted)" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="1.4">SOVRELT-ROW // FDIR_MODE [BITS 0..1] // FRESHNESS WINDOW: 60.0 s</text>
 
                 <!-- NOMINAL -->
                 <rect x="28" y="156" width="184" height="84" rx="2" fill="#0A0A0E" stroke="#06B6D4" stroke-width="1.6" />
                 <rect x="28" y="156" width="184" height="22" fill="rgba(6,182,212,0.14)" />
                 <text x="120" y="171" text-anchor="middle" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">CODE 0b00 // NOMINAL</text>
                 <text x="120" y="196" text-anchor="middle" fill="#FFFFFF" font-family="Space Grotesk, sans-serif" font-size="14" font-weight="700">NOMINAL</text>
-                <text x="120" y="213" text-anchor="middle" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="9">||r_i|| &lt;= 250 m</text>
-                <text x="120" y="227" text-anchor="middle" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="9">HW health nominal</text>
+                <text x="120" y="213" text-anchor="middle" fill="var(--fg-subtle)" font-family="JetBrains Mono, monospace" font-size="9">||r_i|| &lt;= 250 m</text>
+                <text x="120" y="227" text-anchor="middle" fill="var(--fg-subtle)" font-family="JetBrains Mono, monospace" font-size="9">HW health nominal</text>
 
                 <!-- RESIDUAL DIVERGENCE -->
                 <rect x="288" y="148" width="212" height="100" rx="2" fill="#0A0A0E" stroke="#F59E0B" stroke-width="1.6" />
@@ -1426,8 +1458,8 @@
                 <text x="394" y="163" text-anchor="middle" fill="#F59E0B" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">EVALUATION GATE</text>
                 <text x="394" y="188" text-anchor="middle" fill="#FFFFFF" font-family="Space Grotesk, sans-serif" font-size="13.5" font-weight="700">RESIDUAL DIVERGENCE</text>
                 <text x="394" y="206" text-anchor="middle" fill="#D4D4D8" font-family="JetBrains Mono, monospace" font-size="9">||r_i|| &gt; 250 m OR HW flag</text>
-                <text x="394" y="221" text-anchor="middle" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="9">cos(u_j, u_k) &gt;= 0.85</text>
-                <text x="394" y="236" text-anchor="middle" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="9">min coherent peers &gt;= 2</text>
+                <text x="394" y="221" text-anchor="middle" fill="var(--fg-subtle)" font-family="JetBrains Mono, monospace" font-size="9">cos(u_j, u_k) &gt;= 0.85</text>
+                <text x="394" y="236" text-anchor="middle" fill="var(--fg-subtle)" font-family="JetBrains Mono, monospace" font-size="9">min coherent peers &gt;= 2</text>
 
                 <!-- Stale feed box -->
                 <rect x="288" y="294" width="212" height="46" rx="2" fill="#0A0A0E" stroke="#475569" stroke-dasharray="4 3" stroke-width="1.2" />
@@ -1440,7 +1472,7 @@
                 <text x="729" y="57" text-anchor="middle" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">CODE 0b10 // DECOUPLED</text>
                 <text x="729" y="82" text-anchor="middle" fill="#FFFFFF" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">GLOBAL_BIAS_DECOUPLED</text>
                 <text x="729" y="99" text-anchor="middle" fill="#D4D4D8" font-family="JetBrains Mono, monospace" font-size="9">|cluster| &gt; |healthy_low|</text>
-                <text x="729" y="114" text-anchor="middle" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="9">subtract median bias; no bogus burn</text>
+                <text x="729" y="114" text-anchor="middle" fill="var(--fg-subtle)" font-family="JetBrains Mono, monospace" font-size="9">subtract median bias; no bogus burn</text>
 
                 <!-- LOCAL_ISOLATED -->
                 <rect x="606" y="155" width="246" height="86" rx="2" fill="#0A0A0E" stroke="#F59E0B" stroke-width="1.6" />
@@ -1448,7 +1480,7 @@
                 <text x="729" y="170" text-anchor="middle" fill="#F59E0B" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">CODE 0b01 // ISOLATED</text>
                 <text x="729" y="195" text-anchor="middle" fill="#FFFFFF" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">LOCAL_ISOLATED</text>
                 <text x="729" y="212" text-anchor="middle" fill="#D4D4D8" font-family="JetBrains Mono, monospace" font-size="9">minority outlier OR HW fault</text>
-                <text x="729" y="227" text-anchor="middle" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="9">THRUSTER_LOE &lt; 0.75 / ST_BLIND</text>
+                <text x="729" y="227" text-anchor="middle" fill="var(--fg-subtle)" font-family="JetBrains Mono, monospace" font-size="9">THRUSTER_LOE &lt; 0.75 / ST_BLIND</text>
 
                 <!-- CONSENSUS_FREEZE -->
                 <rect x="606" y="268" width="246" height="90" rx="2" fill="#0A0A0E" stroke="#EF4444" stroke-width="1.8" />
@@ -1684,7 +1716,13 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
               <div class="code-panel">
                 <div class="code-panel-head">
                   <span class="code-panel-title">C99 Packed Wire Struct // row_negotiation_packet_t (256 B)</span>
-                  <button type="button" class="copy-btn" id="copyCBtn" data-copy-target="cStructCode">Copy C</button>
+                  <button type="button" class="copy-btn" id="copyCBtn" data-copy-target="cStructCode">
+                    <svg class="copy-btn-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.2" />
+                      <path d="M10.5 5.5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v5.5a1 1 0 0 0 1 1h1.5" />
+                    </svg>
+                    <span class="copy-btn-label">Copy C</span>
+                  </button>
                 </div>
                 <pre><code id="cStructCode">Loading c_struct_snippet from rfc-001-wire-schema.json...</code></pre>
               </div>
@@ -1692,7 +1730,13 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
               <div class="code-panel">
                 <div class="code-panel-head">
                   <span class="code-panel-title">F Prime (FPP) Interface // proto/bus_interface.fpp</span>
-                  <button type="button" class="copy-btn" id="copyFppBtn" data-copy-target="fppStructCode">Copy FPP</button>
+                  <button type="button" class="copy-btn" id="copyFppBtn" data-copy-target="fppStructCode">
+                    <svg class="copy-btn-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.2" />
+                      <path d="M10.5 5.5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v5.5a1 1 0 0 0 1 1h1.5" />
+                    </svg>
+                    <span class="copy-btn-label">Copy FPP</span>
+                  </button>
                 </div>
                 <pre><code id="fppStructCode">Loading fpp_struct_snippet from rfc-001-wire-schema.json...</code></pre>
               </div>
@@ -1862,6 +1906,14 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
 
   <script>
     (function () {
+      var header = document.getElementById("siteHeader");
+      if (header) {
+        function syncHeader() {
+          header.classList.toggle("is-scrolled", window.scrollY > 80);
+        }
+        syncHeader();
+        window.addEventListener("scroll", syncHeader, { passive: true });
+      }
       var toggle = document.getElementById("menuToggle");
       var drawer = document.getElementById("mobileDrawer");
       if (!toggle || !drawer) return;

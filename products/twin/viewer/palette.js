@@ -37,9 +37,8 @@ const PALETTE_CSS = `
   background: var(--c-panel, #09090c);
   color: var(--c-text, #ffffff);
   border: 1px solid var(--c-border-strong, rgba(255, 255, 255, 0.18));
-  border-radius: 3px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(6, 182, 212, 0.12);
-  font-family: var(--c-font-sans, "Inter", system-ui, -apple-system, sans-serif);
+  border-radius: 4px;
+  font-family: var(--c-font-sans, "IBM Plex Sans", system-ui, -apple-system, sans-serif);
   overflow: hidden;
 }
 .sv-palette-header {
@@ -69,13 +68,13 @@ const PALETTE_CSS = `
   outline: none;
 }
 .sv-palette-input::placeholder {
-  color: var(--c-muted, #71717a);
+  color: var(--c-muted, #8a8a94);
 }
 .sv-palette-close {
   flex: 0 0 auto;
   padding: 3px 7px;
   background: var(--c-void, #000000);
-  color: var(--c-subtle, #a1a1aa);
+  color: var(--c-subtle, #b4b4be);
   border: 1px solid var(--c-border, rgba(255, 255, 255, 0.08));
   border-radius: 2px;
   font-family: var(--c-font-mono, ui-monospace, monospace);
@@ -103,7 +102,7 @@ const PALETTE_CSS = `
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--c-muted, #71717a);
+  color: var(--c-muted, #8a8a94);
 }
 .sv-palette-item {
   display: flex;
@@ -124,13 +123,13 @@ const PALETTE_CSS = `
   padding: 2px 5px;
   text-align: center;
   font-family: var(--c-font-mono, ui-monospace, monospace);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   border-radius: 2px;
   border: 1px solid var(--c-border, rgba(255, 255, 255, 0.08));
-  color: var(--c-subtle, #a1a1aa);
+  color: var(--c-subtle, #b4b4be);
   background: var(--c-charcoal, #050507);
 }
 .sv-palette-tag[data-group="SAT"],
@@ -167,8 +166,8 @@ const PALETTE_CSS = `
 }
 .sv-palette-subtitle {
   font-family: var(--c-font-mono, ui-monospace, monospace);
-  font-size: 10px;
-  color: var(--c-subtle, #a1a1aa);
+  font-size: 11px;
+  color: var(--c-subtle, #b4b4be);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -188,7 +187,7 @@ const PALETTE_CSS = `
   text-align: center;
   font-family: var(--c-font-mono, ui-monospace, monospace);
   font-size: 11px;
-  color: var(--c-muted, #71717a);
+  color: var(--c-muted, #8a8a94);
 }
 .sv-palette-footer {
   display: flex;
@@ -199,13 +198,36 @@ const PALETTE_CSS = `
   background: var(--c-charcoal, #050507);
   border-top: 1px solid var(--c-border, rgba(255, 255, 255, 0.08));
   font-family: var(--c-font-mono, ui-monospace, monospace);
-  font-size: 10px;
-  color: var(--c-muted, #71717a);
+  font-size: 11px;
+  color: var(--c-muted, #8a8a94);
 }
 .sv-palette-hints {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+@media (max-width: 640px) {
+  .sv-palette-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .sv-palette-dialog {
+    width: 100%;
+    max-height: 82vh;
+    border-radius: 12px 12px 0 0;
+    border-bottom: 0;
+  }
+  .sv-palette-input {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .sv-palette-item {
+    min-height: 44px;
+  }
+  .sv-palette-close {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }
 `;
 
@@ -402,6 +424,7 @@ export class CommandPalette {
     this._activeIndex = 0;
     this._backdropEl.hidden = false;
     this._backdropEl.setAttribute("aria-hidden", "false");
+    doc?.getElementById("consoleShell")?.classList.add("sv-palette-open");
     if (this._inputEl) {
       this._inputEl.value = "";
     }
@@ -419,6 +442,8 @@ export class CommandPalette {
       this._backdropEl.hidden = true;
       this._backdropEl.setAttribute("aria-hidden", "true");
     }
+    const doc = this._backdropEl?.ownerDocument ?? globalThis.document;
+    doc?.getElementById("consoleShell")?.classList.remove("sv-palette-open");
     if (restoreFocus && this._previousFocusEl && typeof this._previousFocusEl.focus === "function") {
       if (this._previousFocusEl.isConnected !== false) {
         this._previousFocusEl.focus();
@@ -440,6 +465,8 @@ export class CommandPalette {
 
   destroy() {
     this.close({ restoreFocus: false });
+    const doc = this._backdropEl?.ownerDocument ?? globalThis.document;
+    doc?.getElementById("consoleShell")?.classList.remove("sv-palette-open");
     this.detach();
     if (this._backdropEl?.parentNode) {
       this._backdropEl.parentNode.removeChild(this._backdropEl);

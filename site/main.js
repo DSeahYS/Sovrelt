@@ -48,7 +48,7 @@ const MISSION_PROFILES = {
     title: "Zero-Blackout Mutual Split Negotiation",
     summary:
       "Exchanges 256-byte Ed25519 Sovrelt-ROW frames across independent operators during ground blackout to compute fuel-weighted mutual QOCO-SOCP burns with dual-signed receipts.",
-    metric: "120 M -> 1,437 M // 256 B ED25519 ROW PACKET // 0 VIOLATIONS",
+    metric: "120 M to 1,437 M // 256 B ED25519 ROW PACKET // 0 VIOLATIONS",
     defaultLayer: "core",
     labHref: "./lab/?preset=dual_operator_tcas",
   },
@@ -133,6 +133,90 @@ function setupLiveClocks() {
   return window.setInterval(renderClock, 1000);
 }
 
+const numericAnimFrames = new WeakMap();
+
+function animateNumericText(el, nextText) {
+  if (!el) return;
+  const prevId = numericAnimFrames.get(el);
+  if (prevId) {
+    window.cancelAnimationFrame(prevId);
+    numericAnimFrames.delete(el);
+  }
+  const prefersReduced =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const prevText = el.textContent || "";
+  if (prefersReduced || !prevText || prevText === nextText) {
+    el.textContent = nextText;
+    return;
+  }
+  const numPattern = /-?\d[\d,]*(?:\.\d+)?/g;
+  const prevMatches = Array.from(prevText.matchAll(numPattern));
+  const nextMatches = Array.from(nextText.matchAll(numPattern));
+  if (!nextMatches.length || prevMatches.length !== nextMatches.length) {
+    el.textContent = nextText;
+    return;
+  }
+  const pairs = nextMatches.map((match, i) => {
+    const endRaw = match[0];
+    const startRaw = prevMatches[i][0];
+    const endVal = Number(endRaw.replace(/,/g, ""));
+    const startVal = Number(startRaw.replace(/,/g, ""));
+    const decimals = (endRaw.split(".")[1] || "").length;
+    const hasComma = endRaw.includes(",");
+    return {
+      start: match.index,
+      length: endRaw.length,
+      startVal,
+      endVal,
+      decimals,
+      hasComma,
+      valid: Number.isFinite(startVal) && Number.isFinite(endVal),
+    };
+  });
+  if (!pairs.some((p) => p.valid && p.startVal !== p.endVal)) {
+    el.textContent = nextText;
+    return;
+  }
+
+  const duration = 320;
+  const t0 = performance.now();
+
+  function formatValue(val, decimals, hasComma) {
+    const fixed = val.toFixed(decimals);
+    if (!hasComma) return fixed;
+    const parts = fixed.split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return parts.join(".");
+  }
+
+  function step(now) {
+    const elapsed = Math.min(1, (now - t0) / duration);
+    const eased = 1 - Math.pow(1 - elapsed, 3);
+    if (elapsed >= 1) {
+      el.textContent = nextText;
+      numericAnimFrames.delete(el);
+      return;
+    }
+    let out = "";
+    let cursor = 0;
+    for (const p of pairs) {
+      out += nextText.slice(cursor, p.start);
+      if (p.valid) {
+        out += formatValue(p.startVal + (p.endVal - p.startVal) * eased, p.decimals, p.hasComma);
+      } else {
+        out += nextText.slice(p.start, p.start + p.length);
+      }
+      cursor = p.start + p.length;
+    }
+    out += nextText.slice(cursor);
+    el.textContent = out;
+    numericAnimFrames.set(el, window.requestAnimationFrame(step));
+  }
+
+  numericAnimFrames.set(el, window.requestAnimationFrame(step));
+}
+
 function setupMissionConfigurator() {
   const form = document.getElementById("missionBar");
   const missionSel = document.getElementById("cfgMission");
@@ -157,7 +241,11 @@ function setupMissionConfigurator() {
   }
 
   let copyResetTimer = null;
+  let iconPopTimer = null;
   let currentSpecText = "";
+
+  const COPY_ICON_PATHS = '<rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5"/>';
+  const CHECK_ICON_PATHS = '<path d="M3.5 8.5l3 3 6-6.5"/>';
 
   function applySelection(shouldScroll) {
     const missionKey = MISSION_PROFILES[missionSel.value] ? missionSel.value : "eo";
@@ -175,7 +263,7 @@ function setupMissionConfigurator() {
     if (fitProduct) fitProduct.textContent = `${layer.label} // ${layer.role}`;
     if (fitTrack) fitTrack.textContent = trackLabel;
     if (fitSummary) fitSummary.textContent = `${profile.summary} ${fleet.note}`;
-    if (fitMetric) fitMetric.textContent = profile.metric;
+    if (fitMetric) animateNumericText(fitMetric, profile.metric);
     if (fitLabLink) fitLabLink.setAttribute("href", labHref);
 
     productCards.forEach((card) => {
@@ -222,8 +310,12 @@ function setupMissionConfigurator() {
   }
 
   if (copyBtn) {
-    const defaultLabel = copyBtn.textContent;
+    const labelEl = copyBtn.querySelector(".btn-label");
+    const iconEl = copyBtn.querySelector(".btn-icon");
+    const defaultLabel = labelEl ? labelEl.textContent : copyBtn.textContent;
     copyBtn.addEventListener("click", async () => {
+      const lockedWidth = Math.ceil(copyBtn.getBoundingClientRect().width);
+      if (lockedWidth > 0) copyBtn.style.minWidth = `${lockedWidth}px`;
       let copied = false;
       if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
         try {
@@ -249,11 +341,28 @@ function setupMissionConfigurator() {
         }
       }
       if (copyResetTimer) window.clearTimeout(copyResetTimer);
-      copyBtn.textContent = copied ? "SPEC COPIED" : "COPY UNAVAILABLE";
+      if (iconPopTimer) window.clearTimeout(iconPopTimer);
+      if (labelEl) labelEl.textContent = copied ? "SPEC COPIED" : "COPY UNAVAILABLE";
+      else copyBtn.textContent = copied ? "SPEC COPIED" : "COPY UNAVAILABLE";
+      if (iconEl && copied) {
+        iconEl.innerHTML = CHECK_ICON_PATHS;
+        iconEl.classList.remove("is-icon-pop");
+        void iconEl.getBoundingClientRect();
+        iconEl.classList.add("is-icon-pop");
+        iconPopTimer = window.setTimeout(() => {
+          iconEl.classList.remove("is-icon-pop");
+        }, 220);
+      }
       copyBtn.classList.toggle("is-copied", copied);
       copyResetTimer = window.setTimeout(() => {
-        copyBtn.textContent = defaultLabel;
+        if (labelEl) labelEl.textContent = defaultLabel;
+        else copyBtn.textContent = defaultLabel;
+        if (iconEl) {
+          iconEl.innerHTML = COPY_ICON_PATHS;
+          iconEl.classList.remove("is-icon-pop");
+        }
         copyBtn.classList.remove("is-copied");
+        copyBtn.style.minWidth = "";
       }, 2200);
     });
   }
@@ -262,6 +371,7 @@ function setupMissionConfigurator() {
 
   return () => {
     if (copyResetTimer) window.clearTimeout(copyResetTimer);
+    if (iconPopTimer) window.clearTimeout(iconPopTimer);
   };
 }
 
@@ -359,13 +469,17 @@ function setupScrollBindings(heroCtrl) {
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const heroEl = document.getElementById("hero");
+  const headerEl = document.getElementById("siteHeader");
   let heroHeight = heroEl ? Math.max(1, heroEl.offsetHeight) : Math.max(1, window.innerHeight);
   let rafPending = false;
 
   function syncHeroProgress() {
     rafPending = false;
-    if (!heroCtrl || typeof heroCtrl.setScrollProgress !== "function") return;
     const y = window.scrollY || 0;
+    if (headerEl) {
+      headerEl.classList.toggle("is-scrolled", y > 80);
+    }
+    if (!heroCtrl || typeof heroCtrl.setScrollProgress !== "function") return;
     const progress = y <= heroHeight * 1.15 ? Math.min(1, Math.max(0, y / heroHeight)) : 1;
     heroCtrl.setScrollProgress(progress);
   }

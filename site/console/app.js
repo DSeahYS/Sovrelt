@@ -1562,6 +1562,61 @@ function serializeHashState() {
   return `#${params.toString()}`;
 }
 
+const numericRollRafs = new WeakMap();
+const SHARE_ICON_MARKUP = '<circle cx="12" cy="3.5" r="2" /><circle cx="4" cy="8" r="2" /><circle cx="12" cy="12.5" r="2" /><path d="M5.7 7l4.6-2.5M5.7 9l4.6 2.5" />';
+const CHECK_ICON_MARKUP = '<path d="M3 8.5l3.2 3.2L13 4.8" />';
+let shareResetTimer = 0;
+
+function rollNumericText(el, nextText) {
+  if (!el) return;
+  const target = String(nextText);
+  const prev = el.textContent || "";
+  if (prev === target) return;
+  const prevRaf = numericRollRafs.get(el);
+  if (prevRaf) {
+    cancelAnimationFrame(prevRaf);
+    numericRollRafs.delete(el);
+  }
+  const reduceMotion =
+    typeof window !== "undefined" &&
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduceMotion || !prev.trim() || typeof requestAnimationFrame !== "function") {
+    el.textContent = target;
+    return;
+  }
+  const numPattern = /^([^0-9-]*)(-?\d+(?:\.\d+)?)(.*)$/;
+  const fromMatch = numPattern.exec(prev);
+  const toMatch = numPattern.exec(target);
+  if (!fromMatch || !toMatch || fromMatch[1] !== toMatch[1] || fromMatch[3] !== toMatch[3]) {
+    el.textContent = target;
+    return;
+  }
+  const fromVal = Number(fromMatch[2]);
+  const toVal = Number(toMatch[2]);
+  if (!Number.isFinite(fromVal) || !Number.isFinite(toVal) || fromVal === toVal) {
+    el.textContent = target;
+    return;
+  }
+  const decimals = toMatch[2].includes(".") ? toMatch[2].split(".")[1].length : 0;
+  const prefix = toMatch[1];
+  const suffix = toMatch[3];
+  const durationMs = 280;
+  const startTime = performance.now();
+  const step = (now) => {
+    const progress = Math.min(1, (now - startTime) / durationMs);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const val = fromVal + (toVal - fromVal) * eased;
+    el.textContent = progress >= 1 ? target : `${prefix}${val.toFixed(decimals)}${suffix}`;
+    if (progress < 1) {
+      numericRollRafs.set(el, requestAnimationFrame(step));
+    } else {
+      numericRollRafs.delete(el);
+    }
+  };
+  numericRollRafs.set(el, requestAnimationFrame(step));
+}
+
 async function copyShareLink() {
   const hash = serializeHashState();
   try {
@@ -1595,12 +1650,33 @@ async function copyShareLink() {
     }
   }
   if (dom.shareLinkBtn) {
-    dom.shareLinkBtn.classList.add("copied");
-    dom.shareLinkBtn.textContent = "COPIED";
-    setTimeout(() => {
-      dom.shareLinkBtn.classList.remove("copied");
-      dom.shareLinkBtn.textContent = "SHARE LINK";
-    }, 1800);
+    if (shareResetTimer) clearTimeout(shareResetTimer);
+    const btn = dom.shareLinkBtn;
+    const svg = btn.querySelector("svg");
+    const label = btn.querySelector(".btn-label");
+    btn.classList.add("copied");
+    if (svg) {
+      svg.innerHTML = CHECK_ICON_MARKUP;
+      svg.classList.remove("is-icon-pop");
+      void svg.getBoundingClientRect();
+      svg.classList.add("is-icon-pop");
+      setTimeout(() => svg.classList.remove("is-icon-pop"), 220);
+    }
+    if (label) {
+      label.textContent = "COPIED";
+    } else if (!svg) {
+      btn.textContent = "COPIED";
+    }
+    shareResetTimer = setTimeout(() => {
+      btn.classList.remove("copied");
+      if (svg) svg.innerHTML = SHARE_ICON_MARKUP;
+      if (label) {
+        label.textContent = "SHARE LINK";
+      } else if (!svg) {
+        btn.textContent = "SHARE LINK";
+      }
+      shareResetTimer = 0;
+    }, 2000);
   }
   showToast(copied ? "PERMALINK COPIED" : "HASH UPDATED IN URL", "info");
 }
@@ -2695,10 +2771,10 @@ function renderAuditStream() {
   const bundle = state.bundle;
   if (!bundle) return;
   const rep = bundle.report;
-  dom.cntApproved.textContent = String(rep.shield_approved);
-  dom.cntClamped.textContent = String(rep.shield_clamped);
-  dom.cntRejected.textContent = String(rep.shield_rejected);
-  dom.cntP99.textContent = `${rep.shield_p99_ms.toFixed(2)}ms`;
+  rollNumericText(dom.cntApproved, String(rep.shield_approved));
+  rollNumericText(dom.cntClamped, String(rep.shield_clamped));
+  rollNumericText(dom.cntRejected, String(rep.shield_rejected));
+  rollNumericText(dom.cntP99, `${rep.shield_p99_ms.toFixed(2)}ms`);
   dom.shieldBackendTag.textContent = bundle.backend;
 
   let rows = bundle.verdicts || [];

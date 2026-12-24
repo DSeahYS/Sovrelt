@@ -19,7 +19,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../tokens.css" />
   <link rel="stylesheet" href="../styles.css" />
   <style>
@@ -48,17 +48,60 @@
       gap: 8px;
     }
 
+    button:active:not(:disabled),
+    .lab-nav-pill:active {
+      transform: scale(0.98);
+    }
+
+    @keyframes iconPop {
+      0% { transform: scale(0.8); }
+      55% { transform: scale(1.16); }
+      100% { transform: scale(1); }
+    }
+
+    .is-icon-pop {
+      animation: iconPop 220ms ease-out 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .is-icon-pop {
+        animation: none;
+      }
+    }
+
+    .sbx-arm-btn,
+    .sbx-fault-btn {
+      min-height: 40px;
+    }
+
+    .sbx-fault-btn,
+    .sbx-diagram,
+    .decision-pill,
+    .code-chip {
+      border-radius: var(--btn-radius);
+    }
+
+    .sbx-kv-box {
+      border: 0;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      border-radius: 0;
+      background: transparent;
+      padding: 12px 0;
+    }
+
     .sbx-preset-btn {
+      min-height: 40px;
       padding: 9px 11px;
       text-align: left;
       background: var(--bg-void);
       border: 1px solid rgba(245, 158, 11, 0.28);
-      border-radius: 2px;
+      border-radius: var(--btn-radius);
       font-family: var(--font-mono);
       font-size: 0.67rem;
       letter-spacing: 0.04em;
       color: var(--fg-body);
-      transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+      transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, transform 120ms ease;
     }
 
     .sbx-preset-btn:hover {
@@ -77,9 +120,11 @@
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 1px;
-      background: var(--border-grid);
-      border: 1px solid var(--border-grid);
-      border-radius: 2px;
+      background: var(--border-subtle);
+      border: 0;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      border-radius: 0;
       overflow: hidden;
     }
 
@@ -118,23 +163,35 @@
     .sbx-download-btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
-      padding: 10px 14px;
-      background: rgba(6, 182, 212, 0.12);
-      border: 1px solid var(--accent-primary);
-      border-radius: 2px;
-      color: var(--accent-bright);
+      min-height: 44px;
+      padding: 10px 16px;
+      background: var(--btn-primary-bg);
+      border: 1px solid var(--btn-primary-bg);
+      border-radius: var(--btn-radius);
+      color: #000000;
       font-family: var(--font-mono);
       font-size: 0.7rem;
       font-weight: 600;
       letter-spacing: 0.06em;
       cursor: pointer;
-      transition: background-color 150ms ease, color 150ms ease;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
     }
 
-    .sbx-download-btn:hover {
-      background: var(--accent-primary);
+    .sbx-download-btn svg {
+      flex-shrink: 0;
+    }
+
+    .sbx-download-btn:hover:not(:disabled) {
+      background: var(--btn-primary-hover, #06B6D4);
+      border-color: var(--btn-primary-hover, #06B6D4);
       color: #000000;
+    }
+
+    .sbx-download-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     .sbx-download-status {
@@ -168,6 +225,7 @@
     .fdir-tab-btn {
       appearance: none;
       flex: 1 1 260px;
+      min-height: 40px;
       padding: 13px 16px;
       background: transparent;
       border: 0;
@@ -178,7 +236,7 @@
       letter-spacing: 0.08em;
       color: var(--fg-muted);
       cursor: pointer;
-      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms ease;
     }
 
     .fdir-tab-btn:last-child {
@@ -205,8 +263,9 @@
 
     .fdir-delta-banner {
       padding: 11px 14px;
-      border: 1px solid rgba(6, 182, 212, 0.36);
-      border-radius: 2px;
+      border: 0;
+      border-left: 2px solid var(--accent-primary);
+      border-radius: var(--btn-radius);
       background: rgba(6, 182, 212, 0.07);
       color: var(--accent-bright);
       font-family: var(--font-mono);
@@ -224,9 +283,9 @@
     }
 
     .fdir-card {
-      border: 1px solid var(--border-grid);
+      border: 0;
       border-top: 2px solid var(--border-grid);
-      border-radius: 2px;
+      border-radius: var(--btn-radius);
       background: var(--bg-void);
       padding: 18px 20px;
       display: flex;
@@ -269,10 +328,11 @@
       display: flex;
       flex-direction: column;
       gap: 2px;
-      padding: 8px 10px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: 2px;
+      padding: 8px 0;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--border-subtle);
+      border-radius: 0;
     }
 
     .fdir-kv span {
@@ -300,7 +360,7 @@
     .fdir-mode-chip {
       padding: 3px 8px;
       border: 1px solid var(--border-grid);
-      border-radius: 2px;
+      border-radius: var(--btn-radius);
       background: var(--bg-surface);
       font-family: var(--font-mono);
       font-size: 0.64rem;
@@ -369,8 +429,9 @@
     .meth-card {
       padding: 16px;
       background: var(--bg-void);
-      border: 1px solid var(--border-grid);
-      border-radius: 2px;
+      border: 0;
+      border-top: 1px solid var(--border-grid);
+      border-radius: var(--btn-radius);
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -409,12 +470,37 @@
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
       background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
+      border: 0;
       border-left: 2px solid var(--state-warning);
-      border-radius: 2px;
+      border-radius: var(--btn-radius);
       font-size: 0.82rem;
       color: var(--fg-subtle);
       line-height: 1.5;
+    }
+
+    .lab-placeholder {
+      padding: 18px 20px;
+      border-left: 2px solid var(--border-grid);
+      background: var(--bg-void);
+      border-radius: var(--btn-radius);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .lab-placeholder-title {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--fg-body);
+    }
+
+    .lab-placeholder-note {
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: var(--fg-muted);
     }
 
     .lab-nav-links {
@@ -428,6 +514,15 @@
 
     .lab-nav-links::-webkit-scrollbar {
       display: none;
+    }
+
+    .lab-nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 40px;
+      border-radius: var(--btn-radius);
+      transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, transform 120ms ease;
     }
 
     .lab-nav-pill.is-active {
@@ -491,9 +586,9 @@
 
     .sbx-detail-card {
       padding: 12px 14px;
-      border: 1px solid var(--border-grid);
+      border: 0;
       border-top: 2px solid var(--border-grid);
-      border-radius: 2px;
+      border-radius: var(--btn-radius);
       background: var(--bg-surface);
       display: flex;
       flex-direction: column;
@@ -535,9 +630,9 @@
       align-items: center;
       gap: 8px 12px;
       padding: 10px 13px;
-      border: 1px solid rgba(34, 211, 238, 0.48);
+      border: 0;
       border-left: 3px solid var(--accent-bright);
-      border-radius: 2px;
+      border-radius: var(--btn-radius);
       background: rgba(6, 182, 212, 0.09);
       font-family: var(--font-mono);
       font-size: 0.68rem;
@@ -629,17 +724,18 @@
     }
 
     .verifier-btn {
+      min-height: 40px;
       padding: 8px 12px;
       background: var(--bg-void);
       border: 1px solid var(--border-grid);
-      border-radius: 2px;
+      border-radius: var(--btn-radius);
       color: var(--fg-body);
       font-family: var(--font-mono);
       font-size: 0.67rem;
       font-weight: 600;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+      transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, transform 120ms ease;
     }
 
     .verifier-btn:hover:not(:disabled) {
@@ -648,13 +744,16 @@
     }
 
     .verifier-btn.is-primary {
-      border-color: var(--accent-primary);
-      background: rgba(6, 182, 212, 0.12);
-      color: var(--accent-bright);
+      min-height: 44px;
+      padding: 10px 16px;
+      border-color: var(--btn-primary-bg);
+      background: var(--btn-primary-bg);
+      color: #000000;
     }
 
     .verifier-btn.is-primary:hover:not(:disabled) {
-      background: var(--accent-primary);
+      border-color: var(--btn-primary-hover, #06B6D4);
+      background: var(--btn-primary-hover, #06B6D4);
       color: #000000;
     }
 
@@ -678,7 +777,7 @@
     .verifier-dropzone {
       padding: 16px 18px;
       border: 1px dashed rgba(255, 255, 255, 0.22);
-      border-radius: 2px;
+      border-radius: var(--btn-radius);
       background: var(--bg-void);
       display: flex;
       flex-wrap: wrap;
@@ -701,9 +800,9 @@
 
     .verifier-result {
       padding: 14px 16px;
-      border: 1px solid var(--border-grid);
+      border: 0;
       border-left: 3px solid var(--border-grid);
-      border-radius: 2px;
+      border-radius: var(--btn-radius);
       background: var(--bg-void);
       display: flex;
       flex-direction: column;
@@ -712,12 +811,12 @@
 
     .verifier-result.is-verified {
       border-left-color: var(--accent-primary);
-      border-color: rgba(6, 182, 212, 0.35);
+      background: rgba(6, 182, 212, 0.03);
     }
 
     .verifier-result.is-tampered {
       border-left-color: var(--state-violation);
-      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.04);
     }
 
     .verifier-verdict-row {
@@ -737,8 +836,9 @@
     .verifier-hash-box {
       padding: 8px 10px;
       background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: 2px;
+      border: 0;
+      border-bottom: 1px solid var(--border-subtle);
+      border-radius: var(--btn-radius);
       display: flex;
       flex-direction: column;
       gap: 3px;
@@ -762,8 +862,9 @@
     .verifier-tamper-note {
       padding: 8px 10px;
       background: rgba(239, 68, 68, 0.1);
-      border: 1px solid rgba(239, 68, 68, 0.38);
-      border-radius: 2px;
+      border: 0;
+      border-left: 2px solid var(--state-violation);
+      border-radius: var(--btn-radius);
       font-family: var(--font-mono);
       font-size: 0.68rem;
       color: #FCA5A5;
@@ -778,8 +879,9 @@
     .verifier-check-item {
       padding: 6px 9px;
       background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: 2px;
+      border: 0;
+      border-bottom: 1px solid var(--border-subtle);
+      border-radius: var(--btn-radius);
       font-family: var(--font-mono);
       font-size: 0.64rem;
       display: flex;
@@ -796,7 +898,7 @@
     }
 
     .verifier-check-item.is-pass strong { color: var(--accent-bright); }
-    .verifier-check-item.is-fail { border-color: rgba(239, 68, 68, 0.45); }
+    .verifier-check-item.is-fail { border-left: 2px solid var(--state-violation); background: rgba(239, 68, 68, 0.08); }
     .verifier-check-item.is-fail strong { color: var(--state-violation); }
 
     .wasm-panel {
@@ -868,9 +970,9 @@
       margin: 0;
       padding: 10px 12px;
       background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
+      border: 0;
       border-left: 2px solid var(--state-warning);
-      border-radius: 2px;
+      border-radius: var(--btn-radius);
       font-family: var(--font-mono);
       font-size: 0.67rem;
       line-height: 1.5;
@@ -878,6 +980,14 @@
     }
 
     @media (max-width: 980px) {
+      .lab-nav-pill,
+      .sbx-arm-btn,
+      .sbx-fault-btn,
+      .sbx-preset-btn,
+      .fdir-tab-btn,
+      .verifier-btn {
+        min-height: 44px;
+      }
       .fdir-compare-grid,
       .meth-grid,
       .sbx-readout-strip,
@@ -911,7 +1021,13 @@
   <header class="lab-header">
     <div class="lab-header-inner">
       <div class="lab-brand-group">
-        <a href="../" class="lab-nav-pill">&lt;- SOVRELT</a>
+        <a href="../" class="lab-nav-pill" aria-label="Back to Sovrelt home">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13 8H3" />
+            <path d="M7 4L3 8l4 4" />
+          </svg>
+          <span>SOVRELT</span>
+        </a>
         <span class="lab-title-chip">LAB</span>
       </div>
 
@@ -1045,7 +1161,12 @@
 
             <div class="sbx-actions-bar">
               <button type="button" id="downloadAuditBtn" class="sbx-download-btn">
-                Download SHA-256 Audit Bundle (.json)
+                <svg id="downloadAuditBtnIcon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8 2.5v7.5" />
+                  <path d="M4.75 6.75L8 10l3.25-3.25" />
+                  <path d="M2.5 12.5h11" />
+                </svg>
+                <span>Download SHA-256 Audit Bundle (.json)</span>
               </button>
               <span id="auditDownloadStatus" class="sbx-download-status" aria-live="polite"></span>
             </div>
@@ -1088,7 +1209,7 @@
           <div id="verifierResult" class="verifier-result" aria-live="polite">
             <div class="verifier-verdict-row">
               <span id="verifierStatusBadge" class="decision-pill mono">AWAITING BUNDLE</span>
-              <span id="verifierChecksSummary" class="sbx-download-status">No bundle loaded.</span>
+              <span id="verifierChecksSummary" class="sbx-download-status">Click "Load Active Run" above or drop an audit JSON bundle to verify SHA-256 integrity.</span>
             </div>
             <div id="verifierTamperNote" class="verifier-tamper-note" hidden></div>
             <div class="verifier-hash-grid">
@@ -1196,7 +1317,10 @@
           </button>
         </div>
         <div id="fdirPanelBody" class="fdir-body" role="tabpanel" aria-labelledby="fdirTabEphemeris" aria-live="polite">
-          <div class="feed-empty mono">Loading FDIR consensus comparison...</div>
+          <div class="lab-placeholder" role="status">
+            <span class="lab-placeholder-title">Awaiting FDIR Artifact</span>
+            <span class="lab-placeholder-note">Fetching swarm consensus comparison records from <code>../data/sandbox-scenarios.json</code>.</span>
+          </div>
         </div>
       </div>
     </section>
@@ -1271,7 +1395,10 @@
           <span id="methodologySummaryMeta" class="lab-meta mono">CPU / OS · Solver Tolerances · NOAA SWPC Fixture · 24h/7d Residuals</span>
         </summary>
         <div id="methodologyBody" class="methodology-body">
-          <div class="feed-empty mono">Loading methodology and propagator residual artifacts...</div>
+          <div class="lab-placeholder" role="status">
+            <span class="lab-placeholder-title">Awaiting Methodology &amp; Residuals</span>
+            <span class="lab-placeholder-note">Fetching solver tolerances, host metadata, and 24h/7d propagator residual tables.</span>
+          </div>
         </div>
       </details>
     </section>

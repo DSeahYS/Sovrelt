@@ -394,10 +394,36 @@
     });
   }
 
+  var COPY_ICON_SVG =
+    '<svg class="copy-btn-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.2" />' +
+      '<path d="M10.5 5.5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v5.5a1 1 0 0 0 1 1h1.5" />' +
+    "</svg>";
+
+  var CHECK_ICON_SVG =
+    '<svg class="copy-btn-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M3 8.5l3.2 3.2L13 5" />' +
+    "</svg>";
+
+  function setCopyIcon(btn, svgMarkup, pop) {
+    var existing = btn.querySelector(".copy-btn-icon");
+    if (!existing) return;
+    existing.outerHTML = svgMarkup;
+    if (pop) {
+      var next = btn.querySelector(".copy-btn-icon");
+      if (next) {
+        next.classList.remove("is-icon-pop");
+        void next.getBoundingClientRect();
+        next.classList.add("is-icon-pop");
+      }
+    }
+  }
+
   function initCopyButtons() {
     var buttons = document.querySelectorAll("[data-copy-target]");
     buttons.forEach(function (btn) {
-      var originalLabel = btn.textContent;
+      var labelEl = btn.querySelector(".copy-btn-label");
+      var originalLabel = labelEl ? labelEl.textContent : btn.textContent;
       var timerId = null;
 
       btn.addEventListener("click", function () {
@@ -411,18 +437,24 @@
           : fallbackCopy(text);
 
         writePromise.then(function () {
-          btn.textContent = "COPIED";
           btn.classList.add("is-copied");
+          btn.setAttribute("aria-label", "Copied " + originalLabel);
+          setCopyIcon(btn, CHECK_ICON_SVG, true);
           if (timerId) window.clearTimeout(timerId);
           timerId = window.setTimeout(function () {
-            btn.textContent = originalLabel;
             btn.classList.remove("is-copied");
+            btn.removeAttribute("aria-label");
+            if (labelEl) labelEl.textContent = originalLabel;
+            setCopyIcon(btn, COPY_ICON_SVG, false);
           }, 1800);
         }).catch(function () {
-          btn.textContent = "COPY FAILED";
+          if (labelEl) labelEl.textContent = "COPY FAILED";
+          else btn.textContent = "COPY FAILED";
           if (timerId) window.clearTimeout(timerId);
           timerId = window.setTimeout(function () {
-            btn.textContent = originalLabel;
+            if (labelEl) labelEl.textContent = originalLabel;
+            else btn.textContent = originalLabel;
+            setCopyIcon(btn, COPY_ICON_SVG, false);
           }, 1800);
         });
       });

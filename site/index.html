@@ -19,7 +19,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./tokens.css" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./anatomy-stack.css" />
@@ -95,17 +95,13 @@
 
       <div class="hero-content">
         <div class="hero-copy">
-          <p class="hero-eyebrow mono">SINGAPORE  //  AUTONOMOUS FLIGHT SAFETY CHOKE-POINT</p>
-          <h1 id="heroHeading" class="hero-title">
-            <span class="hero-line-solid">SOVEREIGN</span>
-            <span class="hero-line-outline">IN ORBIT.</span>
-          </h1>
+          <h1 id="heroHeading" class="hero-title"><span class="hero-line-solid">Flight safety for</span><span class="hero-line-sub">autonomous satellites.</span></h1>
           <p class="hero-subhead">
             Fly any AI, bus, or GPU in orbit. Nothing touches a thruster until it clears Sovrelt Core.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#systems">EXPLORE SYSTEMS</a>
-            <a class="btn btn-secondary" href="./lab/">LIVE SAFETY LAB -&gt;</a>
+            <a class="btn btn-primary" href="./lab/">Launch Safety Lab</a>
+            <a class="btn btn-quiet" href="#systems">Explore systems <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></a>
           </div>
         </div>
       </div>
@@ -114,7 +110,7 @@
         <div class="hero-status-row mono">
           <span class="hero-status-chip">
             <span class="hero-status-dot" aria-hidden="true"></span>
-            GS-SG 1.35°N 103.82°E // 550 KM NEO
+            GS-SG 1.35°N 103.82°E · 550 km NEO
           </span>
           <span class="hero-utc-chip" id="heroLiveUtc">2026-12-20 UTC</span>
           <script>(function(){var e=document.getElementById("heroLiveUtc");if(!e)return;var d=new Date();e.textContent=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0")+":"+String(d.getUTCSeconds()).padStart(2,"0")+" UTC";})();</script>
@@ -158,7 +154,8 @@
           </div>
 
           <button type="submit" id="cfgApplyBtn" class="dock-submit">
-            MATCH ARCHITECTURE -&gt;
+            <span>Match Architecture</span>
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg>
           </button>
         </form>
       </div>
@@ -218,8 +215,8 @@
             </div>
           </div>
           <div class="insure-actions">
-            <a class="btn btn-primary" href="./lab/#verifier">Verify Audit Bundle -&gt;</a>
-            <a class="btn btn-secondary" href="./rfc/001/">Read RFC-001 -&gt;</a>
+            <a class="btn btn-primary" href="./lab/#verifier">Verify Audit Bundle <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></a>
+            <a class="btn btn-secondary" href="./rfc/001/">Read RFC-001 <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></a>
           </div>
         </aside>
       </div>
@@ -244,7 +241,7 @@
           <div class="fit-banner-main">
             <div class="fit-banner-kicker mono">
               <span class="fit-tag-dot" aria-hidden="true"></span>
-              <span>LIVE MISSION FIT BRIEF</span>
+              <span>MATCHED ARCHITECTURE BRIEF</span>
               <span class="fit-divider">//</span>
               <span id="fitTrack" class="val-cyan">Track 02 // Shadow-Mode Flight</span>
             </div>
@@ -262,10 +259,12 @@
 
           <div class="fit-actions">
             <button type="button" id="copySpecBtn" class="btn btn-secondary fit-copy-btn">
-              COPY BRIEFING SPEC
+              <svg class="btn-icon" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5"/></svg>
+              <span class="btn-label">Copy Briefing Spec</span>
             </button>
             <a class="btn btn-primary fit-lab-btn" id="fitLabLink" href="./lab/">
-              OPEN SAFETY LAB -&gt;
+              <span>Open Safety Lab</span>
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg>
             </a>
           </div>
         </aside>
@@ -399,7 +398,7 @@
             <div class="anatomy-schematic">
               <div class="anatomy-schematic-bar mono">
                 <span class="anatomy-schematic-fig">FIG 01 // 4-LAYER AUTONOMY STACK</span>
-                <span class="anatomy-schematic-flow">01 TWIN -&gt; 02 CORE -&gt; 03 NODE -&gt; 04 CLOUD</span>
+                <span class="anatomy-schematic-flow">01 TWIN · 02 CORE · 03 NODE · 04 CLOUD</span>
               </div>
               <div class="anatomy-schematic-stage">
                 <svg viewBox="0 0 720 560" class="anatomy-schematic-svg" role="img" aria-label="Isometric schematic showing 01 TWIN to 02 CORE to 03 NODE to 04 CLOUD">
@@ -425,7 +424,7 @@
                     <polygon points="360,368 476,412 360,456 244,412" fill="none" stroke="rgba(34,211,238,0.34)" stroke-width="1" stroke-dasharray="4 3" />
                     <line x1="544" y1="412" x2="574" y2="412" stroke="rgba(255,255,255,0.32)" stroke-width="1" />
                     <text x="582" y="408" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" letter-spacing="1.2">01 TWIN</text>
-                    <text x="582" y="424" fill="#71717A" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="0.8">VERIFICATION</text>
+                    <text x="582" y="424" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="0.8">VERIFICATION</text>
                   </g>
                   <g class="sch-layer is-accent">
                     <polygon points="360,252 544,322 360,392 176,322" fill="rgba(6,182,212,0.10)" stroke="#22D3EE" stroke-width="1.5" />
@@ -435,7 +434,7 @@
                     <circle cx="360" cy="322" r="5" fill="#22D3EE" />
                     <line x1="544" y1="322" x2="574" y2="322" stroke="#22D3EE" stroke-width="1.1" />
                     <text x="582" y="318" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" letter-spacing="1.2">02 CORE</text>
-                    <text x="582" y="334" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="0.8">SAFETY SHIELD</text>
+                    <text x="582" y="334" fill="#B4B4BE" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="0.8">SAFETY SHIELD</text>
                   </g>
                   <g class="sch-layer">
                     <polygon points="360,162 544,232 360,302 176,232" fill="rgba(10,10,14,0.90)" stroke="rgba(255,255,255,0.30)" stroke-width="1.2" />
@@ -445,7 +444,7 @@
                     <circle cx="360" cy="232" r="3.5" fill="#FFFFFF" />
                     <line x1="544" y1="232" x2="574" y2="232" stroke="rgba(255,255,255,0.32)" stroke-width="1" />
                     <text x="582" y="228" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" letter-spacing="1.2">03 NODE</text>
-                    <text x="582" y="244" fill="#71717A" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="0.8">EDGE OPTICAL</text>
+                    <text x="582" y="244" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="0.8">EDGE OPTICAL</text>
                   </g>
                   <g class="sch-layer">
                     <polygon points="360,72 544,142 360,212 176,142" fill="rgba(10,10,14,0.88)" stroke="rgba(255,255,255,0.34)" stroke-width="1.2" />
@@ -457,18 +456,18 @@
                     <circle cx="360" cy="114" r="3" fill="#22D3EE" />
                     <line x1="544" y1="142" x2="574" y2="142" stroke="rgba(255,255,255,0.32)" stroke-width="1" />
                     <text x="582" y="138" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" letter-spacing="1.2">04 CLOUD</text>
-                    <text x="582" y="154" fill="#71717A" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="0.8">FLEET PLANE</text>
+                    <text x="582" y="154" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="10" letter-spacing="0.8">FLEET PLANE</text>
                   </g>
-                  <text x="86" y="276" fill="#71717A" font-family="JetBrains Mono, monospace" font-size="9.5" letter-spacing="1.6" text-anchor="middle" transform="rotate(-90 86 276)">TWIN -&gt; CORE -&gt; NODE -&gt; CLOUD</text>
+                  <text x="86" y="276" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="9.5" letter-spacing="1.6" text-anchor="middle" transform="rotate(-90 86 276)">TWIN · CORE · NODE · CLOUD</text>
                 </svg>
               </div>
               <div class="anatomy-schematic-legend mono">
                 <span>01 TWIN</span>
-                <span class="sch-arrow">-&gt;</span>
+                <span class="sch-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></span>
                 <span class="val-cyan">02 CORE</span>
-                <span class="sch-arrow">-&gt;</span>
+                <span class="sch-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></span>
                 <span>03 NODE</span>
-                <span class="sch-arrow">-&gt;</span>
+                <span class="sch-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></span>
                 <span>04 CLOUD</span>
               </div>
             </div>
@@ -625,11 +624,11 @@
                   <circle cx="268" cy="170" r="6" fill="#EF4444" />
                   <circle cx="438" cy="98" r="6" fill="#000000" stroke="#FFFFFF" stroke-width="2" />
                   <text x="24" y="34" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="11">PROJECTION: QOCO-SOCP // 0.41 MS P99</text>
-                  <text x="24" y="54" fill="#71717A" font-family="JetBrains Mono, monospace" font-size="10">CONJUNCTION FLOOR: 1000 M</text>
+                  <text x="24" y="54" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="10">CONJUNCTION FLOOR: 1000 M</text>
                   <text x="278" y="174" fill="#FCA5A5" font-family="JetBrains Mono, monospace" font-size="10">KOZ</text>
                   <text x="72" y="254" fill="#EF4444" font-family="JetBrains Mono, monospace" font-size="10">UNMITIGATED PATH</text>
                   <text x="336" y="84" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">MIN-NORM DEFLECTION</text>
-                  <text x="24" y="314" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="10">INVARIANT ENVELOPE VERIFIED BEFORE ACTUATOR BUS</text>
+                  <text x="24" y="314" fill="#B4B4BE" font-family="JetBrains Mono, monospace" font-size="10">INVARIANT ENVELOPE VERIFIED BEFORE ACTUATOR BUS</text>
                 </svg>
               </div>
 
@@ -668,7 +667,7 @@
                   <text x="364" y="102" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">OPT-1</text>
                   <text x="24" y="34" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="11">EQUATORIAL CLOUD DECK // ~70% COVERAGE</text>
                   <text x="364" y="208" text-anchor="middle" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="9">GAP</text>
-                  <text x="24" y="318" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="10">SCOUT DETECTS THROUGH CLOUD // IMAGER FIRES IN CLEAR WINDOW</text>
+                  <text x="24" y="318" fill="#B4B4BE" font-family="JetBrains Mono, monospace" font-size="10">SCOUT DETECTS THROUGH CLOUD // IMAGER FIRES IN CLEAR WINDOW</text>
                 </svg>
               </div>
 
@@ -690,7 +689,7 @@
                   <line x1="260" y1="54" x2="260" y2="290" stroke="rgba(255,255,255,0.08)" stroke-width="1" />
                   <line x1="142" y1="172" x2="378" y2="172" stroke="rgba(255,255,255,0.08)" stroke-width="1" />
                   <!-- Background catalog stars -->
-                  <g fill="#71717A">
+                  <g fill="#8A8A94">
                     <circle cx="96" cy="96" r="1.5" /><circle cx="152" cy="112" r="1.8" />
                     <circle cx="388" cy="108" r="1.4" /><circle cx="426" cy="158" r="1.7" />
                     <circle cx="112" cy="242" r="1.6" /><circle cx="412" cy="238" r="1.5" />
@@ -709,8 +708,8 @@
                   <text x="342" y="150" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">S-209</text>
                   <text x="236" y="256" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">S-087</text>
                   <text x="24" y="34" fill="#22D3EE" font-family="JetBrains Mono, monospace" font-size="11">LOST-IN-SPACE LOCK // QUATERNION MEKF</text>
-                  <text x="24" y="54" fill="#71717A" font-family="JetBrains Mono, monospace" font-size="10">GPS-DENIED ATTITUDE BIAS ESTIMATE: 0.003 DEG</text>
-                  <text x="24" y="314" fill="#A1A1AA" font-family="JetBrains Mono, monospace" font-size="10">RTS SMOOTHING BRIDGES 90 S SENSOR BLACKOUT WINDOWS</text>
+                  <text x="24" y="54" fill="#8A8A94" font-family="JetBrains Mono, monospace" font-size="10">GPS-DENIED ATTITUDE BIAS ESTIMATE: 0.003 DEG</text>
+                  <text x="24" y="314" fill="#B4B4BE" font-family="JetBrains Mono, monospace" font-size="10">RTS SMOOTHING BRIDGES 90 S SENSOR BLACKOUT WINDOWS</text>
                 </svg>
               </div>
             </div>
@@ -737,7 +736,7 @@
           <article class="track-card" data-track-card="0">
             <div class="track-top mono">
               <span>TRACK 01 // TWIN EVALUATION</span>
-              <span class="track-badge">GROUND V&amp;V</span>
+              <span class="track-badge">STAGE 01</span>
             </div>
             <h3 class="track-title">Twin Evaluation</h3>
             <p class="track-desc">
@@ -750,16 +749,13 @@
               <li>Radiation and blackout fault injection</li>
               <li>Deterministic SHA-256 verification archive</li>
             </ul>
-            <a class="track-link mono" href="./lab/">
-              <span>Inspect Safety Lab</span>
-              <span aria-hidden="true">-&gt;</span>
-            </a>
+            <a class="btn btn-secondary track-cta" href="./lab/">Run Twin Sandbox</a>
           </article>
 
           <article class="track-card is-featured is-matched" data-track-card="1">
             <div class="track-top mono">
               <span>TRACK 02 // SHADOW-MODE FLIGHT</span>
-              <span class="track-badge is-cyan">RECOMMENDED</span>
+              <span class="track-badge is-cyan">STAGE 02</span>
             </div>
             <h3 class="track-title">Shadow-Mode Flight</h3>
             <p class="track-desc">
@@ -767,21 +763,19 @@
               timing, downlink culling, and maneuver safety before closed-loop authority.
             </p>
             <ul class="track-list mono">
+              <li>Everything in Twin Evaluation, plus:</li>
               <li>Zero-authority passive flight monitoring</li>
               <li>Live solver latency and invariant telemetry</li>
               <li>Read-only anomaly and deflection reporting</li>
               <li>Staged promotion gate to active shield</li>
             </ul>
-            <a class="track-link mono" href="./lab/">
-              <span>Verify Shield Timing</span>
-              <span aria-hidden="true">-&gt;</span>
-            </a>
+            <a class="btn btn-primary track-cta" href="./lab/">Verify Shadow Timing</a>
           </article>
 
           <article class="track-card" data-track-card="2">
             <div class="track-top mono">
               <span>TRACK 03 // FLEET AUTONOMY</span>
-              <span class="track-badge">MULTI-BUS</span>
+              <span class="track-badge">STAGE 03</span>
             </div>
             <h3 class="track-title">Fleet Autonomy</h3>
             <p class="track-desc">
@@ -789,17 +783,17 @@
               orchestration spanning heterogeneous SAR, RF, and optical buses.
             </p>
             <ul class="track-list mono">
+              <li>Everything in Shadow-Mode Flight, plus:</li>
               <li>256-byte scout-to-imager cross-cueing</li>
               <li>Low-SWaP edge avionics kit integration</li>
               <li>Fleet-wide behavioral envelope governance</li>
               <li>Sovereign on-premise replay and SDA export</li>
             </ul>
-            <a class="track-link mono" href="./console/">
-              <span>Launch Fleet Replay</span>
-              <span aria-hidden="true">-&gt;</span>
-            </a>
+            <a class="btn btn-secondary track-cta" href="./console/">Open 3D Fleet Replay</a>
           </article>
         </div>
+
+        <p class="track-reassurance mono">Clean-room ITAR-free · Zero bus hardware changes in shadow mode · Verifiable SHA-256 flight receipts</p>
       </div>
     </section>
 
@@ -829,7 +823,7 @@
             </div>
             <div class="portal-foot">
               <span>Enter Safety Lab</span>
-              <span class="portal-arrow" aria-hidden="true">-&gt;</span>
+              <span class="portal-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></span>
             </div>
           </a>
 
@@ -844,7 +838,7 @@
             </div>
             <div class="portal-foot">
               <span>Launch Ops Console</span>
-              <span class="portal-arrow" aria-hidden="true">-&gt;</span>
+              <span class="portal-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg></span>
             </div>
           </a>
         </div>
@@ -921,14 +915,8 @@
             </p>
           </div>
           <div class="collab-actions">
-            <a class="btn btn-primary" href="mailto:daveseahyongsheng@gmail.com?subject=Sovrelt%20Technical%20Briefing">
-              REQUEST TECHNICAL BRIEFING
-            </a>
-            <a class="btn btn-secondary" href="https://github.com/DSeahYS/Sovrelt" target="_blank" rel="noopener noreferrer">
-              VIEW GITHUB REPOSITORY
-            </a>
-            <a class="btn btn-secondary" href="./lab/">LAUNCH SAFETY LAB</a>
-            <a class="btn btn-secondary" href="./console/">3D REPLAY CONSOLE</a>
+            <a class="btn btn-primary" href="mailto:daveseahyongsheng@gmail.com?subject=Sovrelt%20Technical%20Briefing">Request Technical Briefing</a>
+            <a class="btn btn-secondary" href="https://github.com/DSeahYS/Sovrelt" target="_blank" rel="noopener noreferrer">View GitHub Repository</a>
           </div>
         </div>
       </div>
