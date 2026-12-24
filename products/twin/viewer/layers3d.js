@@ -23,7 +23,7 @@ const TWILIGHT_HALF_DEG = 6;
 const RIC_AXIS_LENGTH_M = 1600;
 const CUE_LEAD_S = 45;
 const CUE_TRAIL_S = 180;
-const MAX_DOME_HEIGHT_M = 520000;
+const MAX_DOME_HEIGHT_M = 420000;
 const MIN_SWATH_RADIUS_KM = 35;
 const MAX_SWATH_RADIUS_KM = 380;
 
@@ -79,7 +79,7 @@ export const LAYER_REGISTRY = Object.freeze({
   gibsLights: Object.freeze({
     defaultReplay: false,
     defaultLive: false,
-    requiresLive: true,
+    requiresLive: false,
     label: "BLACK MARBLE",
   }),
 });
@@ -355,9 +355,9 @@ export class Layers3DManager {
     this._lastTerminatorSimT = -Infinity;
     if (this.viewer && this.Cesium) {
       this._rebuildStationEntities();
+      if (this.state.gibsLights) this._syncGibsLayer("gibsLights");
       if (this.dataMode === "live") {
         this._renderEonetEntities();
-        if (this.state.gibsLights) this._syncGibsLayer("gibsLights");
         if (this.state.gibsClouds) this._syncGibsLayer("gibsClouds");
       }
     }
@@ -427,8 +427,9 @@ export class Layers3DManager {
   }
 
   _syncGibsLayer(key) {
-    if (!LAYER_REGISTRY[key]?.requiresLive) return;
-    if (this.dataMode !== "live" || !this.state[key]) {
+    if (key !== "gibsClouds" && key !== "gibsLights") return;
+    const layerMeta = LAYER_REGISTRY[key];
+    if ((layerMeta?.requiresLive && this.dataMode !== "live") || !this.state[key]) {
       this._removeGibsLayer(key);
       return;
     }
@@ -532,7 +533,7 @@ export class Layers3DManager {
           polyline: {
             positions: ringPositions,
             width: isRef ? 1.0 : 1.35,
-            material: makeColor(Cesium, ringHex, isRef ? 0.42 : 0.62),
+            material: makeColor(Cesium, ringHex, isRef ? 0.44 : 0.68),
           },
         },
         this._staticStationIds
@@ -558,10 +559,10 @@ export class Layers3DManager {
           ellipsoid: {
             radii: makeCartesian(Cesium, [rM, rM, domeHeightM]),
             maximumCone: Math.PI / 2,
-            material: makeColor(Cesium, ringHex, isRef ? 0.032 : 0.05),
+            material: makeColor(Cesium, ringHex, isRef ? 0.028 : 0.044),
             outline: true,
-            outlineColor: makeColor(Cesium, ringHex, isRef ? 0.1 : 0.16),
-            slicePartitions: 16,
+            outlineColor: makeColor(Cesium, ringHex, isRef ? 0.12 : 0.2),
+            slicePartitions: 18,
             stackPartitions: 6,
           },
         },
@@ -690,11 +691,15 @@ export class Layers3DManager {
     const nextMode = mode === "live" ? "live" : "replay";
     this.dataMode = nextMode;
     if (nextMode !== "live") {
-      this.state.gibsClouds = false;
-      this.state.gibsLights = false;
+      if (LAYER_REGISTRY.gibsClouds.requiresLive) {
+        this.state.gibsClouds = false;
+        this._removeGibsLayer("gibsClouds");
+      }
+      if (LAYER_REGISTRY.gibsLights.requiresLive) {
+        this.state.gibsLights = false;
+        this._removeGibsLayer("gibsLights");
+      }
       this.selectedEonetId = null;
-      this._removeGibsLayer("gibsClouds");
-      this._removeGibsLayer("gibsLights");
       this._clearEonetEntities();
     } else {
       this._renderEonetEntities();
@@ -1263,9 +1268,9 @@ export class Layers3DManager {
     const keepDynamicIds = new Set();
 
     this._updateTerminator(epochDate, simT);
-    if (this.dataMode === "live") {
-      if (this.state.gibsLights && !this._gibsLightsLayer) this._syncGibsLayer("gibsLights");
-      if (this.state.gibsClouds && !this._gibsCloudsLayer) this._syncGibsLayer("gibsClouds");
+    if (this.state.gibsLights && !this._gibsLightsLayer) this._syncGibsLayer("gibsLights");
+    if (this.dataMode === "live" && this.state.gibsClouds && !this._gibsCloudsLayer) {
+      this._syncGibsLayer("gibsClouds");
     }
 
     this._updateRfLinks(simT, frame, frameState, satPositionFn, keepDynamicIds);

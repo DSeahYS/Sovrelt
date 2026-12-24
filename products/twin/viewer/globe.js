@@ -8,20 +8,104 @@ import { computeTerminatorRing, subsolarPoint } from "./astro.js";
 
 const R_E_KM = 6378.137;
 
-function createVantablackEarthCanvas(width = 2048, height = 1024) {
+const CITY_LIGHT_HUBS = [
+  [103.82, 1.35, 1.25],
+  [101.69, 3.14, 1.05],
+  [106.85, -6.21, 1.2],
+  [112.75, -7.25, 0.9],
+  [100.5, 13.76, 1.15],
+  [106.63, 10.82, 1.0],
+  [120.98, 14.6, 1.1],
+  [121.56, 25.03, 1.05],
+  [114.17, 22.32, 1.2],
+  [114.06, 22.54, 1.15],
+  [121.47, 31.23, 1.3],
+  [116.41, 39.9, 1.25],
+  [139.69, 35.69, 1.35],
+  [135.5, 34.69, 1.15],
+  [126.98, 37.57, 1.25],
+  [72.88, 19.08, 1.2],
+  [77.21, 28.61, 1.25],
+  [77.59, 12.97, 1.05],
+  [80.27, 13.08, 0.95],
+  [78.49, 17.39, 0.95],
+  [151.21, -33.87, 1.05],
+  [144.96, -37.81, 0.95],
+  [115.86, -31.95, 0.8],
+  [55.27, 25.2, 1.1],
+  [46.68, 24.71, 0.95],
+  [31.24, 30.04, 1.15],
+  [28.98, 41.01, 1.15],
+  [-0.13, 51.51, 1.25],
+  [2.35, 48.86, 1.2],
+  [13.4, 52.52, 1.05],
+  [-3.7, 40.42, 1.0],
+  [12.5, 41.9, 1.0],
+  [37.62, 55.76, 1.2],
+  [-74.01, 40.71, 1.35],
+  [-77.04, 38.91, 1.05],
+  [-80.19, 25.76, 1.0],
+  [-87.63, 41.88, 1.1],
+  [-118.24, 34.05, 1.25],
+  [-122.42, 37.77, 1.05],
+  [-99.13, 19.43, 1.15],
+  [-74.07, 4.71, 0.9],
+  [-77.04, -12.05, 0.9],
+  [-46.63, -23.55, 1.2],
+  [-58.38, -34.6, 1.05],
+  [28.05, -26.2, 1.0],
+  [3.38, 6.52, 1.05],
+  [36.82, -1.29, 0.85],
+];
+
+function mulberry32(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function traceWorldRing(ctx, ring, toX, toY) {
+  ctx.beginPath();
+  for (let idx = 0; idx < ring.length; idx += 1) {
+    const [lon, lat] = ring[idx];
+    const x = toX(lon);
+    const y = toY(lat);
+    if (idx === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+function createVantablackEarthCanvas(width = 3072, height = 1536) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
+  const scale = width / 3072;
 
   const toX = (lon) => ((lon + 180) / 360) * width;
   const toY = (lat) => ((90 - lat) / 180) * height;
 
-  ctx.fillStyle = "#060709";
+  const oceanGrad = ctx.createLinearGradient(0, 0, 0, height);
+  oceanGrad.addColorStop(0.0, "#03060B");
+  oceanGrad.addColorStop(0.28, "#040911");
+  oceanGrad.addColorStop(0.5, "#060D16");
+  oceanGrad.addColorStop(0.72, "#040911");
+  oceanGrad.addColorStop(1.0, "#03060B");
+  ctx.fillStyle = oceanGrad;
   ctx.fillRect(0, 0, width, height);
 
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
-  ctx.lineWidth = 0.85;
+  const eqTopY = toY(10);
+  const eqBotY = toY(-10);
+  ctx.fillStyle = "rgba(6, 182, 212, 0.035)";
+  ctx.fillRect(0, eqTopY, width, eqBotY - eqTopY);
+
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
+  ctx.lineWidth = 0.9 * scale;
   ctx.beginPath();
   for (let lon = -180; lon <= 180; lon += 15) {
     const x = Math.round(toX(lon)) + 0.5;
@@ -35,34 +119,111 @@ function createVantablackEarthCanvas(width = 2048, height = 1024) {
   }
   ctx.stroke();
 
-  ctx.fillStyle = "#151920";
-  ctx.strokeStyle = "#3D4A5C";
-  ctx.lineWidth = 1.25;
+  const landGrad = ctx.createLinearGradient(0, 0, 0, height);
+  landGrad.addColorStop(0.0, "#0E141D");
+  landGrad.addColorStop(0.24, "#121A25");
+  landGrad.addColorStop(0.5, "#111822");
+  landGrad.addColorStop(0.76, "#121A25");
+  landGrad.addColorStop(1.0, "#0E141D");
+
+  ctx.fillStyle = landGrad;
   for (const ring of WORLD_POLYGONS) {
-    ctx.beginPath();
-    ring.forEach(([lon, lat], idx) => {
-      const x = toX(lon);
-      const y = toY(lat);
-      if (idx === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.closePath();
+    traceWorldRing(ctx, ring, toX, toY);
     ctx.fill();
-    ctx.stroke();
   }
 
   ctx.save();
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(6, 182, 212, 0.16)";
+  ctx.lineWidth = 3.2 * scale;
+  for (const ring of WORLD_POLYGONS) {
+    traceWorldRing(ctx, ring, toX, toY);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "#38536B";
+  ctx.lineWidth = 1.15 * scale;
+  for (const ring of WORLD_POLYGONS) {
+    traceWorldRing(ctx, ring, toX, toY);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const rng = mulberry32(0x4c17a901);
+  for (const [lon, lat, weight] of CITY_LIGHT_HUBS) {
+    const cxBase = toX(lon);
+    const cy = toY(lat);
+    const cosLat = Math.max(0.32, Math.cos((lat * Math.PI) / 180));
+    const haloRy = (7.2 + weight * 5.2) * scale;
+    const haloRx = haloRy / cosLat;
+    const coreRy = (2.1 + weight * 1.15) * scale;
+    const coreRx = coreRy / cosLat;
+
+    for (const shiftX of [0, -width, width]) {
+      const cx = cxBase + shiftX;
+      if (cx + haloRx < 0 || cx - haloRx > width) continue;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(haloRx / haloRy, 1);
+      const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, haloRy);
+      halo.addColorStop(0, `rgba(255, 200, 108, ${(0.22 * weight).toFixed(3)})`);
+      halo.addColorStop(0.45, `rgba(245, 158, 11, ${(0.085 * weight).toFixed(3)})`);
+      halo.addColorStop(1, "rgba(245, 158, 11, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, haloRy, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(coreRx / coreRy, 1);
+      const core = ctx.createRadialGradient(0, 0, 0, 0, 0, coreRy);
+      core.addColorStop(0, "rgba(255, 245, 218, 0.82)");
+      core.addColorStop(0.45, "rgba(251, 191, 36, 0.34)");
+      core.addColorStop(1, "rgba(245, 158, 11, 0)");
+      ctx.fillStyle = core;
+      ctx.beginPath();
+      ctx.arc(0, 0, coreRy, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const microCount = Math.round(7 + weight * 6);
+    for (let j = 0; j < microCount; j += 1) {
+      const angle = rng() * Math.PI * 2;
+      const distDeg = (0.16 + Math.pow(rng(), 1.65) * 1.18) * weight;
+      const mLon = wrapLon(lon + (Math.cos(angle) * distDeg) / cosLat);
+      const mLat = Math.max(-84, Math.min(84, lat + Math.sin(angle) * distDeg));
+      const mx = toX(mLon);
+      const my = toY(mLat);
+      const dotR = (0.95 + rng() * 1.35) * scale;
+      const lum = 0.34 + rng() * 0.44;
+      const dotGrad = ctx.createRadialGradient(mx, my, 0, mx, my, dotR * 2.1);
+      dotGrad.addColorStop(0, `rgba(255, 238, 196, ${lum.toFixed(3)})`);
+      dotGrad.addColorStop(0.55, `rgba(245, 158, 11, ${(lum * 0.36).toFixed(3)})`);
+      dotGrad.addColorStop(1, "rgba(245, 158, 11, 0)");
+      ctx.fillStyle = dotGrad;
+      ctx.beginPath();
+      ctx.arc(mx, my, dotR * 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  ctx.save();
   ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 1 * scale;
   ctx.beginPath();
   const eqY = Math.round(toY(0)) + 0.5;
   ctx.moveTo(0, eqY);
   ctx.lineTo(width, eqY);
   ctx.stroke();
 
-  ctx.strokeStyle = "rgba(6, 182, 212, 0.22)";
-  ctx.lineWidth = 1;
-  ctx.setLineDash([8, 8]);
+  ctx.strokeStyle = "rgba(6, 182, 212, 0.24)";
+  ctx.lineWidth = 1.05 * scale;
+  ctx.setLineDash([10 * scale, 10 * scale]);
   ctx.beginPath();
   for (const lat of [-10, 10]) {
     const y = Math.round(toY(lat)) + 0.5;
@@ -395,7 +556,8 @@ export class GlobeController {
     this.viewZoom = 1.0;
     this.canvas = null;
     this.ctx = null;
-    this.earthCanvas = createVantablackEarthCanvas(2048, 1024);
+    this.earthCanvas = createVantablackEarthCanvas(3072, 1536);
+    this.starfield = null;
     this.cloudCanvas = null;
     this.cloudBucket = -1;
     this.satScreenPts = [];
@@ -468,15 +630,15 @@ export class GlobeController {
 
     viewer.scene.backgroundColor = Cesium.Color.BLACK;
     viewer.scene.highDynamicRange = false;
-    viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString("#060709");
-    viewer.scene.globe.showGroundAtmosphere = false;
+    viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString("#03060B");
+    viewer.scene.globe.showGroundAtmosphere = true;
     viewer.scene.globe.enableLighting = false;
     if (viewer.scene.skyAtmosphere) {
       try {
         viewer.scene.skyAtmosphere.show = true;
-        viewer.scene.skyAtmosphere.hueShift = -0.04;
-        viewer.scene.skyAtmosphere.saturationShift = -0.62;
-        viewer.scene.skyAtmosphere.brightnessShift = -0.46;
+        viewer.scene.skyAtmosphere.hueShift = -0.02;
+        viewer.scene.skyAtmosphere.saturationShift = -0.10;
+        viewer.scene.skyAtmosphere.brightnessShift = -0.06;
         if ("perFragmentAtmosphere" in viewer.scene.skyAtmosphere) {
           viewer.scene.skyAtmosphere.perFragmentAtmosphere = true;
         }
@@ -484,6 +646,8 @@ export class GlobeController {
         viewer.scene.skyAtmosphere.show = false;
       }
     }
+
+    this.starfield = this._addProceduralStarfield(viewer, Cesium);
 
     const earthDataUrl = this.earthCanvas.toDataURL("image/png");
     const imageryProvider = Cesium.SingleTileImageryProvider.fromUrl
@@ -513,6 +677,7 @@ export class GlobeController {
         }
         if (this.bundle && (this.bundle.sat_specs || []).some((s) => s.sat_id === pickedId)) {
           this.selectedSatId = pickedId;
+          this._lastDeclutterMs = 0;
           this.onSelectSatellite(pickedId);
         }
       }
@@ -524,6 +689,36 @@ export class GlobeController {
     this.viewer = viewer;
     this.layers3d.attachCesium(viewer, Cesium);
     this.setViewPreset("equatorial", { instant: true });
+  }
+
+  _addProceduralStarfield(viewer, Cesium) {
+    if (typeof Cesium.PointPrimitiveCollection !== "function") return null;
+    const stars = viewer.scene.primitives.add(new Cesium.PointPrimitiveCollection());
+    const rng = mulberry32(0x5072e17);
+    const palette = [
+      Cesium.Color.fromCssColorString("#FFFFFF"),
+      Cesium.Color.fromCssColorString("#E8F1FF"),
+      Cesium.Color.fromCssColorString("#BAE6FD"),
+      Cesium.Color.fromCssColorString("#FEF3C7"),
+    ];
+    const radiusM = 1.8e8;
+    for (let i = 0; i < 450; i += 1) {
+      const u = rng() * 2 - 1;
+      const theta = rng() * Math.PI * 2;
+      const cosPhi = Math.sqrt(Math.max(0, 1 - u * u));
+      const x = radiusM * cosPhi * Math.cos(theta);
+      const y = radiusM * cosPhi * Math.sin(theta);
+      const z = radiusM * u;
+      const tint = palette[Math.floor(rng() * palette.length)];
+      const alpha = 0.28 + Math.pow(rng(), 1.7) * 0.62;
+      const pixelSize = 1.0 + Math.pow(rng(), 2.2) * 1.2;
+      stars.add({
+        position: new Cesium.Cartesian3(x, y, z),
+        color: tint.withAlpha(alpha),
+        pixelSize,
+      });
+    }
+    return stars;
   }
 
   _initCanvasFallback() {
@@ -788,9 +983,10 @@ export class GlobeController {
         });
         this._labelEntries.push({
           entity: ent,
+          kind: "tube",
           baseX: 0,
           baseY,
-          priority: 3,
+          priority: 4,
           width: Math.max(88, tubeText.length * 6.2 + 8),
           height: 16,
           hOrigin: "CENTER",
@@ -817,9 +1013,10 @@ export class GlobeController {
         });
         this._labelEntries.push({
           entity: ent,
+          kind: "unmit",
           baseX,
           baseY,
-          priority: 3,
+          priority: 4,
           width: unmitText.length * 5.8 + 8,
           height: 15,
           hOrigin: isOpBUnmit ? "LEFT" : "RIGHT",
@@ -860,9 +1057,10 @@ export class GlobeController {
         });
         this._labelEntries.push({
           entity: ent,
+          kind: "cnj",
           baseX: 12,
           baseY: cnjBaseY,
-          priority: 2,
+          priority: 1,
           width: Math.max(106, cnjText.length * 5.9 + 8),
           height: 15,
           hOrigin: "LEFT",
@@ -872,6 +1070,7 @@ export class GlobeController {
       }
     }
 
+    const isTcasBundle = Boolean(bundle.tcas_meta);
     const satLabelStyles = {
       "SAR-1": { offset: [12, -18], hOrigin: Cesium.HorizontalOrigin.LEFT, align: "LEFT" },
       "RF-2": { offset: [12, 18], hOrigin: Cesium.HorizontalOrigin.LEFT, align: "LEFT" },
@@ -888,7 +1087,16 @@ export class GlobeController {
     ];
     (bundle.sat_specs || []).forEach((spec, idx) => {
       const ent = ds.entities.getById(spec.sat_id);
-      if (!ent || !ent.label) return;
+      if (!ent) return;
+      const isScout = spec.role !== "OPTICAL_IMAGER";
+      if (ent.path && !isTcasBundle) {
+        ent.path.width = new Cesium.ConstantProperty(isScout ? 1.65 : 1.25);
+      }
+      if (ent.point) {
+        ent.point.pixelSize = new Cesium.ConstantProperty(isScout ? 8.5 : 7.5);
+        ent.point.outlineWidth = new Cesium.ConstantProperty(1.5);
+      }
+      if (!ent.label) return;
       const style = satLabelStyles[spec.sat_id];
       const [ox, oy] = style ? style.offset : fallbackOffsets[idx % fallbackOffsets.length];
       const align = style ? style.align : ox < 0 ? "RIGHT" : ox > 0 ? "LEFT" : "CENTER";
@@ -909,9 +1117,11 @@ export class GlobeController {
       ent.label.disableDepthTestDistance = Number.POSITIVE_INFINITY;
       this._labelEntries.push({
         entity: ent,
+        kind: "sat",
+        satId: spec.sat_id,
         baseX: ox,
         baseY: oy,
-        priority: 1,
+        priority: 3,
         width: Math.max(46, String(spec.sat_id).length * 6.4 + 10),
         height: 15,
         hOrigin: align,
@@ -955,8 +1165,38 @@ export class GlobeController {
     if (!toWindow) return;
 
     const placed = [];
-    const ordered = [...this._labelEntries].sort((a, b) => a.priority - b.priority);
-    const staggerY = [0, -18, 18, -36, 36, -54, 54, -72, 72, -90, 90, -108, 108];
+    const conjFloor = (this.bundle && this.bundle.envelope && this.bundle.envelope.conjunction_floor_m) || 1000;
+    const fIdx = this._frameIndexAt(this.t_s);
+    const frameSats = fIdx >= 0 && this.bundle?.timeline?.[fIdx]?.sats ? this.bundle.timeline[fIdx].sats : null;
+    const effectivePriority = (entry) => {
+      if (entry.satId && entry.satId === this.selectedSatId) return 0;
+      if (entry.kind === "cnj" || entry.kind === "koz") return 1;
+      if (entry.satId && frameSats && frameSats[entry.satId]) {
+        const st = frameSats[entry.satId];
+        if (st.seu_active || st.mode === "SAFE_HOLD" || Number(st.min_conjunction_dist_m) < conjFloor * 2.2) {
+          return 2;
+        }
+      }
+      return entry.priority;
+    };
+    const ordered = [...this._labelEntries].sort((a, b) => effectivePriority(a) - effectivePriority(b));
+    const staggerOffsets = [
+      [0, 0],
+      [0, -18],
+      [0, 18],
+      [0, -36],
+      [0, 36],
+      [22, -18],
+      [-22, -18],
+      [22, 18],
+      [-22, 18],
+      [0, -54],
+      [0, 54],
+      [0, -72],
+      [0, 72],
+      [0, -90],
+      [0, 90],
+    ];
     const pad = 4;
 
     const makeBox = (sx, sy, ox, oy, entry) => {
@@ -1003,8 +1243,8 @@ export class GlobeController {
 
       let [chosenX, chosenY] = clampOffset(win.x, win.y, entry.baseX, entry.baseY, entry);
       let chosenBox = makeBox(win.x, win.y, chosenX, chosenY, entry);
-      for (const delta of staggerY) {
-        const [candX, candY] = clampOffset(win.x, win.y, entry.baseX, entry.baseY + delta, entry);
+      for (const [dx, dy] of staggerOffsets) {
+        const [candX, candY] = clampOffset(win.x, win.y, entry.baseX + dx, entry.baseY + dy, entry);
         const candBox = makeBox(win.x, win.y, candX, candY, entry);
         if (!placed.some((p) => overlaps(candBox, p))) {
           chosenX = candX;
@@ -1285,7 +1525,7 @@ export class GlobeController {
       if (this.referenceFrame === "RIC") {
         this.setReferenceFrame("FIXED", this.relativeTargetId);
       }
-      this.flyToLatLon(1.35, 103.82, 4_200_000);
+      this.flyToLatLon(1.35, 103.82, 3_600_000);
       return true;
     }
     if (hotkeyId === "boresight") {
@@ -1326,7 +1566,7 @@ export class GlobeController {
           targetLat = lat;
         }
       }
-      this.flyToLatLon(targetLat, targetLon, 16_000_000);
+      this.flyToLatLon(targetLat, targetLon, 13_500_000);
       return true;
     }
     return false;
@@ -1421,6 +1661,7 @@ export class GlobeController {
       if (this.mode === "cesium" && this.viewer) {
         if (preset === "3d") this.viewer.scene.morphTo3D(0);
         else this.viewer.scene.morphTo2D(0);
+        if (this.starfield) this.starfield.show = preset === "3d";
       } else {
         this.viewZoom = preset === "3d" ? 1.05 : 1.0;
         this._renderCanvas();
@@ -1435,7 +1676,7 @@ export class GlobeController {
       this.viewZoom = this.viewMode === "3d" ? 1.85 : 2.65;
       if (this.mode === "cesium" && this.viewer) {
         this.viewer.trackedEntity = undefined;
-        const destination = this.cesium.Cartesian3.fromDegrees(103.82, 1.35, 4200000);
+        const destination = this.cesium.Cartesian3.fromDegrees(103.82, 1.35, 3600000);
         if (instant) this.viewer.camera.setView({ destination });
         else this.viewer.camera.flyTo({ destination, duration: 0.6 });
         return;
@@ -1446,7 +1687,7 @@ export class GlobeController {
       this.viewZoom = 1.0;
       if (this.mode === "cesium" && this.viewer) {
         this.viewer.trackedEntity = undefined;
-        const eqHeight = this.container.clientWidth && this.container.clientWidth < 520 ? 24500000 : 18500000;
+        const eqHeight = this.container.clientWidth && this.container.clientWidth < 520 ? 18000000 : 12200000;
         const destination = this.cesium.Cartesian3.fromDegrees(103.8, 1.35, eqHeight);
         if (instant) this.viewer.camera.setView({ destination });
         else this.viewer.camera.flyTo({ destination, duration: 0.6 });
@@ -1475,7 +1716,7 @@ export class GlobeController {
     this.viewCenterLat = Math.max(-25, Math.min(25, center.latDeg));
     this.viewZoom = 1.0;
     if (this.mode === "cesium" && this.viewer) {
-      const eqHeight = this.container.clientWidth && this.container.clientWidth < 520 ? 24500000 : 18500000;
+      const eqHeight = this.container.clientWidth && this.container.clientWidth < 520 ? 18000000 : 12200000;
       const destination = this.cesium.Cartesian3.fromDegrees(center.lonDeg, center.latDeg, eqHeight);
       if (instant) this.viewer.camera.setView({ destination });
       else this.viewer.camera.flyTo({ destination, duration: 0.6 });
@@ -1559,9 +1800,10 @@ export class GlobeController {
         });
         this._labelEntries.push({
           entity: this.ricKeepoutEntity,
+          kind: "koz",
           baseX: 20,
           baseY: -24,
-          priority: 2,
+          priority: 1,
           width: `KOZ ${Math.round(floorM)} m`.length * 6.0 + 8,
           height: 15,
           hOrigin: "LEFT",
@@ -1601,6 +1843,7 @@ export class GlobeController {
 
   focusSatellite(satId) {
     this.selectedSatId = satId;
+    this._lastDeclutterMs = 0;
     if (!this.bundle) return;
     if (this.referenceFrame === "RIC") {
       if (this.mode !== "cesium") this._renderCanvas();
@@ -1708,7 +1951,7 @@ export class GlobeController {
     }
 
     if (!basis) {
-      ctx.fillStyle = "#71717A";
+      ctx.fillStyle = "#8A8A94";
       ctx.font = '11px "JetBrains Mono", ui-monospace, monospace';
       ctx.fillText(`RIC frame awaiting CZML cartesian samples for ${targetId}`, 20, cy);
       return;
@@ -1770,7 +2013,7 @@ export class GlobeController {
       ctx.beginPath();
       ctx.arc(cx, cy, rr, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.fillStyle = "#71717A";
+      ctx.fillStyle = "#8A8A94";
       ctx.font = '9px "JetBrains Mono", ui-monospace, monospace';
       const ringDist = scaleKm * frac;
       const ringLbl = scaleKm < 10 ? `${Math.round(ringDist * 1000)} m` : `${ringDist.toFixed(0)} km`;
@@ -2050,27 +2293,43 @@ export class GlobeController {
     const cx = w / 2;
     const cy = h / 2;
 
-    // Crisp thin hairline zinc-cyan atmospheric rim glow without washing out void space
-    const limb = ctx.createRadialGradient(cx, cy, Math.max(1, r * 0.985), cx, cy, r + 9);
+    const starRng = mulberry32(0x5072e17);
+    for (let i = 0; i < 160; i += 1) {
+      const sx = starRng() * w;
+      const sy = starRng() * h;
+      if (Math.hypot(sx - cx, sy - cy) <= r + 10) continue;
+      const alpha = 0.2 + Math.pow(starRng(), 1.8) * 0.55;
+      const sz = 0.7 + Math.pow(starRng(), 2.2) * 0.9;
+      ctx.fillStyle = `rgba(224, 242, 254, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sz, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const limb = ctx.createRadialGradient(cx, cy, Math.max(1, r * 0.96), cx, cy, r + 14);
     limb.addColorStop(0, "rgba(0, 0, 0, 0.0)");
-    limb.addColorStop(0.22, "rgba(212, 212, 216, 0.22)");
-    limb.addColorStop(0.45, "rgba(6, 182, 212, 0.14)");
+    limb.addColorStop(0.24, "rgba(186, 230, 253, 0.24)");
+    limb.addColorStop(0.5, "rgba(6, 182, 212, 0.16)");
     limb.addColorStop(1, "rgba(0, 0, 0, 0.0)");
     ctx.fillStyle = limb;
     ctx.beginPath();
-    ctx.arc(cx, cy, r + 9, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r + 14, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = "#060709";
+    const oceanGrad = ctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r);
+    oceanGrad.addColorStop(0, "#060D16");
+    oceanGrad.addColorStop(0.75, "#040911");
+    oceanGrad.addColorStop(1, "#03060B");
+    ctx.fillStyle = oceanGrad;
     ctx.fill();
     ctx.clip();
 
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
     ctx.lineWidth = 0.75;
-    for (let lon = -180; lon < 180; lon += 30) {
+    for (let lon = -180; lon < 180; lon += 15) {
       ctx.beginPath();
       let pen = false;
       for (let lat = -85; lat <= 85; lat += 5) {
@@ -2082,7 +2341,7 @@ export class GlobeController {
       }
       ctx.stroke();
     }
-    for (let lat = -60; lat <= 60; lat += 30) {
+    for (let lat = -75; lat <= 75; lat += 15) {
       ctx.beginPath();
       let pen = false;
       for (let lon = -180; lon <= 180; lon += 5) {
@@ -2095,9 +2354,7 @@ export class GlobeController {
       ctx.stroke();
     }
 
-    ctx.fillStyle = "#151920";
-    ctx.strokeStyle = "#3D4A5C";
-    ctx.lineWidth = 1.15;
+    ctx.fillStyle = "#111822";
     for (const ring of WORLD_POLYGONS) {
       ctx.beginPath();
       let anyVisible = false;
@@ -2115,9 +2372,31 @@ export class GlobeController {
       if (anyVisible) {
         ctx.closePath();
         ctx.fill();
+        ctx.strokeStyle = "rgba(6, 182, 212, 0.16)";
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+        ctx.strokeStyle = "#38536B";
+        ctx.lineWidth = 1.1;
         ctx.stroke();
       }
     }
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (const [lon, lat, weight] of CITY_LIGHT_HUBS) {
+      const p = this._project(lon, lat, w, h);
+      if (!p.visible) continue;
+      const rad = 2.4 + weight * 2.2;
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+      g.addColorStop(0, "rgba(255, 240, 200, 0.72)");
+      g.addColorStop(0.45, "rgba(245, 158, 11, 0.24)");
+      g.addColorStop(1, "rgba(245, 158, 11, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
 
     ctx.save();
     ctx.strokeStyle = "rgba(6, 182, 212, 0.22)";
@@ -2329,7 +2608,6 @@ export class GlobeController {
       }
     }
 
-    // Satellites with deterministic 2D label decluttering
     this.satScreenPts = [];
     const placedLabels = [];
     const overlaps = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
@@ -2340,9 +2618,17 @@ export class GlobeController {
       [-44, 12],
       [10, 1],
     ];
-    (bundle.sat_specs || []).forEach((spec, idx) => {
+    const conjFloor = (bundle.envelope && bundle.envelope.conjunction_floor_m) || 1000;
+    const satEntries = (bundle.sat_specs || []).map((spec, idx) => {
+      const st = interpolateSatAt(timeline, spec.sat_id, t);
+      const isSelected = spec.sat_id === this.selectedSatId;
+      const isConj = Boolean(st && (st.seu_active || st.mode === "SAFE_HOLD" || st.min_conjunction_dist_m < conjFloor * 2.5));
+      const orderRank = isSelected ? 0 : isConj ? 1 : 2;
+      return { spec, idx, st, orderRank };
+    });
+    satEntries.sort((a, b) => a.orderRank - b.orderRank || a.idx - b.idx);
+    satEntries.forEach(({ spec, idx, st }) => {
       const sid = spec.sat_id;
-      const st = interpolateSatAt(timeline, sid, t);
       if (!st) return;
       const p = this._project(st.lon_deg, st.lat_deg, w, h);
       if (!p.visible) return;
@@ -2351,7 +2637,6 @@ export class GlobeController {
       const isScout = spec.role !== "OPTICAL_IMAGER";
       const isSelected = sid === this.selectedSatId;
       const isSafe = st.mode === "SAFE_HOLD" || st.seu_active;
-      const conjFloor = (bundle.envelope && bundle.envelope.conjunction_floor_m) || 1000;
       const hasConj = st.min_conjunction_dist_m < conjFloor * 2.5;
       const baseColor = isSafe ? "#EF4444" : isScout ? "#06B6D4" : "#FFFFFF";
 

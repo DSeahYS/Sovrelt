@@ -105,7 +105,7 @@ function ensureStyles(doc) {
       border: 1px solid var(--c-border, rgba(255, 255, 255, 0.08));
       border-radius: 2px;
       background: var(--c-void, #000000);
-      color: var(--c-muted, #71717a);
+      color: var(--c-muted, #8A8A94);
       font-size: 9px;
       letter-spacing: 0.04em;
       white-space: nowrap;
@@ -171,7 +171,7 @@ function ensureStyles(doc) {
       align-items: center;
       justify-content: center;
       pointer-events: none;
-      color: var(--c-muted, #71717a);
+      color: var(--c-muted, #8A8A94);
       font-size: 9.5px;
       letter-spacing: 0.04em;
     }
@@ -235,7 +235,9 @@ export class GanttStrip {
     this.bodyEl = null;
     this.svgEl = null;
     this.blocksGroupEl = null;
+    this.playheadGlowEl = null;
     this.playheadLineEl = null;
+    this.playheadCapEl = null;
     this.emptyMsgEl = null;
 
     const doc = containerEl?.ownerDocument ?? (typeof document !== "undefined" ? document : null);
@@ -343,7 +345,7 @@ export class GanttStrip {
       const textEl = createSvgEl(doc, "text", {
         x: 13,
         y: lane.y + 11,
-        fill: "var(--c-muted, #71717a)",
+        fill: "var(--c-muted, #8A8A94)",
         "font-size": 8.5,
         "font-family": 'var(--c-font-mono, "JetBrains Mono", ui-monospace, monospace)',
         "letter-spacing": "0.05em",
@@ -354,19 +356,45 @@ export class GanttStrip {
 
     const blocksGroup = createSvgEl(doc, "g", { class: "gantt-blocks" });
 
-    const playheadLine = createSvgEl(doc, "line", {
-      class: "gantt-playhead",
+    const playheadGroup = createSvgEl(doc, "g", {
+      class: "gantt-playhead-group",
+      "pointer-events": "none",
+    });
+
+    const playheadGlow = createSvgEl(doc, "line", {
+      class: "gantt-playhead-glow",
       x1: LABEL_GUTTER_W,
       y1: 0,
       x2: LABEL_GUTTER_W,
       y2: TRACK_HEIGHT,
-      stroke: "var(--c-cyan, #06b6d4)",
-      "stroke-width": 1,
+      stroke: "rgba(6, 182, 212, 0.28)",
+      "stroke-width": 3,
+      "pointer-events": "none",
+    });
+
+    const playheadLine = createSvgEl(doc, "line", {
+      class: "gantt-playhead",
+      x1: LABEL_GUTTER_W,
+      y1: 4,
+      x2: LABEL_GUTTER_W,
+      y2: TRACK_HEIGHT,
+      stroke: "#22D3EE",
+      "stroke-width": 1.25,
       "shape-rendering": "crispEdges",
       "pointer-events": "none",
     });
 
-    svg.append(bgGroup, blocksGroup, playheadLine);
+    const playheadCap = createSvgEl(doc, "polygon", {
+      class: "gantt-playhead-cap",
+      points: `${LABEL_GUTTER_W},0.5 ${LABEL_GUTTER_W + 3.8},4.3 ${LABEL_GUTTER_W},8.1 ${LABEL_GUTTER_W - 3.8},4.3`,
+      fill: "#22D3EE",
+      stroke: "#000000",
+      "stroke-width": 0.75,
+      "pointer-events": "none",
+    });
+
+    playheadGroup.append(playheadGlow, playheadLine, playheadCap);
+    svg.append(bgGroup, blocksGroup, playheadGroup);
 
     const emptyMsg = doc.createElement("div");
     emptyMsg.className = "gantt-empty-msg";
@@ -383,7 +411,9 @@ export class GanttStrip {
     this.bodyEl = body;
     this.svgEl = svg;
     this.blocksGroupEl = blocksGroup;
+    this.playheadGlowEl = playheadGlow;
     this.playheadLineEl = playheadLine;
+    this.playheadCapEl = playheadCap;
     this.emptyMsgEl = emptyMsg;
   }
 
@@ -573,8 +603,8 @@ export class GanttStrip {
         width: Math.max(2, x2 - x1).toFixed(1),
         height: 10,
         rx: 1,
-        fill: "rgba(113, 113, 122, 0.16)",
-        stroke: "var(--c-muted, #71717a)",
+        fill: "rgba(138, 138, 148, 0.16)",
+        stroke: "var(--c-muted, #8A8A94)",
         "stroke-width": 0.9,
         "stroke-dasharray": "2 2",
         opacity: 0.85,
@@ -640,9 +670,19 @@ export class GanttStrip {
     this.currentT = clamped;
 
     if (!this.playheadLineEl) return;
-    const xStr = this._timeToX(clamped).toFixed(1);
+    const x = this._timeToX(clamped);
+    const xStr = x.toFixed(1);
     this.playheadLineEl.setAttribute("x1", xStr);
     this.playheadLineEl.setAttribute("x2", xStr);
+    if (this.playheadGlowEl) {
+      this.playheadGlowEl.setAttribute("x1", xStr);
+      this.playheadGlowEl.setAttribute("x2", xStr);
+    }
+    if (this.playheadCapEl) {
+      const lx = (x - 3.8).toFixed(1);
+      const rx = (x + 3.8).toFixed(1);
+      this.playheadCapEl.setAttribute("points", `${xStr},0.5 ${rx},4.3 ${xStr},8.1 ${lx},4.3`);
+    }
   }
 
   setCollapsed(collapsed) {

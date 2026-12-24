@@ -206,6 +206,9 @@ const state = {
   speed: 60,
   selectedSatId: null,
   expandedSatId: null,
+  selectedAuditVerdict: null,
+  sampleDismissed: false,
+  lastInspectorSig: "",
   auditFilter: "ALL",
   cloudsVisible: true,
   focusMode: false,
@@ -221,6 +224,8 @@ const dom = {
   consoleShell: document.getElementById("consoleShell"),
   cmdPaletteBtn: document.getElementById("cmdPaletteBtn"),
   focusModeBtn: document.getElementById("focusModeBtn"),
+  faultsToggleBtn: document.getElementById("faultsToggleBtn"),
+  faultsPopover: document.getElementById("faultsPopover"),
   layersBtn: document.getElementById("layersBtn"),
   layersPopover: document.getElementById("layersPopover"),
   hudTopStack: document.querySelector(".hud-top-stack"),
@@ -249,6 +254,21 @@ const dom = {
   envMinSoc: document.getElementById("envMinSoc"),
   envMaxSlew: document.getElementById("envMaxSlew"),
   satCards: document.getElementById("satCards"),
+  satInspectorPanel: document.getElementById("satInspectorPanel"),
+  inspSatId: document.getElementById("inspSatId"),
+  inspAlt: document.getElementById("inspAlt"),
+  inspCoords: document.getElementById("inspCoords"),
+  inspSocVal: document.getElementById("inspSocVal"),
+  inspSocBar: document.getElementById("inspSocBar"),
+  inspDvVal: document.getElementById("inspDvVal"),
+  inspDvBar: document.getElementById("inspDvBar"),
+  inspConj: document.getElementById("inspConj"),
+  inspSunMode: document.getElementById("inspSunMode"),
+  inspPwr: document.getElementById("inspPwr"),
+  inspNadir: document.getElementById("inspNadir"),
+  inspTemp: document.getElementById("inspTemp"),
+  inspFocusBtn: document.getElementById("inspFocusBtn"),
+  inspBoresightBtn: document.getElementById("inspBoresightBtn"),
   globeContainer: document.getElementById("globeContainer"),
   hudArm: document.getElementById("hudArm"),
   hudCloud: document.getElementById("hudCloud"),
@@ -336,9 +356,11 @@ const dom = {
   shareLinkBtn: document.getElementById("shareLinkBtn"),
   recClipBtn: document.getElementById("recClipBtn"),
   auditPanel: document.querySelector(".audit-panel"),
+  auditDetailDrawer: document.getElementById("auditDetailDrawer"),
   bplaneSection: document.getElementById("bplaneSection"),
   bplaneTitle: document.getElementById("bplaneTitle"),
   bplaneStatusTag: document.getElementById("bplaneStatusTag"),
+  clearEncounterBtn: document.getElementById("clearEncounterBtn"),
   bplaneActiveView: document.getElementById("bplaneActiveView"),
   bplaneSvgWrap: document.getElementById("bplaneSvgWrap"),
   bplaneStats: document.getElementById("bplaneStats"),
@@ -446,7 +468,10 @@ async function buildComplianceDossier() {
     ? Number(env.conjunction_floor_m)
     : Number(dom.envConjFloor ? dom.envConjFloor.value : DEFAULT_ENVELOPE.conjunction_floor_m);
   const solverBackend =
-    (state.activeSolution && state.activeSolution.solver_backend) ||
+    (state.activeEncounterSource &&
+      state.activeEncounterSource !== "sample_preview" &&
+      state.activeSolution &&
+      state.activeSolution.solver_backend) ||
     (bundle && bundle.backend) ||
     "qoco-socp";
   const latestVerdictSummary = latestVerdict
@@ -787,20 +812,32 @@ function renderBPlanePanel() {
     dom.bplaneEmptyCard.classList.remove("hidden");
     dom.bplaneStatusTag.className = "bplane-status-tag";
     dom.bplaneStatusTag.textContent = "STANDBY";
+    dom.bplaneStatusTag.title = "";
+    if (dom.clearEncounterBtn) dom.clearEncounterBtn.classList.add("hidden");
     if (dom.bplaneTitle) dom.bplaneTitle.textContent = "B-PLANE TARGET & TRADE SPACE";
     return;
   }
 
   dom.bplaneEmptyCard.classList.add("hidden");
   dom.bplaneActiveView.classList.remove("hidden");
+  if (dom.clearEncounterBtn) dom.clearEncounterBtn.classList.remove("hidden");
+  const isSyntheticSample =
+    state.activeEncounterSource === "sample_preview" || enc.data_origin === "SYNTHETIC SAMPLE";
   if (dom.bplaneTitle) {
-    const tag = state.activeEncounterSource === "tcas" ? "TCAS B-PLANE" : (enc.data_origin === "SYNTHETIC SAMPLE" ? "SAMPLE B-PLANE" : "CDM B-PLANE");
+    const tag = state.activeEncounterSource === "tcas" ? "TCAS B-PLANE" : (isSyntheticSample ? "SAMPLE B-PLANE" : "CDM B-PLANE");
     dom.bplaneTitle.textContent = tag;
   }
-  dom.bplaneStatusTag.className = `bplane-status-tag ${sol.cleared ? "cleared" : "alert"}`;
-  dom.bplaneStatusTag.textContent = sol.cleared
-    ? `CLEARED${sol.drag_scale > 1.001 ? ` · ${sol.drag_scale.toFixed(2)}×D` : ""}`
-    : "BELOW TARGET";
+  if (isSyntheticSample) {
+    dom.bplaneStatusTag.className = "bplane-status-tag sample";
+    dom.bplaneStatusTag.textContent = `SAMPLE · ${Math.round(sol.pre_miss_m)}M`;
+    dom.bplaneStatusTag.title = "Synthetic LEO sample conjunction (local B-plane preview)";
+  } else {
+    dom.bplaneStatusTag.className = `bplane-status-tag ${sol.cleared ? "cleared" : "alert"}`;
+    dom.bplaneStatusTag.textContent = sol.cleared
+      ? `CLEARED${sol.drag_scale > 1.001 ? ` · ${sol.drag_scale.toFixed(2)}×D` : ""}`
+      : "BELOW TARGET";
+    dom.bplaneStatusTag.title = "";
+  }
 
   const bp = projectToBPlane(enc);
   const scale2 = sol.drag_scale * sol.drag_scale;
@@ -950,6 +987,8 @@ async function loadEncounterBundleOnGlobe(encounter, solution, { preserveOffset 
 
   state.bundle = bundle;
   state.playing = false;
+  closeAuditDetail();
+  ensureDefaultSelectedSat(bundle);
   dom.playPauseBtn.textContent = "PLAY";
   dom.playPauseBtn.classList.remove("playing");
   dom.envIdTag.textContent = bundle.envelope.envelope_id;
@@ -1001,7 +1040,9 @@ function setLeadOrbits(nextLead, { immediate3d = false } = {}) {
   renderBPlanePanel();
   renderConsistencyAndSolver();
   refreshEncounterReceipt(state.activeEncounter, sol);
-  scheduleEncounterGlobeReload(immediate3d);
+  if (state.activeEncounterSource !== "sample_preview") {
+    scheduleEncounterGlobeReload(immediate3d);
+  }
 }
 
 async function activateEncounter(
@@ -1035,7 +1076,8 @@ async function activateEncounter(
   }
 }
 
-function clearEncounter() {
+function clearEncounter({ userDismissed = false } = {}) {
+  if (userDismissed) state.sampleDismissed = true;
   state.activeEncounter = null;
   state.activeEncounterSource = null;
   state.activeTradeSpace = null;
@@ -1043,6 +1085,7 @@ function clearEncounter() {
   state.activeReceipt = null;
   renderConsistencyAndSolver();
   renderBPlanePanel();
+  renderAuditStream();
 }
 
 function renderOmmSelectorPanel(catalog) {
@@ -1108,12 +1151,18 @@ async function handleOrbitalText(text, filename = "") {
   }
 }
 
-async function loadSyntheticSampleCdm() {
+async function loadSyntheticSampleCdm({ keepCurrentGlobe = false, silent = false } = {}) {
   const sample = createSampleCdmBundle();
   state.activeOmmCatalog = null;
+  if (!keepCurrentGlobe) state.sampleDismissed = false;
   renderOmmSelectorPanel(null);
-  await activateEncounter(sample.encounter, { source: "custom", keepCurrentGlobe: false });
-  showToast("SYNTHETIC SAMPLE CDM LOADED", "info");
+  await activateEncounter(sample.encounter, {
+    source: keepCurrentGlobe ? "sample_preview" : "custom",
+    keepCurrentGlobe,
+  });
+  if (!silent) {
+    showToast("SYNTHETIC SAMPLE CDM LOADED", "info");
+  }
 }
 
 function formatFreqMhz(hz) {
@@ -1662,6 +1711,8 @@ async function buildAndLoadCustomSwarm({ initialT = null } = {}) {
     state.scenario = "custom_swarm";
     state.bundle = bundle;
     state.playing = false;
+    closeAuditDetail();
+    ensureDefaultSelectedSat(bundle);
     dom.playPauseBtn.textContent = "PLAY";
     dom.playPauseBtn.classList.remove("playing");
     syncToggleControls();
@@ -1780,18 +1831,11 @@ function rollNumericText(el, nextText) {
   numericRollRafs.set(el, requestAnimationFrame(step));
 }
 
-async function copyShareLink() {
-  const hash = serializeHashState();
-  try {
-    window.history.replaceState(null, "", hash);
-  } catch {
-    window.location.hash = hash;
-  }
-  const fullUrl = window.location.href;
+async function copyTextToClipboard(text) {
   let copied = false;
   if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
     try {
-      await navigator.clipboard.writeText(fullUrl);
+      await navigator.clipboard.writeText(text);
       copied = true;
     } catch {
       copied = false;
@@ -1800,7 +1844,7 @@ async function copyShareLink() {
   if (!copied) {
     try {
       const ta = document.createElement("textarea");
-      ta.value = fullUrl;
+      ta.value = text;
       ta.setAttribute("readonly", "");
       ta.style.position = "fixed";
       ta.style.opacity = "0";
@@ -1812,6 +1856,17 @@ async function copyShareLink() {
       copied = false;
     }
   }
+  return copied;
+}
+
+async function copyShareLink() {
+  const hash = serializeHashState();
+  try {
+    window.history.replaceState(null, "", hash);
+  } catch {
+    window.location.hash = hash;
+  }
+  const copied = await copyTextToClipboard(window.location.href);
   if (dom.shareLinkBtn) {
     if (shareResetTimer) clearTimeout(shareResetTimer);
     const btn = dom.shareLinkBtn;
@@ -1834,9 +1889,9 @@ async function copyShareLink() {
       btn.classList.remove("copied");
       if (svg) svg.innerHTML = SHARE_ICON_MARKUP;
       if (label) {
-        label.textContent = "SHARE LINK";
+        label.textContent = "SHARE";
       } else if (!svg) {
-        btn.textContent = "SHARE LINK";
+        btn.textContent = "SHARE";
       }
       shareResetTimer = 0;
     }, 2000);
@@ -1914,7 +1969,7 @@ function recordSixSecondClip() {
     stream.getTracks().forEach((tr) => tr.stop());
     if (dom.recClipBtn) {
       dom.recClipBtn.classList.remove("recording");
-      dom.recClipBtn.textContent = "REC 6S CLIP";
+      dom.recClipBtn.textContent = "REC 6S";
       dom.recClipBtn.disabled = false;
     }
     showToast("RECORDING FAILED", "alert", 3000);
@@ -1926,7 +1981,7 @@ function recordSixSecondClip() {
     stream.getTracks().forEach((tr) => tr.stop());
     if (dom.recClipBtn) {
       dom.recClipBtn.classList.remove("recording");
-      dom.recClipBtn.textContent = "REC 6S CLIP";
+      dom.recClipBtn.textContent = "REC 6S";
       dom.recClipBtn.disabled = false;
     }
     if (!chunks.length) {
@@ -2265,12 +2320,14 @@ const globe = new GlobeController(dom.globeContainer, {
   onSelectSatellite: (satId) => {
     state.selectedSatId = satId;
     state.expandedSatId = satId;
-    renderSatCards(currentFrameIndex(state.t_s));
+    const idx = currentFrameIndex(state.t_s);
+    renderSatCards(idx);
+    renderSatInspector(idx, true);
   },
   onEngineReady: (engine, viewMode) => {
     const label = engine === "cesium" ? `CESIUM ${viewMode.toUpperCase()}` : `TACTICAL ${viewMode.toUpperCase()}`;
     dom.rendererBadge.textContent = label;
-    dom.toggleDimBtn.textContent = viewMode === "3d" ? "3D / 2D" : "2D / 3D";
+    dom.toggleDimBtn.textContent = viewMode === "3d" ? "3D/2D" : "2D/3D";
   },
   onSelectEonet: (eventId) => {
     const ev = (state.liveEonetEvents || []).find((item) => item.id === eventId);
@@ -2323,22 +2380,72 @@ function syncLayersPopover() {
   });
 }
 
-function positionLayersPopover() {
-  if (!dom.layersPopover || dom.layersPopover.hidden || !dom.layersBtn || !dom.hudTopStack) return;
-  const btnRect = dom.layersBtn.getBoundingClientRect();
+function syncFaultsBadge() {
+  if (!dom.faultsToggleBtn) return;
+  const count = state.faults.size;
+  dom.faultsToggleBtn.textContent = count > 0 ? `FAULTS (${count})` : "FAULTS";
+  dom.faultsToggleBtn.classList.toggle("has-active", count > 0);
+}
+
+function positionFaultsPopover() {
+  if (!dom.faultsPopover || dom.faultsPopover.hidden || !dom.faultsToggleBtn || !dom.hudTopStack) return;
+  if (window.innerWidth <= 1024) {
+    dom.faultsPopover.style.top = "";
+    dom.faultsPopover.style.left = "";
+    dom.faultsPopover.style.right = "";
+    return;
+  }
+  const btnRect = dom.faultsToggleBtn.getBoundingClientRect();
   const stackRect = dom.hudTopStack.getBoundingClientRect();
-  const popW = dom.layersPopover.offsetWidth || 184;
-  const top = Math.max(24, Math.round(btnRect.bottom - stackRect.top + 4));
+  const popW = dom.faultsPopover.offsetWidth || 176;
+  const top = Math.max(28, Math.round(btnRect.bottom - stackRect.top + 5));
   const desiredLeft = Math.round(btnRect.left - stackRect.left);
   const maxLeft = Math.max(0, Math.round(stackRect.width - popW));
+  dom.faultsPopover.style.top = `${top}px`;
+  dom.faultsPopover.style.left = `${Math.max(0, Math.min(desiredLeft, maxLeft))}px`;
+  dom.faultsPopover.style.right = "auto";
+}
+
+function setFaultsPopoverOpen(open) {
+  if (!dom.faultsPopover || !dom.faultsToggleBtn) return;
+  const next = Boolean(open);
+  if (next && dom.layersPopover && !dom.layersPopover.hidden) {
+    setLayersPopoverOpen(false);
+  }
+  dom.faultsPopover.hidden = !next;
+  dom.faultsToggleBtn.setAttribute("aria-expanded", next ? "true" : "false");
+  dom.faultsToggleBtn.classList.toggle("active", next);
+  if (next) positionFaultsPopover();
+}
+
+function positionLayersPopover() {
+  if (!dom.layersPopover || dom.layersPopover.hidden || !dom.layersBtn || !dom.hudTopStack) return;
+  if (window.innerWidth <= 1024) {
+    dom.layersPopover.style.top = "";
+    dom.layersPopover.style.left = "";
+    dom.layersPopover.style.right = "";
+    return;
+  }
+  const btnRect = dom.layersBtn.getBoundingClientRect();
+  const stackRect = dom.hudTopStack.getBoundingClientRect();
+  const stageRect = dom.viewportStage ? dom.viewportStage.getBoundingClientRect() : stackRect;
+  const popW = dom.layersPopover.offsetWidth || 184;
+  const popH = dom.layersPopover.offsetHeight || 220;
+  const maxTop = Math.max(36, Math.round(stageRect.height - popH - 44));
+  const top = Math.max(36, Math.min(Math.round(btnRect.top - stackRect.top), maxTop));
+  const leftOfDock = Math.round(btnRect.left - stackRect.left - popW - 8);
+  const maxLeft = Math.max(0, Math.round(stackRect.width - popW));
   dom.layersPopover.style.top = `${top}px`;
-  dom.layersPopover.style.left = `${Math.max(0, Math.min(desiredLeft, maxLeft))}px`;
+  dom.layersPopover.style.left = `${Math.max(0, Math.min(leftOfDock, maxLeft))}px`;
   dom.layersPopover.style.right = "auto";
 }
 
 function setLayersPopoverOpen(open) {
   if (!dom.layersPopover || !dom.layersBtn) return;
   const next = Boolean(open);
+  if (next && dom.faultsPopover && !dom.faultsPopover.hidden) {
+    setFaultsPopoverOpen(false);
+  }
   if (next) syncLayersPopover();
   dom.layersPopover.hidden = !next;
   dom.layersBtn.setAttribute("aria-expanded", next ? "true" : "false");
@@ -2354,6 +2461,7 @@ function setLayerState(key, enabled) {
     refreshGanttWindows();
   }
   updateOverlayHud();
+  syncInspectorBoresightBtn();
   return actual;
 }
 
@@ -2422,9 +2530,18 @@ function handleCameraHotkey(hotkeyId) {
 }
 
 function handleEscapeFallback() {
+  if (dom.faultsPopover && !dom.faultsPopover.hidden) {
+    setFaultsPopoverOpen(false);
+    if (dom.faultsToggleBtn) dom.faultsToggleBtn.focus();
+    return;
+  }
   if (dom.layersPopover && !dom.layersPopover.hidden) {
     setLayersPopoverOpen(false);
     if (dom.layersBtn) dom.layersBtn.focus();
+    return;
+  }
+  if (dom.auditDetailDrawer && !dom.auditDetailDrawer.hidden) {
+    closeAuditDetail();
     return;
   }
   if (dom.mobileConsoleNav && !dom.mobileConsoleNav.hidden) {
@@ -2458,7 +2575,9 @@ function buildPaletteItems() {
           state.selectedSatId = spec.sat_id;
           state.expandedSatId = spec.sat_id;
           globe.focusSatellite(spec.sat_id);
-          renderSatCards(currentFrameIndex(state.t_s));
+          const idx = currentFrameIndex(state.t_s);
+          renderSatCards(idx);
+          renderSatInspector(idx, true);
         },
       });
     }
@@ -2685,7 +2804,9 @@ function updateOverlayHud() {
               state.selectedSatId = dst;
               state.expandedSatId = dst;
               globe.focusSatellite(dst);
-              renderSatCards(currentFrameIndex(state.t_s));
+              const idx = currentFrameIndex(state.t_s);
+              renderSatCards(idx);
+              renderSatInspector(idx, true);
             }
           });
           frag.appendChild(chip);
@@ -2729,6 +2850,7 @@ function updateOverlayHud() {
       }
     }
   }
+  syncInspectorBoresightBtn();
 }
 
 function pickInterestingStartT(bundle) {
@@ -2814,24 +2936,192 @@ function renderScrubberTicks(bundle) {
   dom.scrubberTicks.replaceChildren(frag);
 }
 
+function getInspectedSatId() {
+  const specs = state.bundle && Array.isArray(state.bundle.sat_specs) ? state.bundle.sat_specs : [];
+  if (!specs.length) return state.selectedSatId || "OPT-1";
+  if (state.selectedSatId && specs.some((s) => s.sat_id === state.selectedSatId)) {
+    return state.selectedSatId;
+  }
+  if (specs.some((s) => s.sat_id === "OPT-1")) return "OPT-1";
+  return specs[0].sat_id;
+}
+
+function ensureDefaultSelectedSat(bundle) {
+  const specs = bundle && Array.isArray(bundle.sat_specs) ? bundle.sat_specs : [];
+  if (!specs.length) return;
+  if (!state.selectedSatId || !specs.some((s) => s.sat_id === state.selectedSatId)) {
+    state.selectedSatId = specs.some((s) => s.sat_id === "OPT-1") ? "OPT-1" : specs[0].sat_id;
+  }
+  state.lastInspectorSig = "";
+}
+
+function formatRoleBadge(role) {
+  const raw = String(role || "SPACECRAFT").toUpperCase();
+  if (raw === "OPTICAL_IMAGER") return "OPTICAL";
+  if (raw === "SAR_SCOUT") return "SAR SCOUT";
+  if (raw === "RF_SCOUT") return "RF SCOUT";
+  if (raw === "COMPUTE_NODE") return "COMPUTE";
+  return raw.replaceAll("_", " ");
+}
+
+function formatModeShort(mode) {
+  if (mode === "NOMINAL") return "NOM";
+  if (mode === "SLEWING") return "SLW";
+  if (mode === "IMAGING") return "IMG";
+  if (mode === "SAFE_HOLD") return "HOLD";
+  return String(mode || "--");
+}
+
+function interpolateSatTelemetry(bundle, satId, t_s, frameIdx) {
+  const tl = bundle && Array.isArray(bundle.timeline) ? bundle.timeline : [];
+  if (!tl.length) return null;
+  const f0 = tl[frameIdx];
+  const s0 = f0 && f0.sats ? f0.sats[satId] : null;
+  if (!s0) return null;
+  const f1 = tl[frameIdx + 1];
+  const s1 = f1 && f1.sats ? f1.sats[satId] : null;
+  if (!s1 || !Number.isFinite(f1.t_s) || f1.t_s <= f0.t_s) return s0;
+  const alpha = Math.max(0, Math.min(1, (t_s - f0.t_s) / (f1.t_s - f0.t_s)));
+  if (alpha <= 0.001) return s0;
+  let dLon = s1.lon_deg - s0.lon_deg;
+  if (dLon > 180) dLon -= 360;
+  if (dLon < -180) dLon += 360;
+  let lon = s0.lon_deg + dLon * alpha;
+  if (lon > 180) lon -= 360;
+  if (lon < -180) lon += 360;
+  return {
+    ...s0,
+    lat_deg: s0.lat_deg + (s1.lat_deg - s0.lat_deg) * alpha,
+    lon_deg: lon,
+    alt_km: s0.alt_km + (s1.alt_km - s0.alt_km) * alpha,
+    soc_pct: s0.soc_pct + (s1.soc_pct - s0.soc_pct) * alpha,
+    dv_remaining_ms: s0.dv_remaining_ms + (s1.dv_remaining_ms - s0.dv_remaining_ms) * alpha,
+    off_nadir_deg: s0.off_nadir_deg + (s1.off_nadir_deg - s0.off_nadir_deg) * alpha,
+    sun_angle_deg: s0.sun_angle_deg + (s1.sun_angle_deg - s0.sun_angle_deg) * alpha,
+    temp_c: s0.temp_c + (s1.temp_c - s0.temp_c) * alpha,
+  };
+}
+
+function syncInspectorBoresightBtn() {
+  if (!dom.inspBoresightBtn) return;
+  const satId = getInspectedSatId();
+  const active = Boolean(state.layers.boresight && state.relativeTargetId === satId);
+  dom.inspBoresightBtn.classList.toggle("active", active);
+  dom.inspBoresightBtn.setAttribute("aria-pressed", active ? "true" : "false");
+  dom.inspBoresightBtn.textContent = active ? "EXIT POV" : "SENSOR POV";
+}
+
+function renderSatInspector(frameIdx, force = false) {
+  if (!dom.satInspectorPanel || !state.bundle || !state.bundle.timeline.length) return;
+  const bundle = state.bundle;
+  const satId = getInspectedSatId();
+  if (!satId) return;
+  const spec = (bundle.sat_specs || []).find((s) => s.sat_id === satId);
+  const st = interpolateSatTelemetry(bundle, satId, state.t_s, frameIdx);
+  if (!st) return;
+
+  const env = bundle.envelope || DEFAULT_ENVELOPE;
+  const latStr = `${Math.abs(st.lat_deg).toFixed(2)}°${st.lat_deg >= 0 ? "N" : "S"}`;
+  const lonStr = `${Math.abs(st.lon_deg).toFixed(1)}°${st.lon_deg >= 0 ? "E" : "W"}`;
+  const altStr = `${Number(st.alt_km).toFixed(1)} km`;
+  const coordsStr = `${latStr} ${lonStr}`;
+  const socPct = Math.max(0, Math.min(100, Number(st.soc_pct)));
+  const socStr = `${socPct.toFixed(1)}%`;
+  const maxDv = Number(spec && spec.propellant_dv_ms) > 0 ? Number(spec.propellant_dv_ms) : 15;
+  const dvVal = Math.max(0, Number(st.dv_remaining_ms));
+  const dvPct = Math.max(0, Math.min(100, (dvVal / maxDv) * 100));
+  const dvStr = `${dvVal.toFixed(1)} m/s`;
+  const conjStr =
+    st.min_conjunction_dist_m >= 1e7
+      ? "CLR"
+      : `${Math.round(st.min_conjunction_dist_m).toLocaleString("en-US")} m`;
+  const sunPart = st.in_eclipse ? "ECL" : `${Math.round(st.sun_angle_deg)}°`;
+  const modeShort = formatModeShort(st.mode);
+  const sunModeStr = `${sunPart} · ${modeShort}`;
+  const pwrStr = st.in_eclipse ? "0W ECL" : `${estSolarInputW(st)}W`;
+  const nadirStr = `${Number(st.off_nadir_deg).toFixed(1)}°`;
+  const tempStr = `${Number(st.temp_c).toFixed(1)}°C`;
+
+  const sig = `${satId}|${altStr}|${coordsStr}|${socStr}|${dvStr}|${conjStr}|${sunModeStr}|${pwrStr}|${nadirStr}|${tempStr}`;
+  if (!force && sig === state.lastInspectorSig) return;
+  state.lastInspectorSig = sig;
+
+  const roleLabel = formatRoleBadge(spec && spec.role);
+  if (dom.inspSatId) dom.inspSatId.textContent = `${satId} · ${roleLabel}`;
+  if (dom.inspAlt) dom.inspAlt.textContent = altStr;
+  if (dom.inspCoords) dom.inspCoords.textContent = coordsStr;
+
+  const socClass = socPct <= env.min_soc_pct + 5 ? "critical" : socPct < 45 ? "low" : "";
+  if (dom.inspSocVal) {
+    dom.inspSocVal.textContent = socStr;
+    dom.inspSocVal.className = `insp-val${socClass === "critical" ? " alert" : socClass === "low" ? " warn" : " ok"}`;
+  }
+  if (dom.inspSocBar) {
+    dom.inspSocBar.style.width = `${socPct.toFixed(1)}%`;
+    dom.inspSocBar.className = `insp-bar-fill${socClass ? ` ${socClass}` : ""}`;
+  }
+
+  const dvClass = dvVal <= env.min_dv_reserve_ms ? "critical" : dvVal <= env.min_dv_reserve_ms * 1.5 ? "low" : "cyan";
+  if (dom.inspDvVal) {
+    dom.inspDvVal.textContent = dvStr;
+    dom.inspDvVal.className = `insp-val${dvClass === "critical" ? " alert" : dvClass === "low" ? " warn" : ""}`;
+  }
+  if (dom.inspDvBar) {
+    dom.inspDvBar.style.width = `${dvPct.toFixed(1)}%`;
+    dom.inspDvBar.className = `insp-bar-fill ${dvClass}`;
+  }
+
+  const conjClass =
+    st.min_conjunction_dist_m < env.conjunction_floor_m
+      ? "alert"
+      : st.min_conjunction_dist_m < env.conjunction_floor_m * 1.8
+        ? "warn"
+        : "ok";
+  if (dom.inspConj) {
+    dom.inspConj.textContent = conjStr;
+    dom.inspConj.className = `insp-val ${conjClass}`;
+  }
+
+  const sunClass =
+    st.mode === "SAFE_HOLD"
+      ? "alert"
+      : st.in_eclipse || st.sun_angle_deg < env.sun_keepout_half_angle_deg + 8
+        ? "warn"
+        : st.mode === "IMAGING"
+          ? "cyan"
+          : "";
+  if (dom.inspSunMode) {
+    dom.inspSunMode.textContent = sunModeStr;
+    dom.inspSunMode.className = `insp-val${sunClass ? ` ${sunClass}` : ""}`;
+  }
+  if (dom.inspPwr) {
+    dom.inspPwr.textContent = pwrStr;
+    dom.inspPwr.className = st.in_eclipse ? "warn" : "";
+  }
+  if (dom.inspNadir) dom.inspNadir.textContent = nadirStr;
+  if (dom.inspTemp) dom.inspTemp.textContent = tempStr;
+  syncInspectorBoresightBtn();
+}
+
 function renderSatCards(frameIdx) {
   const bundle = state.bundle;
   if (!bundle || !bundle.timeline.length) return;
   const frame = bundle.timeline[frameIdx];
   const env = bundle.envelope;
+  const activeSatId = getInspectedSatId();
 
   const frag = document.createDocumentFragment();
   for (const spec of bundle.sat_specs) {
     const st = frame.sats[spec.sat_id];
     if (!st) continue;
     const isScout = spec.role !== "OPTICAL_IMAGER";
-    const isExpanded = spec.sat_id === state.expandedSatId;
+    const isSelected = spec.sat_id === activeSatId;
     const card = document.createElement("div");
     card.className = "sat-card";
     card.setAttribute("role", "button");
-    card.setAttribute("aria-expanded", isExpanded ? "true" : "false");
+    card.setAttribute("aria-pressed", isSelected ? "true" : "false");
     card.tabIndex = 0;
-    if (spec.sat_id === state.selectedSatId) card.classList.add("selected");
+    if (isSelected) card.classList.add("selected");
     if (st.mode === "SAFE_HOLD" || st.seu_active) card.classList.add("safe-hold");
 
     const socClass = st.soc_pct <= env.min_soc_pct + 5 ? "critical" : st.soc_pct < 45 ? "low" : "";
@@ -2841,8 +3131,6 @@ function renderSatCards(frameIdx) {
         : st.min_conjunction_dist_m >= 10000
           ? `${Math.round(st.min_conjunction_dist_m / 1000)}km`
           : `${Math.round(st.min_conjunction_dist_m)}m`;
-    const conjFullStr =
-      st.min_conjunction_dist_m >= 1e7 ? "CLEAR" : `${Math.round(st.min_conjunction_dist_m)}m`;
     const conjClass =
       st.min_conjunction_dist_m < env.conjunction_floor_m
         ? "alert"
@@ -2856,37 +3144,13 @@ function renderSatCards(frameIdx) {
         ? "CMP"
         : spec.role.replace("_SCOUT", "")
       : "OPT";
-    const modeShort =
-      st.mode === "NOMINAL"
-        ? "NOM"
-        : st.mode === "SLEWING"
-          ? "SLW"
-          : st.mode === "IMAGING"
-            ? "IMG"
-            : st.mode === "SAFE_HOLD"
-              ? "HOLD"
-              : st.mode;
+    const modeShort = formatModeShort(st.mode);
 
     const modeBadgeHtml = st.in_eclipse
       ? (st.mode === "NOMINAL"
           ? `<span class="mode-badge ECLIPSE">ECLIPSE</span>`
           : `<span class="mode-badge ECLIPSE">ECLIPSE</span><span class="mode-badge ${escapeHtml(st.mode)}">${escapeHtml(modeShort)}</span>`)
       : `<span class="mode-badge ${escapeHtml(st.mode)}">${escapeHtml(modeShort)}</span>`;
-    const pwrText = st.in_eclipse ? "0 W · ECLIPSE" : `EST ${estSolarInputW(st)} W`;
-
-    const expandedHtml = isExpanded
-      ? `
-        <div class="sat-grid mono">
-          <div class="sat-metric"><span>dV REM</span><b>${st.dv_remaining_ms.toFixed(2)} m/s</b></div>
-          <div class="sat-metric"><span>OFF-NADIR</span><b>${st.off_nadir_deg.toFixed(1)}°</b></div>
-          <div class="sat-metric"><span>SUN ANG</span><b class="${sunClass}">${escapeHtml(sunText)}</b></div>
-          <div class="sat-metric"><span>PWR</span><b class="${st.in_eclipse ? "warn" : ""}">${escapeHtml(pwrText)}</b></div>
-          <div class="sat-metric"><span>TEMP</span><b>${st.temp_c.toFixed(1)}°C</b></div>
-          <div class="sat-metric"><span>MIN CONJ</span><b class="${conjClass}">${escapeHtml(conjFullStr)}</b></div>
-          <div class="sat-metric"><span>POS</span><b>${st.lat_deg.toFixed(1)}°,${st.lon_deg.toFixed(0)}°</b></div>
-        </div>
-      `
-      : "";
 
     card.innerHTML = `
       <div class="sat-line1">
@@ -2906,16 +3170,14 @@ function renderSatCards(frameIdx) {
         <span class="sat-inline-kv">CONJ <b class="${conjClass}">${escapeHtml(conjStr)}</b></span>
         <span class="sat-inline-kv"><b class="${sunClass}">${escapeHtml(sunText)}</b></span>
       </div>
-      ${expandedHtml}
     `;
     const activateCard = () => {
-      const collapseSame = state.selectedSatId === spec.sat_id && state.expandedSatId === spec.sat_id;
       state.selectedSatId = spec.sat_id;
-      state.expandedSatId = collapseSame ? null : spec.sat_id;
-      if (!collapseSame) {
-        globe.focusSatellite(spec.sat_id);
-      }
-      renderSatCards(currentFrameIndex(state.t_s));
+      state.expandedSatId = spec.sat_id;
+      globe.focusSatellite(spec.sat_id);
+      const idx = currentFrameIndex(state.t_s);
+      renderSatCards(idx);
+      renderSatInspector(idx, true);
     };
     card.addEventListener("click", activateCard);
     card.addEventListener("keydown", (e) => {
@@ -2928,6 +3190,103 @@ function renderSatCards(frameIdx) {
     frag.appendChild(card);
   }
   dom.satCards.replaceChildren(frag);
+}
+
+function isSameVerdict(a, b) {
+  if (!a || !b) return false;
+  if (a.proposal_id && b.proposal_id) return a.proposal_id === b.proposal_id;
+  return a.audit_hash_sha256 === b.audit_hash_sha256 && a.t_s === b.t_s && a.sat_id === b.sat_id;
+}
+
+function closeAuditDetail() {
+  state.selectedAuditVerdict = null;
+  if (dom.auditDetailDrawer) {
+    dom.auditDetailDrawer.hidden = true;
+    dom.auditDetailDrawer.innerHTML = "";
+  }
+  if (dom.auditPanel) {
+    dom.auditPanel.classList.remove("has-drawer");
+  }
+  if (dom.auditList) {
+    dom.auditList.querySelectorAll(".audit-row.is-inspected").forEach((el) => {
+      el.classList.remove("is-inspected");
+    });
+  }
+}
+
+function openAuditDetail(verdict) {
+  if (!verdict || !dom.auditDetailDrawer) return;
+  state.selectedAuditVerdict = verdict;
+  const fullHash = String(verdict.audit_hash_sha256 || "");
+  const codes = Array.isArray(verdict.violated_codes) ? verdict.violated_codes : [];
+  const codesMarkup = codes.length
+    ? `<div class="audit-codes">${codes
+        .map((c) => {
+          const severe = c === "WATCHDOG_SEU_SAFE_HOLD" || c === "CONJUNCTION_CORRIDOR" || c === "SUN_KEEPOUT_CONE";
+          return `<span class="code-pill ${severe ? "severe" : ""}">${escapeHtml(c)}</span>`;
+        })
+        .join("")}</div>`
+    : `<b class="ok">NONE</b>`;
+  const dvMs = Number.isFinite(Number(verdict.issued_dv_ms)) ? `${Number(verdict.issued_dv_ms).toFixed(3)} m/s` : "--";
+  const solveMs = Number.isFinite(Number(verdict.solve_ms)) ? `${Number(verdict.solve_ms).toFixed(4)} ms` : "--";
+  const tLabel = Number.isFinite(Number(verdict.t_s)) ? formatElapsed(verdict.t_s) : "TCA";
+
+  dom.auditDetailDrawer.innerHTML = `
+    <div class="audit-drawer-head">
+      <span class="audit-drawer-title">VERDICT INSPECTOR</span>
+      <span class="dec-badge ${escapeHtml(verdict.decision || "APPROVED")}">${escapeHtml(verdict.decision || "--")}</span>
+      <button type="button" id="auditDetailCloseBtn" class="audit-drawer-close" aria-label="Close verdict inspector">&times;</button>
+    </div>
+    <div class="audit-drawer-grid">
+      <div class="audit-drawer-kv">
+        <span>PROPOSAL ID</span>
+        <b title="${escapeHtml(verdict.proposal_id || "--")}">${escapeHtml(verdict.proposal_id || "LOCAL-BPLANE")}</b>
+      </div>
+      <div class="audit-drawer-kv">
+        <span>SPACECRAFT · TIME</span>
+        <b>${escapeHtml(`${verdict.sat_id || "--"} · ${tLabel}`)}</b>
+      </div>
+      <div class="audit-drawer-kv">
+        <span>ISSUED MODE</span>
+        <b>${escapeHtml(verdict.issued_mode || "--")}</b>
+      </div>
+      <div class="audit-drawer-kv">
+        <span>ISSUED ΔV · SOLVE</span>
+        <b>${escapeHtml(`${dvMs} · ${solveMs}`)}</b>
+      </div>
+      <div class="audit-drawer-kv full">
+        <span>VIOLATED CODES</span>
+        ${codesMarkup}
+      </div>
+    </div>
+    <div class="audit-drawer-hash-row">
+      <span class="audit-drawer-hash" title="${escapeHtml(fullHash || "Unavailable")}">${escapeHtml(fullHash ? `SHA256 ${fullHash.slice(0, 22)}…` : "SHA256 UNAVAILABLE")}</span>
+      <button type="button" id="copyVerdictHashBtn" class="audit-copy-btn mono"${fullHash ? "" : " disabled"}>COPY SHA-256</button>
+    </div>
+  `;
+  dom.auditDetailDrawer.hidden = false;
+  if (dom.auditPanel) {
+    dom.auditPanel.classList.add("has-drawer");
+  }
+  const closeBtn = document.getElementById("auditDetailCloseBtn");
+  if (closeBtn) {
+    closeBtn.addEventListener("click", () => closeAuditDetail());
+  }
+  const copyBtn = document.getElementById("copyVerdictHashBtn");
+  if (copyBtn && fullHash) {
+    copyBtn.addEventListener("click", async () => {
+      const ok = await copyTextToClipboard(fullHash);
+      copyBtn.textContent = ok ? "COPIED" : "COPY FAILED";
+      copyBtn.classList.toggle("copied", ok);
+      showToast(ok ? `COPIED SHA-256 ${fullHash.slice(0, 10)}…` : "CLIPBOARD UNAVAILABLE", ok ? "info" : "warn");
+      setTimeout(() => {
+        if (copyBtn.isConnected) {
+          copyBtn.textContent = "COPY SHA-256";
+          copyBtn.classList.remove("copied");
+        }
+      }, 1800);
+    });
+  }
 }
 
 function renderAuditStream() {
@@ -2965,11 +3324,23 @@ function renderAuditStream() {
           ? String(state.activeReceipt.digest_sha256_hex)
           : "";
       const hashLabel = fullHash ? fullHash.slice(0, 12) : "LOCAL";
+      const syntheticVerdict = {
+        proposal_id: "BPLANE-SOCP-LOCAL",
+        sat_id: satId,
+        t_s: hasTca ? tcaS : 0,
+        decision,
+        issued_mode: state.activeSolution.cleared ? "AVOIDANCE_BURN" : "ALERT",
+        issued_dv_ms: state.activeSolution.dv_mag_ms,
+        solve_ms: state.activeSolution.solve_ms ?? 0,
+        violated_codes: [codeLabel],
+        audit_hash_sha256: fullHash,
+      };
       const row = document.createElement("div");
       row.className = "audit-row";
       row.setAttribute("role", "button");
       row.tabIndex = 0;
       if (hasTca && Math.abs(tcaS - state.t_s) <= 30) row.classList.add("current");
+      if (isSameVerdict(syntheticVerdict, state.selectedAuditVerdict)) row.classList.add("is-inspected");
       row.innerHTML = `
         <div class="audit-row-top">
           <span class="audit-t">${escapeHtml(timeLabel)}</span>
@@ -2980,7 +3351,9 @@ function renderAuditStream() {
         <div class="audit-codes"><span class="code-pill ${state.activeSolution.cleared ? "" : "severe"}">${escapeHtml(codeLabel)}</span></div>
       `;
       const activateRow = () => {
+        openAuditDetail(syntheticVerdict);
         if (hasTca) seekTo(tcaS);
+        else renderAuditStream();
       };
       row.addEventListener("click", activateRow);
       row.addEventListener("keydown", (e) => {
@@ -3011,6 +3384,7 @@ function renderAuditStream() {
     row.setAttribute("role", "button");
     row.tabIndex = 0;
     if (Math.abs(v.t_s - state.t_s) <= 30) row.classList.add("current");
+    if (isSameVerdict(v, state.selectedAuditVerdict)) row.classList.add("is-inspected");
 
     const codesHtml = v.violated_codes
       .map((c) => {
@@ -3032,8 +3406,10 @@ function renderAuditStream() {
     const activateAudit = () => {
       state.selectedSatId = v.sat_id;
       state.expandedSatId = v.sat_id;
+      openAuditDetail(v);
       seekTo(v.t_s);
       globe.focusSatellite(v.sat_id);
+      renderSatInspector(currentFrameIndex(state.t_s), true);
     };
     row.addEventListener("click", activateAudit);
     row.addEventListener("keydown", (e) => {
@@ -3121,6 +3497,7 @@ function updateHudAndTime(force = false) {
     renderAuditStream();
   }
 
+  renderSatInspector(fIdx, force);
   syncTcasHandshakeHighlight();
   if (gantt) gantt.updateTime(state.t_s);
   globe.setTime(state.t_s);
@@ -3168,6 +3545,7 @@ function syncToggleControls() {
     b.classList.toggle("active", active);
     b.setAttribute("aria-pressed", active ? "true" : "false");
   });
+  syncFaultsBadge();
 }
 
 function resolveStaticBundlePathFor(scenario, arm, faults, fdirReplay) {
@@ -3307,6 +3685,8 @@ async function runSimulation({
 
     state.bundle = bundle;
     state.playing = false;
+    closeAuditDetail();
+    ensureDefaultSelectedSat(bundle);
     dom.playPauseBtn.textContent = "PLAY";
     dom.playPauseBtn.classList.remove("playing");
     dom.envIdTag.textContent = bundle.envelope.envelope_id;
@@ -3325,7 +3705,7 @@ async function runSimulation({
       } else {
         clearEncounter();
       }
-    } else {
+    } else if (state.activeEncounterSource !== "sample_preview") {
       clearEncounter();
     }
     syncScenarioUi(bundle);
@@ -3406,6 +3786,18 @@ function bindEvents() {
     dom.cmdPaletteBtn.addEventListener("click", () => palette.toggle());
   }
 
+  if (dom.faultsToggleBtn && dom.faultsPopover) {
+    dom.faultsToggleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setFaultsPopoverOpen(dom.faultsPopover.hidden);
+    });
+    document.addEventListener("click", (e) => {
+      if (dom.faultsPopover.hidden) return;
+      if (dom.faultsPopover.contains(e.target) || dom.faultsToggleBtn.contains(e.target)) return;
+      setFaultsPopoverOpen(false);
+    });
+  }
+
   if (dom.layersBtn && dom.layersPopover) {
     dom.layersBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -3415,6 +3807,57 @@ function bindEvents() {
       if (dom.layersPopover.hidden) return;
       if (dom.layersPopover.contains(e.target) || dom.layersBtn.contains(e.target)) return;
       setLayersPopoverOpen(false);
+    });
+  }
+
+  if (dom.inspFocusBtn) {
+    dom.inspFocusBtn.addEventListener("click", () => {
+      const satId = getInspectedSatId();
+      if (!satId) return;
+      if (state.layers.boresight) setLayerState("boresight", false);
+      state.selectedSatId = satId;
+      globe.focusSatellite(satId);
+      const idx = currentFrameIndex(state.t_s);
+      renderSatCards(idx);
+      renderSatInspector(idx, true);
+    });
+  }
+
+  if (dom.inspBoresightBtn) {
+    dom.inspBoresightBtn.addEventListener("click", () => {
+      const satId = getInspectedSatId();
+      if (!satId) return;
+      const alreadyActiveForSat = Boolean(state.layers.boresight && state.relativeTargetId === satId);
+      if (alreadyActiveForSat) {
+        setLayerState("boresight", false);
+        globe.setViewPreset(state.viewPreset || "equatorial");
+      } else {
+        state.selectedSatId = satId;
+        state.relativeTargetId = satId;
+        if (
+          dom.relativeTargetSelect &&
+          Array.from(dom.relativeTargetSelect.options).some((opt) => opt.value === satId)
+        ) {
+          dom.relativeTargetSelect.value = satId;
+          dom.relativeTargetSelect.title = satId;
+        }
+        if (state.referenceFrame === "RIC") {
+          state.referenceFrame = "FIXED";
+          syncFrameButtons();
+          globe.setReferenceFrame("FIXED", satId);
+        } else {
+          globe.relativeTargetId = satId;
+        }
+        setLayerState("boresight", true);
+      }
+      syncInspectorBoresightBtn();
+    });
+  }
+
+  if (dom.clearEncounterBtn) {
+    dom.clearEncounterBtn.addEventListener("click", () => {
+      clearEncounter({ userDismissed: true });
+      showToast("CONJUNCTION CLEARED", "info");
     });
   }
 
@@ -3811,6 +4254,7 @@ function bindEvents() {
   window.addEventListener("resize", () => {
     globe.resize();
     positionLayersPopover();
+    positionFaultsPopover();
   });
 }
 
@@ -3860,6 +4304,7 @@ if (hashState) {
 }
 if (dom.auditPanel) dom.auditPanel.dataset.auditView = state.auditViewMode;
 syncLayersPopover();
+syncFaultsBadge();
 updateApiModeBadge();
 bindEvents();
 fetchBenchmark();
@@ -3876,6 +4321,10 @@ runSimulation({
   initialFrame: hashState && hashState.referenceFrame ? hashState.referenceFrame : null,
   initialTarget: hashState && hashState.relativeTargetId ? hashState.relativeTargetId : null,
   initialLead: hashState && hashState.leadOrbits !== undefined ? hashState.leadOrbits : null,
+}).then(() => {
+  if (state.scenario === "swarm" && !state.activeEncounter && !state.sampleDismissed) {
+    loadSyntheticSampleCdm({ keepCurrentGlobe: true, silent: true });
+  }
 });
 if (hashState && hashState.dataMode === "live") {
   enterLiveOrbitMode();
