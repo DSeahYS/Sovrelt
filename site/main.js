@@ -1,5 +1,5 @@
 import { copyTextWithFallback } from "./shell.js";
-import { initHeroBlueprint } from "./hero-blueprint.js";
+import { initHeroWebGL } from "./hero-webgl.js";
 
 const CAP_LABELS = [
   "INSTRUMENT // 01 CONVEX RTA CHOKEPOINT",
@@ -527,7 +527,8 @@ setupCapabilitiesShowcase();
 setupRtaChokepointDiagram();
 hydrateFlatSatPill();
 
-const heroCtrl = initHeroBlueprint();
+const heroStage = document.getElementById("heroStage");
+const heroCtrl = initHeroWebGL(heroStage || "heroGlobe");
 const cleanupScroll = setupScrollBindings(heroCtrl);
 
 window.addEventListener("pagehide", () => {

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-surface="paper">
+<html lang="en" data-surface="void">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -79,68 +79,77 @@
 
   <main id="top">
     <section class="hero" id="hero" aria-labelledby="heroHeading">
-      <div class="container">
-        <div class="hero-grid">
-          <div class="hero-copy">
-            <p class="hero-eyebrow mono">Export-Transparent · Non-US-Origin · SGCA-Compliant</p>
-            <h1 id="heroHeading" class="hero-title"><span class="hero-line-solid">Runtime assurance</span><span class="hero-line-sub">for autonomous spacecraft.</span></h1>
-            <p class="hero-subhead">
-              Deterministic verification chokepoint between untrusted AI planners and flight actuators,
-              built in Singapore to complement ST Engineering, ZES, Aliena, Digantara, and NSAS missions.
-            </p>
+      <div id="heroStage" class="hero-stage">
+        <img
+          class="hero-earth-bg"
+          src="./assets/hero-earth-limb.webp"
+          alt=""
+          aria-hidden="true"
+          fetchpriority="high"
+          decoding="async"
+        />
+        <canvas id="heroGlobe" class="hero-canvas" aria-label="Interactive orbital constellation above Southeast Asia"></canvas>
+      </div>
+      <div class="hero-scrim" aria-hidden="true"></div>
 
-            <dl class="hero-kpis" aria-label="Runtime assurance summary metrics">
-              <div class="hero-kpi">
-                <dt class="hero-kpi-label">Dynamic Heap</dt>
-                <dd class="hero-kpi-value">
-                  <strong>0 B</strong>
-                  <span class="hero-kpi-note mono">nm -u static C11 · ARM soak pending</span>
-                </dd>
-              </div>
-              <div class="hero-kpi">
-                <dt class="hero-kpi-label">Multi-Threat SOCP P99</dt>
-                <dd class="hero-kpi-value">
-                  <span class="hero-kpi-val-row">
-                    <strong>0.41 ms</strong>
-                    <span class="flatsat-pill mono" id="flatsatTelemetryPill" hidden></span>
-                  </span>
-                  <span class="hero-kpi-note mono">desktop AMD64 ref · ARM soak pending</span>
-                </dd>
-              </div>
-              <div class="hero-kpi">
-                <dt class="hero-kpi-label">Shield-Active Violations</dt>
-                <dd class="hero-kpi-value">
-                  <strong>0</strong>
-                  <span class="hero-kpi-note mono">300 seeded runs · Prio 90 isolation</span>
-                </dd>
-              </div>
-            </dl>
+      <div class="hero-content">
+        <div class="hero-copy">
+          <p class="hero-eyebrow mono">Export-Transparent · Non-US-Origin · SGCA-Compliant</p>
+          <h1 id="heroHeading" class="hero-title"><span class="hero-line-solid">Runtime assurance</span><span class="hero-line-sub">for autonomous spacecraft.</span></h1>
+          <p class="hero-subhead">
+            Deterministic verification chokepoint between untrusted AI planners and flight actuators,
+            built in Singapore to complement ST Engineering, ZES, Aliena, Digantara, and NSAS missions.
+          </p>
 
-            <div class="hero-actions">
-              <a class="btn btn-primary" href="./lab/">
-                <span>Launch Safety Lab</span>
-                <svg class="btn-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 4l8 8"/><path d="M6 12h6V6"/></svg>
-              </a>
-              <a class="btn btn-secondary" href="#systems">
-                <span>Explore architecture</span>
-                <svg class="btn-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 12l8-8"/><path d="M6 4h6v6"/></svg>
-              </a>
+          <dl class="hero-kpis" aria-label="Runtime assurance summary metrics">
+            <div class="hero-kpi">
+              <dt class="hero-kpi-label">Dynamic Heap</dt>
+              <dd class="hero-kpi-value">
+                <strong>0 B</strong>
+                <span class="hero-kpi-note mono">nm -u static C11 · ARM soak pending</span>
+              </dd>
             </div>
+            <div class="hero-kpi">
+              <dt class="hero-kpi-label">Multi-Threat SOCP P99</dt>
+              <dd class="hero-kpi-value">
+                <span class="hero-kpi-val-row">
+                  <strong>0.41 ms</strong>
+                  <span class="flatsat-pill mono" id="flatsatTelemetryPill" hidden></span>
+                </span>
+                <span class="hero-kpi-note mono">desktop AMD64 ref · ARM soak pending</span>
+              </dd>
+            </div>
+            <div class="hero-kpi">
+              <dt class="hero-kpi-label">Shield-Active Violations</dt>
+              <dd class="hero-kpi-value">
+                <strong>0</strong>
+                <span class="hero-kpi-note mono">300 seeded runs · Prio 90 isolation</span>
+              </dd>
+            </div>
+          </dl>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="./lab/">
+              <span>Launch Safety Lab</span>
+              <svg class="btn-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 4l8 8"/><path d="M6 12h6V6"/></svg>
+            </a>
+            <a class="btn btn-secondary" href="#systems">
+              <span>Explore architecture</span>
+              <svg class="btn-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 12l8-8"/><path d="M6 4h6v6"/></svg>
+            </a>
           </div>
-
-          <figure class="hero-plate">
-            <div id="heroStage" class="hero-stage">
-              <canvas id="heroGlobe" class="hero-canvas" aria-label="Interactive orbital and SOCP drafting blueprint above Singapore"></canvas>
-            </div>
-            <figcaption class="hero-plate-caption mono">
-              <span>FIG 00 · GS-SG 1.35°N 103.82°E · 550 km LEO</span>
-              <span id="heroLiveUtc">--:--:-- UTC</span>
-            </figcaption>
-          </figure>
         </div>
       </div>
 
-      <div class="container">
+      <div class="hero-dock-wrap">
+        <div class="hero-status-row mono">
+          <span class="hero-status-chip">
+            <span class="hero-status-dot" aria-hidden="true"></span>
+            GS-SG 1.35°N 103.82°E · 550 km Near-Equatorial LEO
+          </span>
+          <span class="hero-utc-chip" id="heroLiveUtc">--:--:-- UTC</span>
+        </div>
+
         <form class="mission-dock" id="missionBar" aria-label="Assurance architecture configurator">
           <div class="dock-field">
             <label class="dock-label" for="cfgMission">Workload</label>

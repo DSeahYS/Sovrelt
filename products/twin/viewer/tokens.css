@@ -101,8 +101,14 @@
   --svg-ring: rgba(255, 255, 255, 0.28);
 
   --nav-height: 64px;
-  --nav-bg: rgba(0, 0, 0, 0.72);
-  --nav-border: rgba(255, 255, 255, 0.08);
+  --nav-bg: var(--p-deep-void);
+  --nav-border: var(--p-telemetry-grid);
+  --hero-scrim:
+    linear-gradient(90deg, #000000 0%, rgba(0, 0, 0, 0.90) 30%, rgba(0, 0, 0, 0.56) 54%, rgba(0, 0, 0, 0.12) 74%, rgba(0, 0, 0, 0) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.76) 0%, rgba(0, 0, 0, 0) 18%, rgba(0, 0, 0, 0) 64%, rgba(0, 0, 0, 0.96) 100%);
+  --hero-scrim-mobile:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.74) 40%, rgba(0, 0, 0, 0.92) 74%, #000000 100%);
+  --hero-tag-bg: rgba(0, 0, 0, 0.84);
   --panel-radius: var(--p-radius-outer);
   --btn-radius: var(--p-radius-inner);
   --btn-primary-bg: #22D3EE;
@@ -189,6 +195,12 @@
   --nav-height: 60px;
   --nav-bg: var(--p-paper);
   --nav-border: var(--p-paper-line);
+  --hero-scrim:
+    linear-gradient(90deg, rgba(247, 246, 240, 0.92) 0%, rgba(247, 246, 240, 0.62) 48%, rgba(247, 246, 240, 0) 100%),
+    linear-gradient(180deg, rgba(247, 246, 240, 0.72) 0%, rgba(247, 246, 240, 0) 20%, rgba(247, 246, 240, 0.90) 100%);
+  --hero-scrim-mobile:
+    linear-gradient(180deg, rgba(247, 246, 240, 0.90) 0%, rgba(247, 246, 240, 0.76) 44%, rgba(247, 246, 240, 0.96) 100%);
+  --hero-tag-bg: rgba(253, 253, 250, 0.90);
   --btn-primary-bg: var(--p-cobalt);
   --btn-primary-hover: var(--p-cobalt-deep);
   --btn-primary-border: var(--p-cobalt);
