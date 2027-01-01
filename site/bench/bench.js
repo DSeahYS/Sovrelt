@@ -79,6 +79,50 @@ function stackLabel(id) {
   return STACK_LABELS[id] || id.replaceAll("_", " ");
 }
 
+function displayStackLabel(row) {
+  if (
+    row &&
+    row.scenario_id === "orbital_compute_g4_storm" &&
+    row.stack_id === "unshielded_ai"
+  ) {
+    if (row.stack_label && row.stack_label !== STACK_LABELS.unshielded_ai) {
+      return row.stack_label;
+    }
+    return "Unshielded 100% GPU";
+  }
+  return (row && row.stack_label) || stackLabel(row ? row.stack_id : "");
+}
+
+async function fallbackCopyText(text) {
+  const value = String(text ?? "");
+  if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    try {
+      await navigator.clipboard.writeText(value);
+      return true;
+    } catch {
+      // Fall through to execCommand when Clipboard API is unavailable or denied.
+    }
+  }
+  if (typeof document === "undefined" || !document.body) return false;
+  const area = document.createElement("textarea");
+  try {
+    area.value = value;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.top = "-9999px";
+    area.style.left = "-9999px";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    area.setSelectionRange(0, area.value.length);
+    return Boolean(document.execCommand("copy"));
+  } catch {
+    return false;
+  } finally {
+    if (area.parentNode) area.parentNode.removeChild(area);
+  }
+}
+
 function flattenRows(data) {
   const rows = [];
   const scenarios = data && data.scenarios ? data.scenarios : {};
@@ -115,11 +159,16 @@ function flattenRows(data) {
         typeof m.num_seeds === "number" && Number.isFinite(m.num_seeds)
           ? m.num_seeds
           : null;
+      const resolvedStackLabel = displayStackLabel({
+        scenario_id: scenarioId,
+        stack_id: stackId,
+        stack_label: methodLabel,
+      });
       rows.push({
         scenario_id: scenarioId,
         scenario_label: scenarioLabel(scenarioId),
         stack_id: stackId,
-        stack_label: methodLabel,
+        stack_label: resolvedStackLabel,
         usable_yield_pct: Number(m.usable_yield_pct ?? 0),
         usable_captures: usableCaptures,
         attempted_captures: attemptedCaptures,
@@ -231,6 +280,9 @@ function renderChips(data) {
       btn.dataset.stack = id;
       btn.setAttribute("aria-pressed", active ? "true" : "false");
       btn.textContent = stackLabel(id);
+      if (id === "unshielded_ai") {
+        btn.title = "Filters schema key unshielded_ai (Comparison Control in Phase 0/FDIR; Unshielded 100% GPU in G4 storm)";
+      }
       btn.addEventListener("click", () => {
         state.stackFilter = id;
         syncChipState();
@@ -352,6 +404,14 @@ function renderTable() {
         r.usable_captures !== null && r.attempted_captures !== null
           ? `<span class="row-note">${escapeHtml(r.usable_captures)}/${escapeHtml(r.attempted_captures)}</span>`
           : "";
+      const pct = Math.max(0, Math.min(100, Number.isFinite(r.usable_yield_pct) ? r.usable_yield_pct : 0));
+      const barCls =
+        r.stack_id === "sovrelt_core"
+          ? "is-sovrelt"
+          : r.invariant_violations > 0
+            ? "is-danger"
+            : "";
+      const yieldCell = `<div class="bench-bar-cell"><div class="bench-bar-value"><span>${escapeHtml(formatNumber(r.usable_yield_pct, 2))}%</span>${capturesNote}</div><div class="bench-bar-track" role="presentation" aria-hidden="true"><span class="bench-bar-fill${barCls ? ` ${barCls}` : ""}" style="width:${pct}%"></span></div></div>`;
       const labHref = LAB_DEEP_LINKS[r.scenario_id] || "";
       const consoleHref = CONSOLE_DEEP_LINKS[r.scenario_id] || "";
       const rowClasses = [rowCls, labHref ? "has-lab-link" : ""].filter(Boolean).join(" ");
@@ -368,8 +428,8 @@ function renderTable() {
             <div class="scenario-head-row">${scenarioHeading}${consoleLink}</div>
             ${r.notes ? `<span class="row-note">${escapeHtml(r.notes)}</span>` : ""}
           </td>
-          <td><span class="${pillCls}">${escapeHtml(r.stack_label)}</span></td>
-          <td class="is-num">${escapeHtml(formatNumber(r.usable_yield_pct, 2))}%${capturesNote}</td>
+          <td><span class="${pillCls}">${escapeHtml(displayStackLabel(r))}</span></td>
+          <td class="is-num">${yieldCell}</td>
           <td class="is-num ${fpCls}">${escapeHtml(formatNumber(r.false_positive_abort_rate_pct, 1))}%</td>
           <td class="is-num ${violCls}">${escapeHtml(r.invariant_violations)}</td>
           <td class="is-num">${escapeHtml(formatNumber(r.dv_overhead_ms, 3))}</td>
@@ -424,17 +484,16 @@ function bindEvents() {
   if (dom.copyCliBtn && dom.cliSnippet) {
     dom.copyCliBtn.addEventListener("click", async () => {
       const snippet = dom.cliSnippet.textContent || "";
-      try {
-        await navigator.clipboard.writeText(snippet);
-        if (dom.copyCliStatus) {
-          dom.copyCliStatus.className = "copy-status mono is-ok";
-          dom.copyCliStatus.textContent = "Copied CLI validation snippet to clipboard.";
-        }
-      } catch {
-        if (dom.copyCliStatus) {
-          dom.copyCliStatus.className = "copy-status mono is-err";
-          dom.copyCliStatus.textContent = "Clipboard unavailable — select and copy manually.";
-        }
+      const copied = window.SovreltShell?.copyText
+        ? await window.SovreltShell.copyText(snippet)
+        : await fallbackCopyText(snippet);
+      if (!dom.copyCliStatus) return;
+      if (copied) {
+        dom.copyCliStatus.className = "copy-status mono is-ok";
+        dom.copyCliStatus.textContent = "Copied CLI validation snippet to clipboard.";
+      } else {
+        dom.copyCliStatus.className = "copy-status mono is-err";
+        dom.copyCliStatus.textContent = "Clipboard unavailable — select and copy manually.";
       }
     });
   }

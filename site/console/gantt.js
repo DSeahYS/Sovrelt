@@ -69,7 +69,7 @@ function ensureStyles(doc) {
       padding: 1px 4px;
       margin: 0;
       border: 1px solid transparent;
-      border-radius: 2px;
+      border-radius: 0px;
       background: transparent;
       color: var(--c-text, #ffffff);
       font-family: inherit;
@@ -103,7 +103,7 @@ function ensureStyles(doc) {
       gap: 6px;
       padding: 1px 6px;
       border: 1px solid var(--c-border, rgba(255, 255, 255, 0.08));
-      border-radius: 2px;
+      border-radius: 0px;
       background: var(--c-void, #000000);
       color: var(--c-muted, #8A8A94);
       font-size: 9px;

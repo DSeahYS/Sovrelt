@@ -1,9 +1,6 @@
-/* Sovrelt 3-Layer Design Tokens: Primitive -> Semantic -> Component
- * Vantablack commercial aerospace flagship system for Sovrelt (sovrelt-site.vercel.app)
- */
+/* Sovrelt 3-Layer Dual-Polarity Design Tokens: Primitive -> Semantic -> Component */
 
 :root {
-  /* Layer 1: Primitive palette */
   --p-deep-void: #000000;
   --p-orbital-charcoal: #050507;
   --p-panel-surface: #0A0A0E;
@@ -21,23 +18,52 @@
   --p-telemetry-grid: rgba(255, 255, 255, 0.10);
   --p-row-rule: rgba(255, 255, 255, 0.06);
 
-  /* Layer 1: Primitive typography and geometry */
-  --p-font-hero: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
-  --p-font-display: "Space Grotesk", "IBM Plex Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --p-font-sans: "IBM Plex Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --p-font-hero: "Archivo Black", "Rethink Sans", system-ui, sans-serif;
+  --p-font-display: "Rethink Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --p-font-sans: "Rethink Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --p-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --p-stroke-grid: 1px;
-  --p-stroke-orbit: 1.5px;
-  --p-radius-outer: 8px;
-  --p-radius-inner: 4px;
-  --p-radius-xs: 2px;
+  --p-radius-outer: 0px;
+  --p-radius-inner: 0px;
+  --p-radius-xs: 0px;
 
-  /* Layer 2: Semantic tokens */
+  --p-paper: #f7f6f0;
+  --p-paper-soft: #efefe9;
+  --p-paper-card: #fdfdfa;
+  --p-paper-raised: #ffffff;
+  --p-blueprint: #eef0ff;
+  --p-row-highlight: #e9ebff;
+  --p-ink: #151827;
+  --p-ink-body: #252938;
+  --p-ink-subtle: #484e5e;
+  --p-ink-muted: #535a6a;
+  --p-cobalt: #243dd8;
+  --p-cobalt-deep: #1b31c0;
+  --p-cobalt-soft: rgba(36, 61, 216, 0.08);
+  --p-cobalt-line: rgba(36, 61, 216, 0.28);
+  --p-paper-line: #d8d9d5;
+  --p-paper-rule: #e4e4df;
+  --p-ok-ink: #0f6b43;
+  --p-ok-bg: #e8f3ee;
+  --p-warn-ink: #8a4b00;
+  --p-warn-bg: #fcf2e3;
+  --p-err-ink: #b42318;
+  --p-err-bg: #fbeceb;
+  --p-paper-font-hero: "Archivo Black", "Rethink Sans", system-ui, sans-serif;
+  --p-paper-font-display: "Rethink Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --p-paper-font-sans: "Rethink Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root,
+[data-surface="void"] {
+  color-scheme: dark;
+
   --bg-void: var(--p-deep-void);
   --bg-canvas: var(--p-deep-void);
   --bg-charcoal: var(--p-orbital-charcoal);
   --bg-surface: var(--p-panel-surface);
   --bg-elevated: var(--p-elevated-surface);
+  --bg-blueprint: #050810;
+  --row-highlight: rgba(34, 211, 238, 0.08);
   --fg-strong: var(--p-text-primary);
   --fg-body: var(--p-titanium-silver);
   --fg-subtle: var(--p-text-subtle);
@@ -49,19 +75,34 @@
   --state-warning: var(--p-status-warning);
   --state-violation: var(--p-status-violation);
   --border-grid: var(--p-telemetry-grid);
-  --border-active: var(--p-equatorial-cyan);
   --border-subtle: var(--p-row-rule);
   --font-hero: var(--p-font-hero);
   --font-display: var(--p-font-display);
   --font-sans: var(--p-font-sans);
   --font-mono: var(--p-font-mono);
 
-  /* Layer 3: Component tokens */
+  --svg-canvas: #030305;
+  --svg-grid: rgba(255, 255, 255, 0.08);
+  --svg-domain-fill: rgba(10, 10, 14, 0.48);
+  --svg-node-fill: #0A0A0E;
+  --svg-node-hover: #121218;
+  --svg-node-active: #071920;
+  --svg-node-stroke: rgba(255, 255, 255, 0.22);
+  --svg-edge: rgba(255, 255, 255, 0.34);
+  --svg-accent: #22D3EE;
+  --svg-accent-fill: rgba(6, 182, 212, 0.10);
+  --svg-warn: #F59E0B;
+  --svg-warn-fill: rgba(245, 158, 11, 0.10);
+  --svg-danger: #EF4444;
+  --svg-danger-fill: rgba(239, 68, 68, 0.10);
+  --svg-ink: #FFFFFF;
+  --svg-ink-subtle: #B4B4BE;
+  --svg-ink-muted: #8A8A94;
+  --svg-ring: rgba(255, 255, 255, 0.28);
+
   --nav-height: 64px;
   --nav-bg: rgba(0, 0, 0, 0.72);
   --nav-border: rgba(255, 255, 255, 0.08);
-  --panel-bg: var(--bg-surface);
-  --panel-border: var(--border-grid);
   --panel-radius: var(--p-radius-outer);
   --btn-radius: var(--p-radius-inner);
   --btn-primary-bg: #22D3EE;
@@ -74,8 +115,104 @@
   --badge-nominal-bg: rgba(6, 182, 212, 0.12);
   --badge-warning-bg: rgba(245, 158, 11, 0.12);
   --badge-violation-bg: rgba(239, 68, 68, 0.14);
+  --badge-accent-bg: rgba(34, 211, 238, 0.12);
   --table-header-bg: var(--bg-charcoal);
   --table-row-hover: rgba(18, 18, 24, 0.85);
+  --wire-ccsds-bg: #14161d;
+  --wire-ccsds-border: #8a8a94;
+  --wire-control-bg: #191c24;
+  --wire-control-border: #a1a1aa;
+  --wire-id-bg: #101218;
+  --wire-id-border: #e4e4e7;
+  --wire-ephem-bg: #0c1f29;
+  --wire-ephem-border: #22d3ee;
+  --wire-bid-bg: #261b0b;
+  --wire-bid-border: #f59e0b;
+  --wire-crypto-bg: #0b241b;
+  --wire-crypto-border: #10b981;
   --container-max: 1240px;
   --section-pad: clamp(80px, 10vw, 144px);
+}
+
+[data-surface="paper"] {
+  color-scheme: light;
+
+  --bg-void: var(--p-paper);
+  --bg-canvas: var(--p-paper);
+  --bg-charcoal: var(--p-paper-soft);
+  --bg-surface: var(--p-paper-card);
+  --bg-elevated: var(--p-paper-raised);
+  --bg-blueprint: var(--p-blueprint);
+  --row-highlight: var(--p-row-highlight);
+  --fg-strong: var(--p-ink);
+  --fg-body: var(--p-ink-body);
+  --fg-subtle: var(--p-ink-subtle);
+  --fg-muted: var(--p-ink-muted);
+  --accent-primary: var(--p-cobalt);
+  --accent-bright: var(--p-cobalt-deep);
+  --accent-secondary: var(--p-cobalt-line);
+  --state-nominal: var(--p-ok-ink);
+  --state-warning: var(--p-warn-ink);
+  --state-violation: var(--p-err-ink);
+  --border-grid: var(--p-paper-line);
+  --border-subtle: var(--p-paper-rule);
+  --font-hero: var(--p-paper-font-hero);
+  --font-display: var(--p-paper-font-display);
+  --font-sans: var(--p-paper-font-sans);
+  --font-mono: var(--p-font-mono);
+
+  --p-radius-outer: 0px;
+  --p-radius-inner: 0px;
+  --p-radius-xs: 0px;
+  --panel-radius: 0px;
+  --btn-radius: 0px;
+
+  --svg-canvas: #fdfdfa;
+  --svg-grid: rgba(36, 61, 216, 0.08);
+  --svg-domain-fill: rgba(239, 239, 233, 0.55);
+  --svg-node-fill: #fdfdfa;
+  --svg-node-hover: #efefe9;
+  --svg-node-active: #e9ebff;
+  --svg-node-stroke: rgba(21, 24, 39, 0.28);
+  --svg-edge: rgba(21, 24, 39, 0.36);
+  --svg-accent: #243dd8;
+  --svg-accent-fill: rgba(36, 61, 216, 0.09);
+  --svg-warn: #8a4b00;
+  --svg-warn-fill: rgba(138, 75, 0, 0.10);
+  --svg-danger: #b42318;
+  --svg-danger-fill: rgba(180, 35, 24, 0.09);
+  --svg-ink: #151827;
+  --svg-ink-subtle: #484e5e;
+  --svg-ink-muted: #535a6a;
+  --svg-ring: rgba(21, 24, 39, 0.28);
+
+  --nav-height: 60px;
+  --nav-bg: var(--p-paper);
+  --nav-border: var(--p-paper-line);
+  --btn-primary-bg: var(--p-cobalt);
+  --btn-primary-hover: var(--p-cobalt-deep);
+  --btn-primary-border: var(--p-cobalt);
+  --btn-primary-fg: #FFFFFF;
+  --btn-secondary-bg: var(--p-paper-card);
+  --btn-secondary-border: var(--p-paper-line);
+  --btn-secondary-fg: var(--p-ink);
+  --badge-nominal-bg: var(--p-ok-bg);
+  --badge-warning-bg: var(--p-warn-bg);
+  --badge-violation-bg: var(--p-err-bg);
+  --badge-accent-bg: var(--p-row-highlight);
+  --table-header-bg: var(--p-paper-soft);
+  --table-row-hover: var(--p-cobalt-soft);
+  --wire-ccsds-bg: #efefe9;
+  --wire-ccsds-border: #535a6a;
+  --wire-control-bg: #e9eae4;
+  --wire-control-border: #3f4656;
+  --wire-id-bg: #f7f6f0;
+  --wire-id-border: #151827;
+  --wire-ephem-bg: #e9ebff;
+  --wire-ephem-border: #243dd8;
+  --wire-bid-bg: #fcf2e3;
+  --wire-bid-border: #8a4b00;
+  --wire-crypto-bg: #e8f3ee;
+  --wire-crypto-border: #0f6b43;
+  --section-pad: clamp(48px, 6vw, 76px);
 }

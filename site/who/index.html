@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-surface="paper">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -18,7 +18,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@400;500;600&family=Rethink+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../tokens.css" />
   <link rel="stylesheet" href="../styles.css" />
 </head>
@@ -27,10 +27,10 @@
     <div class="header-inner">
       <a class="brand-link" href="../index.html" aria-label="Sovrelt home">
         <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <circle cx="12" cy="12" r="8.5" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.4" />
-          <ellipse cx="12" cy="12" rx="9.6" ry="3.8" fill="none" stroke="#06B6D4" stroke-width="1.5" transform="rotate(-14 12 12)" />
-          <circle cx="12" cy="12" r="2.2" fill="#FFFFFF" />
-          <circle cx="20.4" cy="10.0" r="1.6" fill="#22D3EE" />
+          <circle class="brand-ring" cx="12" cy="12" r="8.5" fill="none" stroke-width="1.4" />
+          <ellipse class="brand-orbit" cx="12" cy="12" rx="9.6" ry="3.8" fill="none" stroke-width="1.5" transform="rotate(-14 12 12)" />
+          <circle class="brand-core" cx="12" cy="12" r="2.2" />
+          <circle class="brand-node" cx="20.4" cy="10.0" r="1.6" />
         </svg>
         <span class="brand-wordmark">SOVRELT</span>
       </a>
@@ -309,15 +309,13 @@
           <h4 class="footer-col-title">Station</h4>
           <ul class="footer-list">
             <li><span>GS-SG 1.35°N 103.82°E</span></li>
-            <li><span id="footerUtcClock">--:--:-- UTC</span><script>(function(){var e=document.getElementById("footerUtcClock");if(!e)return;function u(){var d=new Date();e.textContent=String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0")+":"+String(d.getUTCSeconds()).padStart(2,"0")+" UTC";}u();window.setInterval(u,1000);})();</script></li>
+            <li><span id="footerUtcClock">--:--:-- UTC</span></li>
             <li><a href="./">Principal Architect</a></li>
             <li><a href="mailto:daveseahyongsheng@gmail.com?subject=Sovrelt%20Technical%20Briefing">Technical Briefing</a></li>
             <li><a href="https://github.com/DSeahYS/Sovrelt" target="_blank" rel="noopener noreferrer">github.com/DSeahYS/Sovrelt</a></li>
           </ul>
         </div>
       </div>
-
-      <p class="footer-watermark" aria-hidden="true">SOVRELT</p>
 
       <div class="footer-bar mono">
         <span>SOVRELT // SINGAPORE</span>
@@ -326,33 +324,6 @@
     </div>
   </footer>
 
-  <script>
-    (function () {
-      var header = document.getElementById("siteHeader");
-      if (header) {
-        function syncPill() {
-          header.classList.toggle("is-scrolled", (window.scrollY || 0) > 80);
-        }
-        window.addEventListener("scroll", syncPill, { passive: true });
-        syncPill();
-      }
-      var toggle = document.getElementById("menuToggle");
-      var drawer = document.getElementById("mobileDrawer");
-      if (!toggle || !drawer) return;
-      function setOpen(open) {
-        toggle.setAttribute("aria-expanded", open ? "true" : "false");
-        drawer.hidden = !open;
-      }
-      toggle.addEventListener("click", function () {
-        setOpen(toggle.getAttribute("aria-expanded") !== "true");
-      });
-      drawer.querySelectorAll("a").forEach(function (link) {
-        link.addEventListener("click", function () { setOpen(false); });
-      });
-      window.addEventListener("keydown", function (ev) {
-        if (ev.key === "Escape" && !drawer.hidden) setOpen(false);
-      });
-    })();
-  </script>
+  <script type="module" src="../shell.js"></script>
 </body>
 </html>

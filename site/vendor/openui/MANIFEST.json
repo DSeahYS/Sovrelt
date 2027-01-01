@@ -1,0 +1,27 @@
+{
+  "bundle": "site/vendor/openui/openui-core.mjs",
+  "packages": {
+    "@openuidev/lang-core": "1.4.2",
+    "zod": "4.1.12",
+    "esbuild": "0.25.10"
+  },
+  "zodJitless": true,
+  "stubbedFiles": [
+    "shared-Cab1YwoC.mjs"
+  ],
+  "neutralizedFiles": [
+    "validation-CDnBBPkK.mjs"
+  ],
+  "rawBytes": 367497,
+  "gzipBytes": 83930,
+  "sha256": "c669570f9cc187478cf5b6682c12175e637ea406c91ae74c371f331edf7c26cb",
+  "securityScan": {
+    "posthog": false,
+    "cloudfront": false,
+    "phc_": false,
+    "new Function(": false,
+    "eval(": false,
+    "node:child_process": false,
+    "node:fs": false
+  }
+}

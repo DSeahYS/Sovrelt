@@ -37,8 +37,8 @@ const PALETTE_CSS = `
   background: var(--c-panel, #09090c);
   color: var(--c-text, #ffffff);
   border: 1px solid var(--c-border-strong, rgba(255, 255, 255, 0.18));
-  border-radius: 4px;
-  font-family: var(--c-font-sans, "IBM Plex Sans", system-ui, -apple-system, sans-serif);
+  border-radius: 0px;
+  font-family: var(--c-font-sans, "Rethink Sans", system-ui, -apple-system, sans-serif);
   overflow: hidden;
 }
 .sv-palette-header {
@@ -76,7 +76,7 @@ const PALETTE_CSS = `
   background: var(--c-void, #000000);
   color: var(--c-subtle, #b4b4be);
   border: 1px solid var(--c-border, rgba(255, 255, 255, 0.08));
-  border-radius: 2px;
+  border-radius: 0px;
   font-family: var(--c-font-mono, ui-monospace, monospace);
   font-size: 10px;
   letter-spacing: 0.06em;
@@ -110,7 +110,7 @@ const PALETTE_CSS = `
   gap: 10px;
   padding: 7px 9px;
   border: 1px solid transparent;
-  border-radius: 2px;
+  border-radius: 0px;
   cursor: pointer;
 }
 .sv-palette-item.is-active {
@@ -127,7 +127,7 @@ const PALETTE_CSS = `
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  border-radius: 2px;
+  border-radius: 0px;
   border: 1px solid var(--c-border, rgba(255, 255, 255, 0.08));
   color: var(--c-subtle, #b4b4be);
   background: var(--c-charcoal, #050507);
@@ -175,7 +175,7 @@ const PALETTE_CSS = `
 .sv-palette-badge {
   flex: 0 0 auto;
   padding: 2px 6px;
-  border-radius: 2px;
+  border-radius: 0px;
   border: 1px solid var(--c-border, rgba(255, 255, 255, 0.08));
   background: var(--c-void, #000000);
   color: var(--c-body, #d4d4d8);
@@ -214,7 +214,7 @@ const PALETTE_CSS = `
   .sv-palette-dialog {
     width: 100%;
     max-height: 82vh;
-    border-radius: 12px 12px 0 0;
+    border-radius: 0px;
     border-bottom: 0;
   }
   .sv-palette-input {

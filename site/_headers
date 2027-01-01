@@ -2,7 +2,11 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; style-src-elem 'self' https://fonts.googleapis.com https://cdn.jsdelivr.net; style-src-attr 'unsafe-inline'; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https://cdn.jsdelivr.net https://gibs.earthdata.nasa.gov; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://services.swpc.noaa.gov https://eonet.gsfc.nasa.gov https://celestrak.org https://db.satnogs.org https://gibs.earthdata.nasa.gov; worker-src 'self' blob: https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; frame-ancestors 'self'
+
+/console/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https://cdn.jsdelivr.net https://gibs.earthdata.nasa.gov; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://services.swpc.noaa.gov https://eonet.gsfc.nasa.gov https://celestrak.org https://db.satnogs.org https://gibs.earthdata.nasa.gov; worker-src 'self' blob: https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; frame-ancestors 'self'
 
 /data/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
@@ -10,13 +14,25 @@
 /assets/*
   Cache-Control: public, max-age=86400
 
+/vendor/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /*.css
   Cache-Control: public, max-age=3600
 
 /*.js
   Cache-Control: public, max-age=3600
 
+/lab/*.css
+  Cache-Control: public, max-age=3600
+
 /lab/*.js
+  Cache-Control: public, max-age=3600
+
+/bench/*.css
+  Cache-Control: public, max-age=3600
+
+/rfc/001/*.css
   Cache-Control: public, max-age=3600
 
 /console/*.css

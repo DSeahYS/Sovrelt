@@ -1,4 +1,5 @@
-import { initHeroWebGL } from "./hero-webgl.js";
+import { copyTextWithFallback } from "./shell.js";
+import { initHeroBlueprint } from "./hero-blueprint.js";
 
 const CAP_LABELS = [
   "INSTRUMENT // 01 CONVEX RTA CHOKEPOINT",
@@ -107,48 +108,6 @@ function resolveTrackIdx(fleetKey, layerKey) {
   if (fleetKey === "constellation" || layerKey === "row") return 2;
   if (fleetKey === "single" && layerKey === "verify") return 0;
   return FLEET_NOTES[fleetKey]?.trackIdx ?? 1;
-}
-
-function setupMobileMenu() {
-  const toggle = document.getElementById("menuToggle");
-  const drawer = document.getElementById("mobileDrawer");
-  if (!toggle || !drawer) return;
-
-  function setOpen(open) {
-    toggle.setAttribute("aria-expanded", open ? "true" : "false");
-    drawer.hidden = !open;
-  }
-
-  toggle.addEventListener("click", () => {
-    setOpen(toggle.getAttribute("aria-expanded") !== "true");
-  });
-
-  drawer.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", () => setOpen(false));
-  });
-
-  window.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape" && !drawer.hidden) setOpen(false);
-  });
-}
-
-function setupLiveClocks() {
-  const heroUtc = document.getElementById("heroLiveUtc");
-  const footerUtc = document.getElementById("footerUtcClock");
-  if (!heroUtc && !footerUtc) return null;
-
-  function renderClock() {
-    const now = new Date();
-    const hh = String(now.getUTCHours()).padStart(2, "0");
-    const mm = String(now.getUTCMinutes()).padStart(2, "0");
-    const ss = String(now.getUTCSeconds()).padStart(2, "0");
-    const stamp = `${hh}:${mm}:${ss} UTC`;
-    if (heroUtc) heroUtc.textContent = stamp;
-    if (footerUtc) footerUtc.textContent = stamp;
-  }
-
-  renderClock();
-  return window.setInterval(renderClock, 1000);
 }
 
 const numericAnimFrames = new WeakMap();
@@ -262,7 +221,7 @@ function setupMissionConfigurator() {
   let iconPopTimer = null;
   let currentSpecText = "";
 
-  const COPY_ICON_PATHS = '<rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5"/>';
+  const COPY_ICON_PATHS = '<rect x="5" y="5" width="8" height="8" rx="0"/><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5"/>';
   const CHECK_ICON_PATHS = '<path d="M3.5 8.5l3 3 6-6.5"/>';
 
   function applySelection(shouldScroll) {
@@ -335,30 +294,7 @@ function setupMissionConfigurator() {
     copyBtn.addEventListener("click", async () => {
       const lockedWidth = Math.ceil(copyBtn.getBoundingClientRect().width);
       if (lockedWidth > 0) copyBtn.style.minWidth = `${lockedWidth}px`;
-      let copied = false;
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-        try {
-          await navigator.clipboard.writeText(currentSpecText);
-          copied = true;
-        } catch {
-          copied = false;
-        }
-      }
-      if (!copied) {
-        try {
-          const area = document.createElement("textarea");
-          area.value = currentSpecText;
-          area.setAttribute("readonly", "");
-          area.style.position = "fixed";
-          area.style.opacity = "0";
-          document.body.appendChild(area);
-          area.select();
-          copied = document.execCommand("copy");
-          document.body.removeChild(area);
-        } catch {
-          copied = false;
-        }
-      }
+      const copied = await copyTextWithFallback(currentSpecText);
       if (copyResetTimer) window.clearTimeout(copyResetTimer);
       if (iconPopTimer) window.clearTimeout(iconPopTimer);
       if (labelEl) labelEl.textContent = copied ? "SPEC COPIED" : "COPY UNAVAILABLE";
@@ -468,7 +404,13 @@ function setupRtaChokepointDiagram() {
     edges.forEach((edge) => {
       const owners = (edge.getAttribute("data-rta-edge") || "").split(/\s+/).filter(Boolean);
       const isHighlighted = owners.includes(String(idx));
-      edge.classList.toggle("is-active", isHighlighted && !edge.classList.contains("is-blocked"));
+      const isBlocked = edge.classList.contains("is-blocked");
+      const isAuthority = edge.classList.contains("is-authority");
+      const active = isHighlighted && !isBlocked;
+      edge.classList.toggle("is-active", active);
+      if (!isBlocked && !isAuthority) {
+        edge.setAttribute("marker-end", active ? "url(#rtaArrCyan)" : "url(#rtaArrMuted)");
+      }
     });
 
     if (readoutEl) readoutEl.textContent = info.readout;
@@ -511,16 +453,12 @@ function setupScrollBindings(heroCtrl) {
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const heroEl = document.getElementById("hero");
-  const headerEl = document.getElementById("siteHeader");
   let heroHeight = heroEl ? Math.max(1, heroEl.offsetHeight) : Math.max(1, window.innerHeight);
   let rafPending = false;
 
   function syncHeroProgress() {
     rafPending = false;
     const y = window.scrollY || 0;
-    if (headerEl) {
-      headerEl.classList.toggle("is-scrolled", y > 80);
-    }
     if (!heroCtrl || typeof heroCtrl.setScrollProgress !== "function") return;
     const progress = y <= heroHeight * 1.15 ? Math.min(1, Math.max(0, y / heroHeight)) : 1;
     heroCtrl.setScrollProgress(progress);
@@ -584,19 +522,15 @@ async function hydrateFlatSatPill() {
   }
 }
 
-setupMobileMenu();
-const clockTimer = setupLiveClocks();
 const cleanupConfigurator = setupMissionConfigurator();
 setupCapabilitiesShowcase();
 setupRtaChokepointDiagram();
 hydrateFlatSatPill();
 
-const heroStage = document.getElementById("heroStage");
-const heroCtrl = initHeroWebGL(heroStage || "heroGlobe");
+const heroCtrl = initHeroBlueprint();
 const cleanupScroll = setupScrollBindings(heroCtrl);
 
 window.addEventListener("pagehide", () => {
-  if (clockTimer) window.clearInterval(clockTimer);
   cleanupConfigurator();
   cleanupScroll();
   if (heroCtrl && typeof heroCtrl.destroy === "function") heroCtrl.destroy();

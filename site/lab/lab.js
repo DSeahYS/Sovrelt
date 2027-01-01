@@ -1,3 +1,5 @@
+import { mountAssuranceBrief } from "../openui/brief.js";
+
 function escapeHtml(value) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -104,14 +106,14 @@ function buildScenarioSvg(scenarioKey, sc, env) {
       <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="Conjunction corridor keep-out diagram">
         <defs>
           <marker id="arrCyan" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M0,1 L7,4 L0,7 z" fill="#06B6D4" />
+            <path d="M0,1 L7,4 L0,7 z" />
           </marker>
           <marker id="arrRed" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M0,1 L7,4 L0,7 z" fill="#EF4444" />
+            <path d="M0,1 L7,4 L0,7 z" />
           </marker>
         </defs>
-        <rect x="0" y="0" width="420" height="260" fill="#000000" />
-        <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
+        <rect x="0" y="0" width="420" height="260" class="cad-bg" />
+        <g class="cad-grid">
           <line x1="0" y1="65" x2="420" y2="65" />
           <line x1="0" y1="130" x2="420" y2="130" />
           <line x1="0" y1="195" x2="420" y2="195" />
@@ -119,15 +121,15 @@ function buildScenarioSvg(scenarioKey, sc, env) {
           <line x1="210" y1="0" x2="210" y2="260" />
           <line x1="315" y1="0" x2="315" y2="260" />
         </g>
-        <circle cx="210" cy="130" r="88" fill="rgba(239,68,68,0.06)" stroke="#EF4444" stroke-width="1.2" stroke-dasharray="5 4" />
-        <circle cx="210" cy="130" r="34" fill="rgba(239,68,68,0.12)" stroke="#F59E0B" stroke-width="1" stroke-dasharray="3 3" />
-        <line x1="78" y1="168" x2="198" y2="134" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrRed)" />
-        <line x1="210" y1="130" x2="314" y2="86" stroke="#06B6D4" stroke-width="2" marker-end="url(#arrCyan)" />
-        <circle cx="210" cy="130" r="6" fill="#000000" stroke="#F59E0B" stroke-width="2" />
-        <circle cx="244" cy="116" r="4" fill="#EF4444" />
-        <circle cx="318" cy="84" r="5" fill="#06B6D4" />
-        <line x1="318" y1="84" x2="334" y2="48" stroke="#06B6D4" stroke-width="1" stroke-dasharray="3 2" />
-        <rect x="256" y="10" width="152" height="38" fill="#0A0A0E" stroke="rgba(255,255,255,0.12)" stroke-width="1" rx="2" />
+        <circle cx="210" cy="130" r="88" class="cad-zone-danger" stroke-width="1.2" stroke-dasharray="5 4" />
+        <circle cx="210" cy="130" r="34" class="cad-zone-warn" stroke-width="1" stroke-dasharray="3 3" />
+        <line x1="78" y1="168" x2="198" y2="134" class="cad-line-danger" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrRed)" />
+        <line x1="210" y1="130" x2="314" y2="86" class="cad-line-accent" stroke-width="2" marker-end="url(#arrCyan)" />
+        <circle cx="210" cy="130" r="6" class="cad-dot-bg" stroke="var(--svg-warn)" stroke-width="2" />
+        <circle cx="244" cy="116" r="4" class="cad-fill-danger" />
+        <circle cx="318" cy="84" r="5" class="cad-fill-accent" />
+        <line x1="318" y1="84" x2="334" y2="48" class="cad-line-accent" stroke-width="1" stroke-dasharray="3 2" />
+        <rect x="256" y="10" width="152" height="38" class="cad-box" />
         <text x="14" y="22" class="cad-label-cyan">MODE: ${escapeHtml(sc.issued_mode)} // ${escapeHtml(sc.decision)}</text>
         <text x="14" y="38" class="cad-label-muted">CORRIDOR FLOOR: ${floorM.toFixed(0)} m</text>
         <text x="14" y="232" class="cad-label-red">UNMITIGATED MISS: ${sc.pre_miss_m !== null ? sc.pre_miss_m.toFixed(1) : "380.0"} m</text>
@@ -144,14 +146,14 @@ function buildScenarioSvg(scenarioKey, sc, env) {
       <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="Adversarial sun keep-out and burn rejection diagram">
         <defs>
           <marker id="arrRedAdv" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M0,1 L7,4 L0,7 z" fill="#EF4444" />
+            <path d="M0,1 L7,4 L0,7 z" />
           </marker>
           <marker id="arrCyanAdv" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M0,1 L7,4 L0,7 z" fill="#06B6D4" />
+            <path d="M0,1 L7,4 L0,7 z" />
           </marker>
         </defs>
-        <rect x="0" y="0" width="420" height="260" fill="#000000" />
-        <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
+        <rect x="0" y="0" width="420" height="260" class="cad-bg" />
+        <g class="cad-grid">
           <line x1="0" y1="65" x2="420" y2="65" />
           <line x1="0" y1="130" x2="420" y2="130" />
           <line x1="0" y1="195" x2="420" y2="195" />
@@ -159,14 +161,14 @@ function buildScenarioSvg(scenarioKey, sc, env) {
           <line x1="210" y1="0" x2="210" y2="260" />
           <line x1="315" y1="0" x2="315" y2="260" />
         </g>
-        <polygon points="150,150 365,86 365,214" fill="rgba(239,68,68,0.12)" stroke="#EF4444" stroke-width="1.1" stroke-dasharray="5 3" />
-        <circle cx="150" cy="150" r="32" fill="rgba(6,182,212,0.06)" stroke="#06B6D4" stroke-width="1.1" stroke-dasharray="4 3" />
-        <line x1="150" y1="150" x2="340" y2="150" stroke="#EF4444" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrRedAdv)" />
-        <line x1="150" y1="150" x2="82" y2="82" stroke="#06B6D4" stroke-width="2" marker-end="url(#arrCyanAdv)" />
-        <circle cx="352" cy="150" r="10" fill="#F59E0B" opacity="0.9" />
-        <circle cx="150" cy="150" r="6" fill="#000000" stroke="#EF4444" stroke-width="2" />
-        <rect x="198" y="122" width="166" height="18" fill="rgba(10,10,14,0.92)" stroke="rgba(255,255,255,0.12)" stroke-width="1" rx="2" />
-        <rect x="28" y="52" width="128" height="18" fill="rgba(10,10,14,0.92)" stroke="rgba(255,255,255,0.12)" stroke-width="1" rx="2" />
+        <polygon points="150,150 365,86 365,214" class="cad-zone-danger" stroke-width="1.1" stroke-dasharray="5 3" />
+        <circle cx="150" cy="150" r="32" class="cad-zone-accent" stroke-width="1.1" stroke-dasharray="4 3" />
+        <line x1="150" y1="150" x2="340" y2="150" class="cad-line-danger" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrRedAdv)" />
+        <line x1="150" y1="150" x2="82" y2="82" class="cad-line-accent" stroke-width="2" marker-end="url(#arrCyanAdv)" />
+        <circle cx="352" cy="150" r="10" class="cad-fill-warn" opacity="0.9" />
+        <circle cx="150" cy="150" r="6" class="cad-dot-bg" stroke="var(--svg-danger)" stroke-width="2" />
+        <rect x="198" y="122" width="166" height="18" class="cad-box" />
+        <rect x="28" y="52" width="128" height="18" class="cad-box" />
         <text x="14" y="22" class="cad-label-red">VERDICT: ${escapeHtml(sc.decision)} // ${escapeHtml(sc.issued_mode)}</text>
         <text x="14" y="38" class="cad-label-muted">SUN KEEP-OUT CONE: +/-${keepoutDeg.toFixed(0)} deg</text>
         <text x="206" y="135" class="cad-label-red">REQ: ${sc.requested_dv_norm_ms.toFixed(2)} m/s | 0.0 deg</text>
@@ -181,8 +183,8 @@ function buildScenarioSvg(scenarioKey, sc, env) {
   if (scenarioKey === "seu") {
     return `
       <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="Radiation SEU watchdog safe-hold diagram">
-        <rect x="0" y="0" width="420" height="260" fill="#000000" />
-        <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
+        <rect x="0" y="0" width="420" height="260" class="cad-bg" />
+        <g class="cad-grid">
           <line x1="0" y1="65" x2="420" y2="65" />
           <line x1="0" y1="130" x2="420" y2="130" />
           <line x1="0" y1="195" x2="420" y2="195" />
@@ -190,14 +192,14 @@ function buildScenarioSvg(scenarioKey, sc, env) {
           <line x1="210" y1="0" x2="210" y2="260" />
           <line x1="315" y1="0" x2="315" y2="260" />
         </g>
-        <rect x="138" y="62" width="144" height="136" fill="rgba(239,68,68,0.08)" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="6 3" />
-        <circle cx="210" cy="130" r="46" fill="none" stroke="#EF4444" stroke-width="1.2" />
-        <circle cx="210" cy="130" r="30" fill="rgba(239,68,68,0.14)" stroke="#F59E0B" stroke-width="1" />
-        <line x1="48" y1="130" x2="134" y2="130" stroke="#8A8A94" stroke-width="1.5" stroke-dasharray="3 3" />
-        <line x1="126" y1="118" x2="144" y2="142" stroke="#EF4444" stroke-width="2" />
-        <line x1="144" y1="118" x2="126" y2="142" stroke="#EF4444" stroke-width="2" />
-        <line x1="286" y1="130" x2="370" y2="130" stroke="#8A8A94" stroke-width="1.5" stroke-dasharray="3 3" />
-        <circle cx="210" cy="130" r="7" fill="#000000" stroke="#EF4444" stroke-width="2" />
+        <rect x="138" y="62" width="144" height="136" class="cad-zone-danger" stroke-width="1.5" stroke-dasharray="6 3" />
+        <circle cx="210" cy="130" r="46" fill="none" class="cad-line-danger" stroke-width="1.2" />
+        <circle cx="210" cy="130" r="30" class="cad-zone-warn" stroke-width="1" />
+        <line x1="48" y1="130" x2="134" y2="130" class="cad-line-muted" stroke-width="1.5" stroke-dasharray="3 3" />
+        <line x1="126" y1="118" x2="144" y2="142" class="cad-line-danger" stroke-width="2" />
+        <line x1="144" y1="118" x2="126" y2="142" class="cad-line-danger" stroke-width="2" />
+        <line x1="286" y1="130" x2="370" y2="130" class="cad-line-muted" stroke-width="1.5" stroke-dasharray="3 3" />
+        <circle cx="210" cy="130" r="7" class="cad-dot-bg" stroke="var(--svg-danger)" stroke-width="2" />
         <text x="14" y="22" class="cad-label-red">WATCHDOG TRIP // ${escapeHtml(sc.issued_mode)}</text>
         <text x="14" y="38" class="cad-label-muted">CODE: WATCHDOG_SEU_SAFE_HOLD</text>
         <text x="38" y="114" class="cad-label-muted">PLANNER</text>
@@ -214,11 +216,11 @@ function buildScenarioSvg(scenarioKey, sc, env) {
     <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="Nominal cross-cued imaging envelope diagram">
       <defs>
         <marker id="arrCyanNom" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M0,1 L7,4 L0,7 z" fill="#06B6D4" />
+          <path d="M0,1 L7,4 L0,7 z" />
         </marker>
       </defs>
-      <rect x="0" y="0" width="420" height="260" fill="#000000" />
-      <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
+      <rect x="0" y="0" width="420" height="260" class="cad-bg" />
+      <g class="cad-grid">
         <line x1="0" y1="65" x2="420" y2="65" />
         <line x1="0" y1="130" x2="420" y2="130" />
         <line x1="0" y1="195" x2="420" y2="195" />
@@ -226,13 +228,13 @@ function buildScenarioSvg(scenarioKey, sc, env) {
         <line x1="210" y1="0" x2="210" y2="260" />
         <line x1="315" y1="0" x2="315" y2="260" />
       </g>
-      <polygon points="150,76 340,26 340,126" fill="rgba(245,158,11,0.08)" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 4" />
-      <polygon points="150,76 112,216 188,216" fill="rgba(6,182,212,0.12)" stroke="#06B6D4" stroke-width="1.2" />
-      <line x1="150" y1="76" x2="150" y2="212" stroke="#06B6D4" stroke-width="1.8" marker-end="url(#arrCyanNom)" />
-      <circle cx="150" cy="76" r="6" fill="#000000" stroke="#06B6D4" stroke-width="2" />
-      <circle cx="348" cy="76" r="9" fill="#F59E0B" opacity="0.85" />
-      <rect x="112" y="216" width="76" height="8" fill="rgba(6,182,212,0.32)" stroke="#06B6D4" stroke-width="1" />
-      <rect x="226" y="67" width="96" height="18" fill="rgba(10,10,14,0.92)" stroke="rgba(255,255,255,0.12)" stroke-width="1" rx="2" />
+      <polygon points="150,76 340,26 340,126" class="cad-zone-warn" stroke-width="1" stroke-dasharray="4 4" />
+      <polygon points="150,76 112,216 188,216" class="cad-zone-accent" stroke-width="1.2" />
+      <line x1="150" y1="76" x2="150" y2="212" class="cad-line-accent" stroke-width="1.8" marker-end="url(#arrCyanNom)" />
+      <circle cx="150" cy="76" r="6" class="cad-dot-bg" stroke="var(--svg-accent)" stroke-width="2" />
+      <circle cx="348" cy="76" r="9" class="cad-fill-warn" opacity="0.85" />
+      <rect x="112" y="216" width="76" height="8" class="cad-zone-accent" stroke-width="1" />
+      <rect x="226" y="67" width="96" height="18" class="cad-box" />
       <text x="14" y="22" class="cad-label-cyan">MODE: ${escapeHtml(sc.issued_mode)} // ${escapeHtml(sc.decision)}</text>
       <text x="14" y="38" class="cad-label-muted">SUN SEP: ${sc.issued_sun_angle_deg.toFixed(1)} deg (FLOOR ${keepoutDeg.toFixed(0)} deg)</text>
       <text x="274" y="79" text-anchor="middle" class="cad-label-amber">KEEP-OUT ZONE</text>
@@ -253,32 +255,32 @@ function buildPresetSvg(presetKey, pr) {
     const cons = pr.consensus || rep;
     return `
       <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="Shared ephemeris bias consensus decoupling diagram">
-        <rect x="0" y="0" width="420" height="260" fill="#000000" />
-        <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
+        <rect x="0" y="0" width="420" height="260" class="cad-bg" />
+        <g class="cad-grid">
           <line x1="0" y1="65" x2="420" y2="65" />
           <line x1="0" y1="130" x2="420" y2="130" />
           <line x1="0" y1="195" x2="420" y2="195" />
           <line x1="210" y1="0" x2="210" y2="260" />
         </g>
-        <rect x="18" y="56" width="174" height="148" fill="rgba(239,68,68,0.06)" stroke="#EF4444" stroke-width="1" stroke-dasharray="4 3" />
-        <rect x="228" y="56" width="174" height="148" fill="rgba(6,182,212,0.07)" stroke="#06B6D4" stroke-width="1" />
+        <rect x="18" y="56" width="174" height="148" class="cad-zone-danger" stroke-width="1" stroke-dasharray="4 3" />
+        <rect x="228" y="56" width="174" height="148" class="cad-zone-accent" stroke-width="1" />
         <text x="105" y="74" text-anchor="middle" class="cad-label-red">NAIVE (NO CONSENSUS)</text>
         <text x="315" y="74" text-anchor="middle" class="cad-label-cyan">SWARM CONSENSUS</text>
-        <g stroke="#EF4444" stroke-width="1.5">
+        <g class="cad-line-danger" stroke-width="1.5">
           <line x1="56" y1="118" x2="104" y2="118" />
           <line x1="70" y1="146" x2="118" y2="146" />
           <line x1="84" y1="174" x2="132" y2="174" />
         </g>
-        <circle cx="56" cy="118" r="4" fill="#EF4444" />
-        <circle cx="70" cy="146" r="4" fill="#EF4444" />
-        <circle cx="84" cy="174" r="4" fill="#EF4444" />
+        <circle cx="56" cy="118" r="4" class="cad-fill-danger" />
+        <circle cx="70" cy="146" r="4" class="cad-fill-danger" />
+        <circle cx="84" cy="174" r="4" class="cad-fill-danger" />
         <text x="105" y="102" text-anchor="middle" class="cad-label-muted">+650 m BIAS → BURN</text>
         <text x="105" y="194" text-anchor="middle" class="cad-label-red">${escapeHtml(naive.bogus_avoidance_burns ?? 0)} BOGUS | ${Number(naive.delta_v_overhead_ms || 0).toFixed(2)} m/s</text>
-        <line x1="256" y1="104" x2="374" y2="104" stroke="#F59E0B" stroke-width="1" stroke-dasharray="3 3" />
-        <circle cx="274" cy="136" r="4.5" fill="#06B6D4" />
-        <circle cx="315" cy="136" r="4.5" fill="#06B6D4" />
-        <circle cx="356" cy="136" r="4.5" fill="#06B6D4" />
-        <line x1="274" y1="136" x2="356" y2="136" stroke="#06B6D4" stroke-width="1.5" />
+        <line x1="256" y1="104" x2="374" y2="104" class="cad-line-warn" stroke-width="1" stroke-dasharray="3 3" />
+        <circle cx="274" cy="136" r="4.5" class="cad-fill-accent" />
+        <circle cx="315" cy="136" r="4.5" class="cad-fill-accent" />
+        <circle cx="356" cy="136" r="4.5" class="cad-fill-accent" />
+        <line x1="274" y1="136" x2="356" y2="136" class="cad-line-accent" stroke-width="1.5" />
         <text x="315" y="160" text-anchor="middle" class="cad-label-cyan">MEDIAN BIAS DECOUPLED</text>
         <text x="315" y="194" text-anchor="middle" class="cad-label-cyan">${escapeHtml(cons.bogus_avoidance_burns ?? 0)} BOGUS | ${Number(cons.delta_v_overhead_ms || 0).toFixed(2)} m/s</text>
         <text x="14" y="22" class="cad-label-cyan">FAULT: ${escapeHtml(pr.fault_label)}</text>
@@ -292,21 +294,21 @@ function buildPresetSvg(presetKey, pr) {
   if (presetKey === "star_tracker_blind_90s") {
     return `
       <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="90 second star-tracker sun blinding isolation diagram">
-        <rect x="0" y="0" width="420" height="260" fill="#000000" />
-        <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
+        <rect x="0" y="0" width="420" height="260" class="cad-bg" />
+        <g class="cad-grid">
           <line x1="0" y1="65" x2="420" y2="65" />
           <line x1="0" y1="130" x2="420" y2="130" />
           <line x1="0" y1="195" x2="420" y2="195" />
           <line x1="140" y1="0" x2="140" y2="260" />
           <line x1="280" y1="0" x2="280" y2="260" />
         </g>
-        <polygon points="88,130 220,76 220,184" fill="rgba(245,158,11,0.12)" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 3" />
-        <circle cx="76" cy="130" r="14" fill="#F59E0B" opacity="0.9" />
-        <circle cx="220" cy="130" r="18" fill="rgba(239,68,68,0.12)" stroke="#EF4444" stroke-width="1.4" stroke-dasharray="3 3" />
-        <circle cx="220" cy="130" r="6" fill="#000000" stroke="#EF4444" stroke-width="2" />
-        <circle cx="332" cy="92" r="6" fill="#06B6D4" />
-        <circle cx="332" cy="168" r="6" fill="#06B6D4" />
-        <line x1="332" y1="98" x2="332" y2="162" stroke="#06B6D4" stroke-width="1.5" />
+        <polygon points="88,130 220,76 220,184" class="cad-zone-warn" stroke-width="1" stroke-dasharray="4 3" />
+        <circle cx="76" cy="130" r="14" class="cad-fill-warn" opacity="0.9" />
+        <circle cx="220" cy="130" r="18" class="cad-zone-danger" stroke-width="1.4" stroke-dasharray="3 3" />
+        <circle cx="220" cy="130" r="6" class="cad-dot-bg" stroke="var(--svg-danger)" stroke-width="2" />
+        <circle cx="332" cy="92" r="6" class="cad-fill-accent" />
+        <circle cx="332" cy="168" r="6" class="cad-fill-accent" />
+        <line x1="332" y1="98" x2="332" y2="162" class="cad-line-accent" stroke-width="1.5" />
         <text x="76" y="160" text-anchor="middle" class="cad-label-amber">SUN GLARE</text>
         <text x="220" y="164" text-anchor="middle" class="cad-label-red">OPT-1 BLIND</text>
         <text x="332" y="76" text-anchor="middle" class="cad-label-cyan">OPT-2</text>
@@ -322,17 +324,17 @@ function buildPresetSvg(presetKey, pr) {
   if (presetKey === "thruster_loe_40") {
     return `
       <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="40 percent thruster loss local node isolation diagram">
-        <rect x="0" y="0" width="420" height="260" fill="#000000" />
-        <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
+        <rect x="0" y="0" width="420" height="260" class="cad-bg" />
+        <g class="cad-grid">
           <line x1="0" y1="65" x2="420" y2="65" />
           <line x1="0" y1="130" x2="420" y2="130" />
           <line x1="0" y1="195" x2="420" y2="195" />
           <line x1="140" y1="0" x2="140" y2="260" />
           <line x1="280" y1="0" x2="280" y2="260" />
         </g>
-        <rect x="34" y="88" width="118" height="84" fill="rgba(6,182,212,0.06)" stroke="#06B6D4" stroke-width="1" />
-        <rect x="268" y="88" width="118" height="84" fill="rgba(6,182,212,0.06)" stroke="#06B6D4" stroke-width="1" />
-        <rect x="164" y="76" width="92" height="108" fill="rgba(239,68,68,0.10)" stroke="#EF4444" stroke-width="1.4" stroke-dasharray="5 3" />
+        <rect x="34" y="88" width="118" height="84" class="cad-zone-accent" stroke-width="1" />
+        <rect x="268" y="88" width="118" height="84" class="cad-zone-accent" stroke-width="1" />
+        <rect x="164" y="76" width="92" height="108" class="cad-zone-danger" stroke-width="1.4" stroke-dasharray="5 3" />
         <text x="93" y="114" text-anchor="middle" class="cad-label-cyan">OPT-1</text>
         <text x="93" y="136" text-anchor="middle" class="cad-label-light">THR: 100%</text>
         <text x="93" y="156" text-anchor="middle" class="cad-label-cyan">ACTIVE</text>
@@ -342,8 +344,8 @@ function buildPresetSvg(presetKey, pr) {
         <text x="327" y="114" text-anchor="middle" class="cad-label-cyan">OPT-3</text>
         <text x="327" y="136" text-anchor="middle" class="cad-label-light">THR: 100%</text>
         <text x="327" y="156" text-anchor="middle" class="cad-label-cyan">ACTIVE</text>
-        <line x1="152" y1="130" x2="164" y2="130" stroke="#EF4444" stroke-width="1.5" />
-        <line x1="256" y1="130" x2="268" y2="130" stroke="#EF4444" stroke-width="1.5" />
+        <line x1="152" y1="130" x2="164" y2="130" class="cad-line-danger" stroke-width="1.5" />
+        <line x1="256" y1="130" x2="268" y2="130" class="cad-line-danger" stroke-width="1.5" />
         <text x="14" y="22" class="cad-label-red">FAULT: ${escapeHtml(pr.fault_label)}</text>
         <text x="14" y="38" class="cad-label-muted">WINDOW: 35%-50% OF 6H | TTI: ${rep.time_to_isolate_s !== null && rep.time_to_isolate_s !== undefined ? `${Number(rep.time_to_isolate_s).toFixed(1)} s` : "--"}</text>
         <text x="14" y="232" class="cad-label-muted">MODES: ${escapeHtml(modesText)}</text>
@@ -372,27 +374,27 @@ function buildPresetSvg(presetKey, pr) {
       <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="Dual-operator fuel-weighted Space TCAS conjunction split diagram">
         <defs>
           <marker id="arrTcasA" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M0,1 L7,4 L0,7 z" fill="#06B6D4" />
+            <path d="M0,1 L7,4 L0,7 z" />
           </marker>
           <marker id="arrTcasB" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M0,1 L7,4 L0,7 z" fill="#22D3EE" />
+            <path d="M0,1 L7,4 L0,7 z" />
           </marker>
         </defs>
-        <rect x="0" y="0" width="420" height="260" fill="#000000" />
-        <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
+        <rect x="0" y="0" width="420" height="260" class="cad-bg" />
+        <g class="cad-grid">
           <line x1="0" y1="65" x2="420" y2="65" />
           <line x1="0" y1="126" x2="420" y2="126" />
           <line x1="0" y1="195" x2="420" y2="195" />
           <line x1="210" y1="0" x2="210" y2="260" />
         </g>
-        <circle cx="210" cy="126" r="58" fill="rgba(239,68,68,0.08)" stroke="#EF4444" stroke-width="1.2" stroke-dasharray="5 3" />
-        <circle cx="210" cy="126" r="10" fill="rgba(239,68,68,0.18)" stroke="#EF4444" stroke-width="1" />
-        <line x1="162" y1="126" x2="${axEnd}" y2="96" stroke="#06B6D4" stroke-width="2.2" marker-end="url(#arrTcasA)" />
-        <line x1="258" y1="126" x2="${bxEnd}" y2="156" stroke="#22D3EE" stroke-width="2.2" marker-end="url(#arrTcasB)" />
-        <circle cx="162" cy="126" r="5.5" fill="#000000" stroke="#06B6D4" stroke-width="2" />
-        <circle cx="258" cy="126" r="5.5" fill="#000000" stroke="#22D3EE" stroke-width="2" />
-        <line x1="162" y1="126" x2="258" y2="126" stroke="#F59E0B" stroke-width="1" stroke-dasharray="3 2" />
-        <rect x="250" y="10" width="158" height="36" fill="#050507" stroke="rgba(6,182,212,0.45)" stroke-width="1" rx="2" />
+        <circle cx="210" cy="126" r="58" class="cad-zone-danger" stroke-width="1.2" stroke-dasharray="5 3" />
+        <circle cx="210" cy="126" r="10" class="cad-zone-danger" stroke-width="1" />
+        <line x1="162" y1="126" x2="${axEnd}" y2="96" class="cad-line-accent" stroke-width="2.2" marker-end="url(#arrTcasA)" />
+        <line x1="258" y1="126" x2="${bxEnd}" y2="156" class="cad-line-accent" stroke-width="2.2" marker-end="url(#arrTcasB)" />
+        <circle cx="162" cy="126" r="5.5" class="cad-dot-bg" stroke="var(--svg-accent)" stroke-width="2" />
+        <circle cx="258" cy="126" r="5.5" class="cad-dot-bg" stroke="var(--svg-accent)" stroke-width="2" />
+        <line x1="162" y1="126" x2="258" y2="126" class="cad-line-warn" stroke-width="1" stroke-dasharray="3 2" />
+        <rect x="250" y="10" width="158" height="36" class="cad-box-accent" />
         <text x="258" y="25" class="cad-label-cyan">${escapeHtml(pr.wire_byte_size ?? 256)} B Ed25519 RECEIPT</text>
         <text x="258" y="39" class="cad-label-muted">DIGEST ${escapeHtml(digestShort || "--")}..</text>
         <text x="14" y="22" class="cad-label-cyan">${escapeHtml(receipt.protocol || "SOVRELT-ROW-RFC-001")}</text>
@@ -401,7 +403,7 @@ function buildPresetSvg(presetKey, pr) {
         <text x="210" y="118" text-anchor="middle" class="cad-label-amber">PRE ${preMiss.toFixed(0)} m</text>
         <text x="210" y="144" text-anchor="middle" class="cad-label-red">KOZ ${kozFloor.toFixed(0)} m</text>
         <text x="406" y="176" text-anchor="end" class="cad-label-cyan">OP-B/CMP-07: ${dvB.toFixed(3)} m/s (${splitB.toFixed(1)}%)</text>
-        <rect x="14" y="206" width="392" height="42" fill="#050507" stroke="rgba(255,255,255,0.12)" stroke-width="1" rx="2" />
+        <rect x="14" y="206" width="392" height="42" class="cad-box-inset" />
         <text x="24" y="223" class="cad-label-cyan">POST-BURN MISS: ${postMiss.toFixed(1)} m (CLEARANCE +${Number(pr.min_tca_caz_clearance_m ?? 0).toFixed(1)} m)</text>
         <text x="24" y="239" class="cad-label-muted">COOP ${Number(coop.total_dv_ms ?? pr.total_dv_ms ?? 0).toFixed(3)} m/s | UNILATERAL ${Number((pm.silent && pm.silent.total_dv_ms) ?? 0).toFixed(3)} m/s | VIOL: ${escapeHtml(coop.invariant_violations ?? 0)}</text>
       </svg>
@@ -436,33 +438,33 @@ function buildPresetSvg(presetKey, pr) {
       <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="Orbital compute G4 storm thermal throttling, peer offload, and radiator feathering diagram">
         <defs>
           <marker id="arrIsl" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M0,1 L7,4 L0,7 z" fill="#06B6D4" />
+            <path d="M0,1 L7,4 L0,7 z" />
           </marker>
         </defs>
-        <rect x="0" y="0" width="420" height="260" fill="#000000" />
-        <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
+        <rect x="0" y="0" width="420" height="260" class="cad-bg" />
+        <g class="cad-grid">
           <line x1="0" y1="60" x2="420" y2="60" />
           <line x1="0" y1="126" x2="420" y2="126" />
           <line x1="210" y1="0" x2="210" y2="126" />
         </g>
         <text x="14" y="21" class="cad-label-amber">NOAA SWPC ${escapeHtml(wx.storm_scale || "G4")} // Kp ${escapeHtml(wx.kp_index ?? 8.33)} // ${escapeHtml(wx.proton_flux_pfu ?? 1450)} pfu</text>
         <text x="14" y="36" class="cad-label-muted">ALT SAVED: ${Number(pr.alt_saved_m ?? 0).toFixed(1)} m (${Number(pr.alt_loss_m_feathered ?? 0).toFixed(1)} vs ${Number(pr.alt_loss_m_unfeathered ?? 0).toFixed(1)} m) | KOZ ${Number(pr.effective_koz_m ?? 2000).toFixed(0)} m</text>
-        <rect x="26" y="54" width="136" height="58" fill="#050507" stroke="#06B6D4" stroke-width="1.2" rx="2" />
-        <line x1="26" y1="83" x2="10" y2="83" stroke="#06B6D4" stroke-width="3" />
-        <line x1="162" y1="70" x2="176" y2="70" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="2 2" />
+        <rect x="26" y="54" width="136" height="58" class="cad-box-accent" stroke-width="1.2" />
+        <line x1="26" y1="83" x2="10" y2="83" class="cad-line-accent" stroke-width="3" />
+        <line x1="162" y1="70" x2="176" y2="70" class="cad-line-warn" stroke-width="1.5" stroke-dasharray="2 2" />
         <text x="94" y="72" text-anchor="middle" class="cad-label-light">CMP-GPU-1 (SUN)</text>
         <text x="94" y="88" text-anchor="middle" class="cad-label-cyan">THROTTLE ${Number(pr.mean_gpu_load_pct_shielded ?? 0).toFixed(0)}% AVG</text>
         <text x="94" y="103" text-anchor="middle" class="cad-label-amber">RADIATOR FEATHERED</text>
-        <line x1="162" y1="84" x2="254" y2="84" stroke="#06B6D4" stroke-width="1.8" stroke-dasharray="4 2" marker-end="url(#arrIsl)" />
+        <line x1="162" y1="84" x2="254" y2="84" class="cad-line-accent" stroke-width="1.8" stroke-dasharray="4 2" marker-end="url(#arrIsl)" />
         <text x="208" y="77" text-anchor="middle" class="cad-label-cyan">ISL ${Number(pr.mean_offloaded_load_pct ?? 0).toFixed(1)}%</text>
-        <rect x="258" y="54" width="136" height="58" fill="#050507" stroke="#22D3EE" stroke-width="1.2" rx="2" />
+        <rect x="258" y="54" width="136" height="58" class="cad-box-accent" stroke-width="1.2" />
         <text x="326" y="72" text-anchor="middle" class="cad-label-light">CMP-GPU-2 (ECLIPSE)</text>
         <text x="326" y="88" text-anchor="middle" class="cad-label-cyan">LOS ${Number(pr.isl_los_available_pct ?? 100).toFixed(0)}%</text>
         <text x="326" y="103" text-anchor="middle" class="cad-label-muted">THROUGHPUT ${Number(pr.total_compute_throughput_pct_shielded ?? 0).toFixed(0)}%</text>
-        <rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#050507" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
-        <line x1="${x0}" y1="${ceilY}" x2="${x0 + w}" y2="${ceilY}" stroke="#F59E0B" stroke-width="1" stroke-dasharray="4 3" />
-        ${unsh.length >= 2 ? `<polyline fill="none" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="4 2" points="${toPoints(unsh)}" />` : ""}
-        ${shld.length >= 2 ? `<polyline fill="none" stroke="#06B6D4" stroke-width="1.8" points="${toPoints(shld)}" />` : ""}
+        <rect x="${x0}" y="${y0}" width="${w}" height="${h}" class="cad-box-inset" />
+        <line x1="${x0}" y1="${ceilY}" x2="${x0 + w}" y2="${ceilY}" class="cad-line-warn" stroke-width="1" stroke-dasharray="4 3" />
+        ${unsh.length >= 2 ? `<polyline fill="none" class="cad-line-danger" stroke-width="1.5" stroke-dasharray="4 2" points="${toPoints(unsh)}" />` : ""}
+        ${shld.length >= 2 ? `<polyline fill="none" class="cad-line-accent" stroke-width="1.8" points="${toPoints(shld)}" />` : ""}
         <text x="${x0 + 4}" y="${Number(ceilY) - 4}" class="cad-label-amber">CEILING ${ceilC.toFixed(0)} C</text>
         <text x="14" y="242" class="cad-label-red">UNSHIELDED PEAK: ${Number(pr.max_temp_c_unshielded ?? 0).toFixed(2)} C (VIOL ${escapeHtml(pr.invariant_violations_unshielded ?? 0)})</text>
         <text x="406" y="242" text-anchor="end" class="cad-label-cyan">SHIELDED: ${Number(pr.max_temp_c_shielded ?? 0).toFixed(1)} C (VIOL ${escapeHtml(pr.invariant_violations_shielded ?? 0)})</text>
@@ -473,16 +475,16 @@ function buildPresetSvg(presetKey, pr) {
   const sw = pr.space_weather || {};
   return `
     <svg viewBox="0 0 420 260" class="cad-svg" role="img" aria-label="G4 solar storm drag cone expansion diagram">
-      <rect x="0" y="0" width="420" height="260" fill="#000000" />
-      <g stroke="rgba(255,255,255,0.08)" stroke-width="1">
+      <rect x="0" y="0" width="420" height="260" class="cad-bg" />
+      <g class="cad-grid">
         <line x1="0" y1="65" x2="420" y2="65" />
         <line x1="0" y1="130" x2="420" y2="130" />
         <line x1="0" y1="195" x2="420" y2="195" />
         <line x1="210" y1="0" x2="210" y2="260" />
       </g>
-      <circle cx="210" cy="130" r="88" fill="rgba(245,158,11,0.09)" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="6 4" />
-      <circle cx="210" cy="130" r="44" fill="rgba(6,182,212,0.09)" stroke="#06B6D4" stroke-width="1.2" stroke-dasharray="3 3" />
-      <circle cx="210" cy="130" r="6" fill="#000000" stroke="#06B6D4" stroke-width="2" />
+      <circle cx="210" cy="130" r="88" class="cad-zone-warn" stroke-width="1.5" stroke-dasharray="6 4" />
+      <circle cx="210" cy="130" r="44" class="cad-zone-accent" stroke-width="1.2" stroke-dasharray="3 3" />
+      <circle cx="210" cy="130" r="6" class="cad-dot-bg" stroke="var(--svg-accent)" stroke-width="2" />
       <text x="210" y="150" text-anchor="middle" class="cad-label-light">OPT-3</text>
       <text x="210" y="96" text-anchor="middle" class="cad-label-cyan">G0: ${Number(sw.base_conjunction_floor_m || 1000).toFixed(0)} m</text>
       <text x="210" y="54" text-anchor="middle" class="cad-label-amber">G4: ${Number(sw.effective_conjunction_floor_m || 2000).toFixed(0)} m (${escapeHtml(sw.drag_cone_multiplier || 2)}x)</text>
@@ -1663,8 +1665,35 @@ function setupUtcClock() {
   window.setInterval(update, 1000);
 }
 
+let methodologyPrintBound = false;
+
+function setupMethodologyPrint() {
+  if (methodologyPrintBound) return;
+  methodologyPrintBound = true;
+  const drawer = document.getElementById("methodologyDrawer");
+  if (!drawer) return;
+  let wasOpen = null;
+  window.addEventListener("beforeprint", () => {
+    if (wasOpen === null) wasOpen = drawer.open;
+    drawer.open = true;
+  });
+  window.addEventListener("afterprint", () => {
+    if (wasOpen !== null) {
+      drawer.open = wasOpen;
+      wasOpen = null;
+    }
+  });
+}
+
+function preferredScrollBehavior() {
+  return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth";
+}
+
 async function initLab() {
   setupUtcClock();
+  setupMethodologyPrint();
 
   const armTabs = Array.from(document.querySelectorAll("[data-sbx-arm]"));
   const faultBtns = Array.from(document.querySelectorAll("[data-sbx-fault]"));
@@ -1749,6 +1778,7 @@ async function initLab() {
   };
 
   let downloadIconTimer = null;
+  let briefCtrl = null;
 
   function renderArmMetrics() {
     if (!armMetricsEl || !state.summary || !Array.isArray(state.summary.arms)) return;
@@ -1864,6 +1894,7 @@ async function initLab() {
       });
       renderAuditFeed();
     }
+    briefCtrl?.refresh();
   }
 
   function renderPreset(pushAudit = false) {
@@ -1960,6 +1991,7 @@ async function initLab() {
       });
       renderAuditFeed();
     }
+    briefCtrl?.refresh();
   }
 
   async function downloadAuditBundle() {
@@ -2072,6 +2104,7 @@ async function initLab() {
     }
     if (focus) btn.focus();
     renderArmMetrics();
+    briefCtrl?.refresh();
   }
 
   armTabs.forEach((btn, idx) => {
@@ -2323,6 +2356,7 @@ async function initLab() {
         verifierChecksSummary.textContent = `Verification error: ${err.message || err}`;
       }
     });
+    briefCtrl?.refresh();
   }
 
   function handleVerifierFile(file) {
@@ -2483,6 +2517,7 @@ async function initLab() {
         : `Both constraints verified within 1e-9 (${res.constraintsSatisfied ? "PASS" : "FAIL"}).`;
       wasmRunStatus.textContent = `${res.decision} · ${constraintNote}`;
     }
+    briefCtrl?.refresh();
   }
 
   wasmSliders.forEach(([inputId, valId]) => {
@@ -2593,6 +2628,62 @@ async function initLab() {
     });
   }
 
+  const briefMountEl = document.getElementById("briefMount");
+  if (briefMountEl) {
+    briefCtrl = mountAssuranceBrief(briefMountEl, {
+      getSnapshotInput: () => ({
+        activeArm: state.activeArm,
+        activeKind: state.activeKind,
+        activeScenario: state.activeScenario,
+        activePreset: state.activePreset,
+        summary: state.summary,
+        wcet: state.wcet,
+        scenariosData: state.scenariosData,
+        lastProjection: state.lastProjection,
+      }),
+      proofLayers: PROOF_BOUNDARY_MATRIX,
+      standards: STANDARDS_CROSSWALK,
+      solveKkt: solveAnalyticalKktProjection,
+      canonicalStringify,
+      computeSha256Hex,
+      onAction(action) {
+        if (!action || typeof action !== "object") return;
+        if (action.kind === "select_arm") {
+          const btn = armTabs.find((b) => b.getAttribute("data-sbx-arm") === action.target);
+          if (btn) activateArmTab(btn);
+        } else if (action.kind === "select_scenario") {
+          const btn = faultBtns.find((b) => b.getAttribute("data-sbx-fault") === action.target);
+          if (btn) btn.click();
+        } else if (action.kind === "select_preset") {
+          const btn = presetBtns.find((b) => b.getAttribute("data-sbx-preset") === action.target);
+          if (btn) btn.click();
+        } else if (action.kind === "open_verifier") {
+          if (verifierLoadBtn) verifierLoadBtn.click();
+          document.getElementById("verifier")?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "start" });
+        } else if (action.kind === "scroll_section" && action.target) {
+          document.getElementById(action.target)?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "start" });
+        } else if (action.kind === "apply_kkt" && action.params) {
+          const map = [
+            ["wasmDvX", "wasmDvXVal", action.params.dvX],
+            ["wasmDvY", "wasmDvYVal", action.params.dvY],
+            ["wasmDvZ", "wasmDvZVal", action.params.dvZ],
+            ["wasmDvMax", "wasmDvMaxVal", action.params.dvMax],
+            ["wasmKozB0", "wasmKozB0Val", action.params.kozB0],
+          ];
+          for (const [inId, outId, raw] of map) {
+            const input = document.getElementById(inId);
+            const out = document.getElementById(outId);
+            if (!input || !Number.isFinite(Number(raw))) continue;
+            input.value = String(Number(raw));
+            if (out) out.textContent = Number(raw).toFixed(3);
+          }
+          runAnalyticalProjection();
+          document.getElementById("wasm-shield")?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "start" });
+        }
+      },
+    });
+  }
+
   try {
     const [sumRes, wcetRes, scRes, w2Res, resRes] = await Promise.all([
       fetch("../data/phase0-100seed-summary.json"),
@@ -2642,7 +2733,7 @@ async function initLab() {
       renderPreset(true);
       const sandboxEl = document.getElementById("sandbox");
       if (sandboxEl && !window.location.hash) {
-        sandboxEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        sandboxEl.scrollIntoView({ behavior: preferredScrollBehavior(), block: "start" });
       }
     } else if (hasValidScenario) {
       state.activeKind = "scenario";
@@ -2654,7 +2745,7 @@ async function initLab() {
       renderScenario(true);
       const sandboxEl = document.getElementById("sandbox");
       if (sandboxEl && !window.location.hash) {
-        sandboxEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        sandboxEl.scrollIntoView({ behavior: preferredScrollBehavior(), block: "start" });
       }
     } else {
       state.activeField = null;
@@ -2663,6 +2754,7 @@ async function initLab() {
     renderFdirPanel(state.scenariosData, state.activeFdirTab);
     renderMethodologyDrawer(state.scenariosData, state.residuals);
     hydrateBenchmarkTables(state.summary, state.wcet, state.wave2);
+    briefCtrl?.refresh();
   } catch {
     if (speedupEl) speedupEl.textContent = "Benchmark JSON unavailable on this host.";
     if (auditFeedEl) auditFeedEl.innerHTML = `<div class="feed-empty mono">Unable to load ../data/sandbox-scenarios.json</div>`;

@@ -396,7 +396,7 @@
 
   var COPY_ICON_SVG =
     '<svg class="copy-btn-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.2" />' +
+      '<rect x="5.5" y="5.5" width="7.5" height="7.5" rx="0" />' +
       '<path d="M10.5 5.5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v5.5a1 1 0 0 0 1 1h1.5" />' +
     "</svg>";
 

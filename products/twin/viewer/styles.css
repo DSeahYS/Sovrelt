@@ -16,8 +16,8 @@
   --c-ok: #10b981;
   --c-warn: #f59e0b;
   --c-alert: #ef4444;
-  --c-font-display: var(--font-display, "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif);
-  --c-font-sans: var(--font-sans, "IBM Plex Sans", system-ui, -apple-system, sans-serif);
+  --c-font-display: var(--font-display, "Rethink Sans", "IBM Plex Sans", system-ui, sans-serif);
+  --c-font-sans: var(--font-sans, "Rethink Sans", "IBM Plex Sans", system-ui, sans-serif);
   --c-font-mono: var(--font-mono, "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
 }
 
@@ -56,7 +56,7 @@ select {
   color: var(--c-text);
   background: var(--c-charcoal);
   border: 1px solid var(--c-border);
-  border-radius: 2px;
+  border-radius: 0px;
   outline: none;
 }
 
@@ -193,7 +193,7 @@ input[type="number"]::-webkit-inner-spin-button {
   align-items: center;
   padding: 2px 6px;
   border: 1px solid var(--c-border);
-  border-radius: 2px;
+  border-radius: 0px;
   background: var(--c-charcoal);
   color: var(--c-subtle);
   font-size: 10px;
@@ -211,7 +211,7 @@ input[type="number"]::-webkit-inner-spin-button {
   display: inline-flex;
   align-items: center;
   border: 1px solid var(--c-border-strong);
-  border-radius: 2px;
+  border-radius: 0px;
   background: var(--c-charcoal);
   flex-shrink: 0;
 }
@@ -321,7 +321,7 @@ input[type="number"]::-webkit-inner-spin-button {
   font-weight: 600;
   letter-spacing: 0.06em;
   border: 1px solid var(--c-border);
-  border-radius: 2px;
+  border-radius: 0px;
   background: var(--c-charcoal);
   white-space: nowrap;
 }
@@ -354,7 +354,7 @@ input[type="number"]::-webkit-inner-spin-button {
   color: var(--c-body);
   background: transparent;
   border: 1px solid var(--c-border-strong);
-  border-radius: 2px;
+  border-radius: 0px;
 }
 
 .focus-btn[aria-pressed="true"] {
@@ -557,7 +557,7 @@ details[open] > summary .chevron {
   color: var(--c-text);
   background: var(--c-void);
   border: 1px solid var(--c-border-strong);
-  border-radius: 2px;
+  border-radius: 0px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -774,7 +774,7 @@ details[open] > summary .chevron {
   color: var(--c-body);
   background: var(--c-void);
   border: 1px solid var(--c-border-strong);
-  border-radius: 2px;
+  border-radius: 0px;
 }
 
 .live-alerts-list {
@@ -936,7 +936,7 @@ details[open] > summary .chevron {
   background: var(--c-void);
   color: var(--c-subtle);
   border: 1px solid var(--c-border-strong);
-  border-radius: 2px;
+  border-radius: 0px;
 }
 
 .catalog-btn.active {
@@ -1046,7 +1046,7 @@ details[open] > summary .chevron {
   font-size: 10px;
   letter-spacing: 0.08em;
   padding: 5px 8px;
-  border-radius: 2px;
+  border-radius: 0px;
 }
 
 .secondary-btn:hover {
@@ -1077,7 +1077,7 @@ details[open] > summary .chevron {
   background: var(--c-void);
   color: var(--c-text);
   border: 1px solid var(--c-border-strong);
-  border-radius: 2px;
+  border-radius: 0px;
   cursor: pointer;
 }
 
@@ -1205,7 +1205,7 @@ details[open] > summary .chevron {
   letter-spacing: 0.04em;
   padding: 0 4px;
   border: 1px solid var(--c-border);
-  border-radius: 2px;
+  border-radius: 0px;
   flex-shrink: 0;
 }
 
@@ -1343,7 +1343,7 @@ details[open] > summary .chevron {
   padding: 6px 7px;
   background: var(--c-void);
   border: 1px solid var(--c-border);
-  border-radius: 2px;
+  border-radius: 0px;
   min-width: 0;
 }
 
@@ -1383,7 +1383,7 @@ details[open] > summary .chevron {
   width: 100%;
   height: 3px;
   background: rgba(255, 255, 255, 0.12);
-  border-radius: 1px;
+  border-radius: 0px;
   overflow: hidden;
 }
 
@@ -1412,7 +1412,7 @@ details[open] > summary .chevron {
   padding: 5px 6px;
   background: var(--c-charcoal);
   border: 1px solid var(--c-border);
-  border-radius: 2px;
+  border-radius: 0px;
   font-size: 9.5px;
   color: var(--c-muted);
   text-align: center;
@@ -1532,7 +1532,7 @@ details[open] > summary .chevron {
   color: var(--c-warn);
   border: 1px solid rgba(245, 158, 11, 0.38);
   padding: 0 3px;
-  border-radius: 2px;
+  border-radius: 0px;
   font-size: 10px;
   line-height: 1.2;
 }
@@ -1662,7 +1662,7 @@ details[open] > summary .chevron {
   justify-content: center;
   background: rgba(0, 0, 0, 0.78);
   border: 1.5px dashed var(--c-cyan);
-  border-radius: 4px;
+  border-radius: 0px;
   pointer-events: none;
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
@@ -1705,7 +1705,7 @@ details[open] > summary .chevron {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(34, 211, 238, 0.65);
-  border-radius: 4px;
+  border-radius: 0px;
   color: var(--c-text);
   font-size: 10px;
   font-weight: 600;
@@ -1765,7 +1765,7 @@ details[open] > summary .chevron {
   padding: 5px 8px;
   background: rgba(8, 8, 12, 0.80);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 4px;
+  border-radius: 0px;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   min-width: 0;
@@ -1817,7 +1817,7 @@ details[open] > summary .chevron {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 4px;
+  border-radius: 0px;
 }
 
 .hud-popover[hidden] {
@@ -1868,7 +1868,7 @@ details[open] > summary .chevron {
   padding: 5px;
   background: rgba(8, 8, 12, 0.80);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 4px;
+  border-radius: 0px;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -1914,7 +1914,7 @@ details[open] > summary .chevron {
   align-items: center;
   gap: 6px;
   padding: 4px 5px;
-  border-radius: 2px;
+  border-radius: 0px;
   font-size: 10px;
   color: var(--c-body);
   cursor: pointer;
@@ -1947,7 +1947,7 @@ details[open] > summary .chevron {
   letter-spacing: 0.05em;
   color: var(--c-ok);
   border: 1px solid rgba(16, 185, 129, 0.38);
-  border-radius: 2px;
+  border-radius: 0px;
 }
 
 .boresight-hud {
@@ -1983,7 +1983,7 @@ details[open] > summary .chevron {
   padding: 5px 10px;
   background: rgba(5, 5, 7, 0.88);
   border: 1px solid rgba(6, 182, 212, 0.38);
-  border-radius: 4px;
+  border-radius: 0px;
 }
 
 .boresight-kv {
@@ -2011,7 +2011,7 @@ details[open] > summary .chevron {
   padding: 0 10px;
   background: rgba(5, 5, 7, 0.94);
   border: 1px solid var(--c-border-strong);
-  border-radius: 2px;
+  border-radius: 0px;
   color: var(--c-text);
   font-size: 10px;
   font-weight: 600;
@@ -2049,7 +2049,7 @@ details[open] > summary .chevron {
   padding: 0 7px;
   background: var(--c-hud);
   border: 1px solid var(--c-border);
-  border-radius: 2px;
+  border-radius: 0px;
   color: var(--c-body);
   font-size: 10px;
   font-weight: 500;
@@ -2108,7 +2108,7 @@ details[open] > summary .chevron {
   background: #050507;
   color: var(--c-text);
   border: 1px solid var(--c-border);
-  border-radius: 2px;
+  border-radius: 0px;
   cursor: pointer;
 }
 
@@ -2129,7 +2129,7 @@ details[open] > summary .chevron {
   display: inline-flex;
   align-items: center;
   border: 1px solid var(--c-border);
-  border-radius: 2px;
+  border-radius: 0px;
   background: #050507;
   flex-shrink: 0;
 }
@@ -2186,7 +2186,7 @@ details[open] > summary .chevron {
   font-size: 10px;
   background: #050507;
   border: 1px solid var(--c-border);
-  border-radius: 2px;
+  border-radius: 0px;
 }
 
 .fault-group {
@@ -2206,7 +2206,7 @@ details[open] > summary .chevron {
   background: #050507;
   color: var(--c-subtle);
   border: 1px solid var(--c-border);
-  border-radius: 2px;
+  border-radius: 0px;
   flex-shrink: 0;
 }
 
@@ -2229,7 +2229,7 @@ details[open] > summary .chevron {
   padding: 0 9px;
   background: var(--btn-primary-bg, #22d3ee);
   border: 1px solid var(--btn-primary-bg, #22d3ee);
-  border-radius: 2px;
+  border-radius: 0px;
   color: #000000;
   font-weight: 700;
   font-size: 10px;
@@ -2258,7 +2258,7 @@ details[open] > summary .chevron {
   color: var(--c-subtle);
   border: 1px solid var(--c-border);
   border-bottom: 1.5px solid transparent;
-  border-radius: 2px;
+  border-radius: 0px;
 }
 
 .frame-seg .view-btn {
@@ -2292,7 +2292,7 @@ details[open] > summary .chevron {
 .error-banner {
   pointer-events: auto;
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: 0px;
   font-size: 10px;
   letter-spacing: 0.02em;
 }
@@ -2331,7 +2331,7 @@ details[open] > summary .chevron {
   gap: 6px;
   background: var(--c-hud);
   border: 1px solid var(--c-border);
-  border-radius: 4px;
+  border-radius: 0px;
   padding: 3px 6px;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -2354,7 +2354,7 @@ details[open] > summary .chevron {
   display: inline-block;
   width: 6px;
   height: 6px;
-  border-radius: 2px;
+  border-radius: 0px;
 }
 
 .dot.scout { background: var(--c-cyan); }
@@ -2436,7 +2436,7 @@ details[open] > summary .chevron {
   padding: 5px 10px;
   background: rgba(5, 5, 7, 0.94);
   border: 1px solid var(--c-border-strong);
-  border-radius: 4px;
+  border-radius: 0px;
   color: var(--c-text);
   font-size: 10px;
   letter-spacing: 0.08em;
@@ -2446,7 +2446,7 @@ details[open] > summary .chevron {
   position: relative;
   width: 44px;
   height: 3px;
-  border-radius: 2px;
+  border-radius: 0px;
   background: rgba(255, 255, 255, 0.14);
   overflow: hidden;
   flex-shrink: 0;
@@ -2458,7 +2458,7 @@ details[open] > summary .chevron {
   inset: 0;
   width: 55%;
   background: var(--c-cyan);
-  border-radius: 2px;
+  border-radius: 0px;
   transform-origin: left center;
   animation: skeletonAdvance 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
@@ -2535,7 +2535,7 @@ details[open] > summary .chevron {
   margin-left: auto;
   display: inline-flex;
   border: 1px solid var(--c-border);
-  border-radius: 2px;
+  border-radius: 0px;
   background: var(--c-void);
 }
 
@@ -2571,7 +2571,7 @@ details[open] > summary .chevron {
   color: var(--c-muted);
   border: 1px solid transparent;
   border-bottom: 1.5px solid transparent;
-  border-radius: 2px;
+  border-radius: 0px;
 }
 
 .filter-pill:hover {
@@ -2779,7 +2779,7 @@ details[open] > summary .chevron {
   color: var(--c-subtle);
   padding: 0 4px;
   border: 1px solid var(--c-border);
-  border-radius: 2px;
+  border-radius: 0px;
   white-space: nowrap;
 }
 
@@ -2839,7 +2839,7 @@ details[open] > summary .chevron {
 .bplane-svg-wrap {
   background: var(--c-void);
   border: 1px solid var(--c-border);
-  border-radius: 4px;
+  border-radius: 0px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2919,7 +2919,7 @@ details[open] > summary .chevron {
   height: 100%;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 2px;
+  border-radius: 0px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -2980,7 +2980,7 @@ details[open] > summary .chevron {
   height: 12px;
   background: var(--c-cyan);
   border: 1px solid #000000;
-  border-radius: 2px;
+  border-radius: 0px;
 }
 
 .lead-slider-row input[type="range"]::-moz-range-thumb {
@@ -2988,7 +2988,7 @@ details[open] > summary .chevron {
   height: 12px;
   background: var(--c-cyan);
   border: 1px solid #000000;
-  border-radius: 2px;
+  border-radius: 0px;
 }
 
 .bplane-empty-card {
@@ -3000,7 +3000,7 @@ details[open] > summary .chevron {
   padding: 8px;
   background: var(--c-void);
   border: 1px solid var(--c-border);
-  border-radius: 4px;
+  border-radius: 0px;
 }
 
 .bplane-mini-reticle {
@@ -3099,7 +3099,7 @@ details[open] > summary .chevron {
   font-weight: 600;
   letter-spacing: 0.04em;
   padding: 0 4px;
-  border-radius: 2px;
+  border-radius: 0px;
   border: 1px solid var(--c-border);
   flex-shrink: 0;
 }
@@ -3140,7 +3140,7 @@ details[open] > summary .chevron {
 .code-pill {
   font-size: 10px;
   padding: 0 3px;
-  border-radius: 2px;
+  border-radius: 0px;
   color: var(--c-warn);
   border: 1px solid rgba(245, 158, 11, 0.35);
 }
@@ -3215,7 +3215,7 @@ details[open] > summary .chevron {
   align-items: stretch;
   background: var(--c-charcoal);
   border: 1px solid var(--c-border);
-  border-radius: 4px;
+  border-radius: 0px;
   overflow: hidden;
 }
 
@@ -3317,7 +3317,7 @@ details[open] > summary .chevron {
   background: transparent;
   color: var(--c-body);
   border: 1px solid var(--c-border);
-  border-radius: 2px;
+  border-radius: 0px;
   flex-shrink: 0;
 }
 
@@ -3341,7 +3341,7 @@ details[open] > summary .chevron {
 .speed-group {
   display: inline-flex;
   border: 1px solid var(--c-border);
-  border-radius: 2px;
+  border-radius: 0px;
   background: var(--c-void);
   flex-shrink: 0;
 }
