@@ -459,6 +459,131 @@ button:active {
   will-change: transform;
 }
 
+/* Lock monochrome base to clipped color loupes against hero-webgl.js inline parallax */
+[data-surface="obsidian"] .hero-earth-bg {
+  filter: grayscale(1) contrast(1.16) brightness(0.72);
+  opacity: 1;
+  transform: scale(1.03) !important;
+  will-change: auto;
+}
+
+.hero-loupe-layer,
+.hero-loupe-boxes,
+.hero-draft-grid,
+.hero-loupe {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hero-loupe-layer {
+  z-index: 1;
+}
+
+.hero-loupe-boxes {
+  z-index: 3;
+}
+
+.hero-draft-grid > span {
+  position: absolute;
+  border: 1px solid var(--loupe-draft-line);
+}
+
+.hero-draft-grid > span:nth-child(1) {
+  top: 12%;
+  right: 4%;
+  bottom: 42%;
+  left: 55%;
+}
+
+.hero-draft-grid > span:nth-child(2) {
+  top: 32%;
+  right: 16%;
+  bottom: 14%;
+  left: 63%;
+}
+
+.hero-draft-grid > span:nth-child(3) {
+  top: 18%;
+  right: 28%;
+  bottom: 52%;
+  left: 50%;
+}
+
+.hero-draft-grid > span:nth-child(4) {
+  top: 54%;
+  right: 2%;
+  bottom: 8%;
+  left: 72%;
+}
+
+.hero-earth-color {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  transform: scale(1.03);
+  filter: saturate(1.45) contrast(1.14) brightness(1.18);
+  pointer-events: none;
+}
+
+.hero-loupe-1 {
+  clip-path: inset(21% 10% 56% 68%);
+}
+
+.hero-loupe-2 {
+  clip-path: inset(48% 22% 28% 58%);
+}
+
+.hero-loupe-3 {
+  clip-path: inset(60% 3% 18% 80%);
+}
+
+.hero-loupe-box {
+  position: absolute;
+  border: 1.5px solid var(--loupe-border);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.hero-loupe-box-1 {
+  top: 21%;
+  right: 10%;
+  bottom: 56%;
+  left: 68%;
+}
+
+.hero-loupe-box-2 {
+  top: 48%;
+  right: 22%;
+  bottom: 28%;
+  left: 58%;
+}
+
+.hero-loupe-box-3 {
+  top: 60%;
+  right: 3%;
+  bottom: 18%;
+  left: 80%;
+}
+
+.hero-loupe-tag {
+  position: absolute;
+  bottom: 100%;
+  left: -1.5px;
+  padding: 2px 7px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: var(--loupe-tag-fg);
+  background: var(--loupe-tag-bg);
+  border-radius: 0;
+}
+
 .hero-canvas {
   position: relative;
   z-index: 2;
@@ -498,6 +623,16 @@ button:active {
 
 .hero-3d-tag.is-scout {
   border-color: var(--accent-secondary);
+}
+
+[data-surface="obsidian"] .hero-3d-tag {
+  border-color: var(--loupe-border);
+  background: var(--hero-tag-bg);
+}
+
+[data-surface="obsidian"] .hero-3d-tag.is-gs {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
 }
 
 .hero-scrim {
@@ -541,6 +676,16 @@ button:active {
   letter-spacing: -0.04em;
   color: var(--fg-strong);
   text-transform: none;
+}
+
+[data-surface="obsidian"] .hero-eyebrow {
+  color: var(--accent-primary);
+}
+
+[data-surface="obsidian"] .hero-title {
+  font-weight: 400;
+  line-height: 0.96;
+  letter-spacing: -0.055em;
 }
 
 .hero-line-solid {
@@ -1220,7 +1365,7 @@ button:active {
   font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--btn-primary-fg);
-  background: var(--accent-primary);
+  background: var(--btn-primary-bg);
   border: 0;
   border-radius: 0;
 }
@@ -3182,7 +3327,9 @@ div.who-artifact-card:hover {
     background: var(--hero-scrim-mobile);
   }
 
-  .hero-3d-labels {
+  .hero-3d-labels,
+  .hero-loupe-layer,
+  .hero-loupe-boxes {
     display: none;
   }
 
@@ -3235,7 +3382,8 @@ div.who-artifact-card:hover {
     padding: 0 20px 24px;
   }
 
-  .hero-title {
+  .hero-title,
+  [data-surface="obsidian"] .hero-title {
     font-size: clamp(2rem, 9.2vw, 2.75rem);
     letter-spacing: -0.035em;
     overflow-wrap: break-word;
