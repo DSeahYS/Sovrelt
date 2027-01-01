@@ -60,13 +60,9 @@ button:active:not(:disabled) {
   font-size: clamp(2.8rem, 6.2vw, 4.9rem);
   font-weight: 400;
   line-height: 0.94;
-  letter-spacing: 0.02em;
+  letter-spacing: -0.02em;
   color: var(--fg-strong);
-  text-transform: uppercase;
-}
-
-.rfc-doc-title span {
-  color: var(--accent-bright);
+  text-transform: none;
 }
 
 .rfc-doc-sub {
@@ -80,17 +76,22 @@ button:active:not(:disabled) {
 .rfc-meta-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--border-grid);
-  border: 1px solid var(--border-grid);
+  gap: 0;
+  background: transparent;
+  border: 0;
+  border-block: 1px solid var(--border-grid);
   border-radius: 0;
-  overflow: hidden;
 }
 
 .rfc-meta-cell {
-  background: var(--bg-surface);
-  padding: 13px 16px;
+  background: transparent;
+  padding: 14px 16px 14px 0;
   min-width: 0;
+}
+
+.rfc-meta-cell + .rfc-meta-cell {
+  border-inline-start: 1px solid var(--border-grid);
+  padding-inline-start: 16px;
 }
 
 .rfc-meta-key {
@@ -315,11 +316,11 @@ button:active:not(:disabled) {
 
 .rfc-callout {
   margin: 18px 0;
-  padding: 16px 18px;
-  border: 1px solid var(--border-grid);
+  padding: 12px 18px;
+  border: 0;
   border-left: 2px solid var(--accent-primary);
   border-radius: 0;
-  background: var(--bg-surface);
+  background: transparent;
   font-size: 1rem;
   line-height: 1.6;
   color: var(--fg-body);
@@ -882,7 +883,7 @@ button:active:not(:disabled) {
   width: 100%;
   max-width: 100%;
   padding: 18px 20px;
-  border: 1px solid var(--border-grid);
+  border: 0;
   border-left: 2px solid var(--accent-primary);
   border-radius: 0;
   background: var(--bg-surface);
@@ -1028,15 +1029,16 @@ button:active:not(:disabled) {
 .sec-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 24px 32px;
   margin: 18px 0;
 }
 
 .sec-card {
-  padding: 18px;
-  border: 1px solid var(--border-grid);
+  padding: 20px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border-grid);
   border-radius: 0;
-  background: var(--bg-surface);
+  background: transparent;
   min-width: 0;
 }
 
@@ -1131,6 +1133,15 @@ button:active:not(:disabled) {
   .wire-inspector-grid,
   .math-metrics-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rfc-meta-cell:nth-child(odd) {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+  }
+
+  .rfc-meta-cell:nth-child(n + 3) {
+    border-top: 1px solid var(--border-grid);
   }
 
   .wire-grid {

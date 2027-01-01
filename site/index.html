@@ -109,14 +109,14 @@
       </div>
       <div class="hero-scrim" aria-hidden="true"></div>
       <div class="hero-loupe-boxes" aria-hidden="true">
-        <div class="hero-loupe-box hero-loupe-box-1"><span class="hero-loupe-tag mono">01 OPT-1 · 0.41 MS</span></div>
-        <div class="hero-loupe-box hero-loupe-box-2"><span class="hero-loupe-tag mono">02 GS-SG · 1.35N 103.82E</span></div>
-        <div class="hero-loupe-box hero-loupe-box-3"><span class="hero-loupe-tag mono">03 ROW · 256 B ED25519</span></div>
+        <div class="hero-loupe-box hero-loupe-box-1"><span class="hero-loupe-tag mono">OPT-1 · 0.41 ms</span></div>
+        <div class="hero-loupe-box hero-loupe-box-2"><span class="hero-loupe-tag mono">GS-SG · 1.35N 103.82E</span></div>
+        <div class="hero-loupe-box hero-loupe-box-3"><span class="hero-loupe-tag mono">ROW · 256 B</span></div>
       </div>
 
       <div class="hero-content">
         <div class="hero-copy">
-          <p class="hero-eyebrow mono">Export-Transparent · Non-US-Origin · SGCA-Compliant</p>
+          <p class="hero-eyebrow mono">Singapore · Non-US-Origin · SGCA-Compliant</p>
           <h1 id="heroHeading" class="hero-title"><span class="hero-line-solid">Runtime assurance</span><span class="hero-line-sub">for autonomous spacecraft.</span></h1>
           <p class="hero-subhead">
             Deterministic verification chokepoint between untrusted AI planners and flight actuators,
@@ -128,7 +128,7 @@
               <dt class="hero-kpi-label">Dynamic Heap</dt>
               <dd class="hero-kpi-value">
                 <strong>0 B</strong>
-                <span class="hero-kpi-note mono">nm -u static C11 · ARM soak pending</span>
+                <span class="hero-kpi-note mono">nm -u C11 · ARM pending</span>
               </dd>
             </div>
             <div class="hero-kpi">
@@ -138,14 +138,14 @@
                   <strong>0.41 ms</strong>
                   <span class="flatsat-pill mono" id="flatsatTelemetryPill" hidden></span>
                 </span>
-                <span class="hero-kpi-note mono">desktop AMD64 ref · ARM soak pending</span>
+                <span class="hero-kpi-note mono">AMD64 ref · ARM pending</span>
               </dd>
             </div>
             <div class="hero-kpi">
               <dt class="hero-kpi-label">Shield-Active Violations</dt>
               <dd class="hero-kpi-value">
                 <strong>0</strong>
-                <span class="hero-kpi-note mono">300 seeded runs · Prio 90 isolation</span>
+                <span class="hero-kpi-note mono">300 runs · Prio 90</span>
               </dd>
             </div>
           </dl>
@@ -153,11 +153,9 @@
           <div class="hero-actions">
             <a class="btn btn-primary" href="./lab/">
               <span>Launch Safety Lab</span>
-              <svg class="btn-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 4l8 8"/><path d="M6 12h6V6"/></svg>
             </a>
             <a class="btn btn-secondary" href="#systems">
               <span>Explore architecture</span>
-              <svg class="btn-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 12l8-8"/><path d="M6 4h6v6"/></svg>
             </a>
           </div>
         </div>
@@ -167,7 +165,7 @@
         <div class="hero-status-row mono">
           <span class="hero-status-chip">
             <span class="hero-status-dot" aria-hidden="true"></span>
-            GS-SG 1.35°N 103.82°E · 550 km Near-Equatorial LEO
+            GS-SG · 1.35°N 103.82°E · 550 km LEO
           </span>
           <span class="hero-utc-chip" id="heroLiveUtc">--:--:-- UTC</span>
         </div>
@@ -209,8 +207,7 @@
           </div>
 
           <button type="submit" id="cfgApplyBtn" class="dock-submit">
-            <span>Match Architecture</span>
-            <svg class="btn-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 8h10"/><path d="M9 4l4 4-4 4"/></svg>
+            <span>Match architecture</span>
           </button>
         </form>
       </div>
@@ -220,7 +217,6 @@
       <div class="container">
         <div class="section-head-row">
           <div>
-            <p class="section-eyebrow">01 // Verified Telemetry</p>
             <h2 id="missionHeading" class="section-heading">Autonomous planners propose maneuvers. Only deterministic RTA touches actuators.</h2>
           </div>
           <p class="section-lead mono">
@@ -342,30 +338,22 @@
         <aside class="insure-callout" aria-labelledby="insureHeading">
           <div class="insure-main">
             <p class="insure-kicker mono">
-              <span>Readiness Dossier</span>
-              <span class="fit-divider">/</span>
-              <span class="insure-tag">PRE-AUDIT EVIDENCE, NOT ACCREDITED CAT A/B ISVV</span>
+              <span class="insure-tag">Pre-audit evidence, not accredited Cat A/B ISVV</span>
             </p>
             <h3 id="insureHeading" class="insure-title">Tamper-evident artifacts aligned with EU Space Act, ECSS-E-ST-40C, and underwriters.</h3>
             <p class="insure-desc">
-              Static-memory <code>qoco_custom</code> C11 codegen, SHA-256 command receipts (demo-seed Ed25519 in browser sandbox),
-              and seeded Monte Carlo bundles support <strong>ESA Zero Debris 2030</strong> and <strong>Lloyd's Asia</strong>-aligned
-              liability reviews. Clean-room non-US-origin codebase carries no US ITAR nexus.
+              Static-memory <code>qoco_custom</code> C11 codegen, SHA-256 receipts (demo-seed Ed25519 in browser),
+              and seeded Monte Carlo bundles support ESA Zero Debris and Lloyd's Asia-aligned reviews.
+              Clean-room non-US-origin codebase carries no US ITAR nexus.
             </p>
-            <div class="insure-facts mono">
-              <span>0 B HEAP · NM -U VERIFIED</span>
-              <span>ARM FLATSAT SOAK PENDING</span>
-              <span>SHA-256 AUDIT RECEIPTS</span>
-            </div>
+            <p class="insure-facts mono">0 B heap (nm -u) · ARM soak pending · SHA-256 audit receipts</p>
           </div>
           <div class="insure-actions">
             <a class="btn btn-primary" href="./lab/#verifier">
-              <span>Verify Audit Bundle</span>
-              <svg class="btn-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 12l8-8"/><path d="M6 4h6v6"/></svg>
+              <span>Verify audit bundle</span>
             </a>
             <a class="btn btn-secondary" href="./rfc/001/">
               <span>Read RFC-001</span>
-              <svg class="btn-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 12l8-8"/><path d="M6 4h6v6"/></svg>
             </a>
           </div>
         </aside>
@@ -376,7 +364,6 @@
       <div class="container">
         <div class="section-head-row">
           <div>
-            <p class="section-eyebrow">02 // Assurance Architecture Suite</p>
             <h2 id="systemsHeading" class="section-heading">Four modules forming one deterministic chokepoint.</h2>
           </div>
           <p class="section-lead">
@@ -388,31 +375,27 @@
         <aside class="fit-banner" id="missionProfileBanner" aria-live="polite">
           <div class="fit-banner-main">
             <div class="fit-banner-kicker mono">
-              <span class="fit-tag-dot" aria-hidden="true"></span>
-              <span>Matched Brief</span>
-              <span class="fit-divider">/</span>
-              <span id="fitTrack" class="val-cyan">Track 02 // Virtual Mission Shadow Mode</span>
+              <span id="fitTrack" class="val-cyan">Virtual Mission Shadow Mode</span>
             </div>
             <h3 id="fitTitle" class="fit-title">F' v4.4.1 Runtime Assurance Chokepoint</h3>
             <p id="fitSummary" class="fit-summary">
-              Isolates untrusted AI or autonomy planners at Priority 40 behind a static-memory C11 qoco_custom
-              SOCP SafetyShield at Priority 90, enforcing ASTM F3269-21 (adapted from UAS RTA) constraints before any
-              actuatorOut command fires.
+              Runs static-memory C11 qoco_custom SOCP at F' Priority 90 ahead of actuatorOut.
+              Untrusted planners sit at Priority 40 with no direct thruster path.
             </p>
             <div class="fit-meta-row mono">
-              <span class="fit-pill" id="fitProduct">Sovrelt Core // Deterministic RTA Hypervisor</span>
-              <span class="fit-metric" id="fitMetric">0.41 MS P99 // 0 B DYNAMIC HEAP</span>
+              <span class="fit-pill" id="fitProduct">Sovrelt Core · Deterministic RTA Hypervisor</span>
+              <span class="fit-divider" aria-hidden="true">·</span>
+              <span class="fit-metric" id="fitMetric">0.41 ms P99 · 0 B dynamic heap</span>
             </div>
           </div>
 
           <div class="fit-actions">
             <button type="button" id="copySpecBtn" class="btn btn-secondary fit-copy-btn">
               <svg class="btn-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="0"/><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5"/></svg>
-              <span class="btn-label">Copy Briefing Spec</span>
+              <span class="btn-label">Copy briefing spec</span>
             </button>
             <a class="btn btn-primary fit-lab-btn" id="fitLabLink" href="./lab/">
               <span>Open Safety Lab</span>
-              <svg class="btn-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 4l8 8"/><path d="M6 12h6V6"/></svg>
             </a>
           </div>
         </aside>
@@ -427,18 +410,18 @@
                 loading="lazy"
                 decoding="async"
               />
-              <span class="product-index mono">01 CORE · 0 B HEAP</span>
+              <span class="product-index mono">Core · 0 B heap</span>
               <span class="product-match-badge mono">MATCHED</span>
             </div>
             <div class="product-body">
               <h3 class="product-title">Deterministic RTA Hypervisor</h3>
               <p class="product-desc">
-                ASTM F3269-21 (adapted from UAS RTA) gate running static-memory <code>qoco_custom</code> C11
-                SOCP inside F' v4.4.1 Priority 90 with zero heap allocation and safe-hold preemption.
+                Static-memory <code>qoco_custom</code> C11 SOCP running at F' v4.4.1 Priority 90 with zero
+                heap allocation and safe-hold preemption. Adapted from ASTM F3269-21.
               </p>
               <div class="product-specs mono">
-                <span>QOCO_CUSTOM C11 · 0 B HEAP</span>
-                <span>F' PRIO 90</span>
+                <span>qoco_custom C11 · 0 B heap</span>
+                <span>F' Prio 90</span>
               </div>
             </div>
           </article>
@@ -452,18 +435,18 @@
                 loading="lazy"
                 decoding="async"
               />
-              <span class="product-index mono">02 VERIFY · 300 RUNS</span>
+              <span class="product-index mono">Verify · 300 runs</span>
               <span class="product-match-badge mono">MATCHED</span>
             </div>
             <div class="product-body">
               <h3 class="product-title">Verification &amp; Compliance Workbench</h3>
               <p class="product-desc">
-                HIL telemetry replay, seeded Monte Carlo CI, and EU Space Act, ESA Zero Debris 2030, and
-                ECSS-E-ST-40C readiness packs prepared for external audit.
+                HIL telemetry replay and 300-run seeded CI producing EU Space Act and ECSS-E-ST-40C
+                readiness packs. Pre-audit evidence, not accredited Cat A/B ISVV.
               </p>
               <div class="product-specs mono">
-                <span>HIL + MONTE CARLO CI</span>
-                <span>READINESS PACK ≠ CAT A/B ISVV</span>
+                <span>HIL + Monte Carlo CI</span>
+                <span>Readiness pack ≠ Cat A/B ISVV</span>
               </div>
             </div>
           </article>
@@ -477,18 +460,18 @@
                 loading="lazy"
                 decoding="async"
               />
-              <span class="product-index mono">03 ROW · 256 B</span>
+              <span class="product-index mono">ROW · 256 B</span>
               <span class="product-match-badge mono">MATCHED</span>
             </div>
             <div class="product-body">
               <h3 class="product-title">Apache-2.0 Open Standard</h3>
               <p class="product-desc">
-                RFC-001 256-byte Ed25519 mutual right-of-way frames paired with Sovrelt Bench v0.1
-                deterministic adversarial scoring across independent operators.
+                RFC-001 256-byte Ed25519 right-of-way frames paired with Sovrelt Bench v0.1 scoring.
+                Lets independent operators split avoidance without ground links.
               </p>
               <div class="product-specs mono">
-                <span>RFC-001 · 256 B ED25519</span>
-                <span>BENCH V0.1</span>
+                <span>RFC-001 · 256 B Ed25519</span>
+                <span>Bench v0.1</span>
               </div>
             </div>
           </article>
@@ -502,18 +485,18 @@
                 loading="lazy"
                 decoding="async"
               />
-              <span class="product-index mono">04 GUARDRAIL · CDM</span>
+              <span class="product-index mono">Guardrail · CDM</span>
               <span class="product-match-badge mono">MATCHED</span>
             </div>
             <div class="product-body">
               <h3 class="product-title">Compliance Ledger &amp; CDM Guardrail</h3>
               <p class="product-desc">
-                SHA-256 receipt ledger with geometric sanity checks on ingested Digantara, Space-Track, and
-                Neuraspace CDMs before maneuver execution.
+                SHA-256 receipt ledger with geometry and covariance checks on external Digantara,
+                Space-Track, and Neuraspace CDMs. Maintains no rival SDA catalog.
               </p>
               <div class="product-specs mono">
-                <span>EXTERNAL CDM CHECK</span>
-                <span>ZERO RIVAL SDA CATALOG</span>
+                <span>External CDM check</span>
+                <span>No rival SDA catalog</span>
               </div>
             </div>
           </article>
@@ -529,7 +512,6 @@
       <div class="container">
         <div class="section-head-row">
           <div>
-            <p class="section-eyebrow">03 // Actuator Isolation Topology</p>
             <h2 id="stackHeading" class="section-heading">F Prime v4.4.1 RTA chokepoint.</h2>
           </div>
           <p class="section-lead">
@@ -542,8 +524,8 @@
           <div id="anatomyMount" class="anatomy-shell" aria-label="Interactive F Prime v4.4.1 actuator isolation diagram">
             <div class="rta-card">
               <div class="rta-topbar mono">
-                <span class="rta-fig">FIG 01 // F' V4.4.1 RTA CHOKEPOINT</span>
-                <span class="rta-readout" id="rtaReadout">ACTIVE: TASKPLANNER (PRIO 40)</span>
+                <span class="rta-fig">F' v4.4.1 actuator isolation</span>
+                <span class="rta-readout" id="rtaReadout">Active: TaskPlanner (Prio 40)</span>
               </div>
 
               <div class="rta-stage">
@@ -571,7 +553,7 @@
                   </g>
 
                   <rect x="20" y="20" width="720" height="304" class="rta-domain" stroke-dasharray="4 4" />
-                  <text x="36" y="42" class="rta-edge-label">FLIGHT SOFTWARE DOMAIN // F PRIME V4.4.1 TOPOLOGY</text>
+                  <text x="36" y="42" class="rta-edge-label">Flight software domain · F' v4.4.1 topology</text>
 
                   <rect x="20" y="346" width="720" height="114" class="rta-domain rta-domain-ground" />
                   <text x="36" y="368" class="rta-edge-label">GROUND ASSURANCE &amp; AUDIT DOMAIN</text>
@@ -648,7 +630,7 @@
               <div class="rta-detail-bar">
                 <div class="rta-detail-head">
                   <span class="rta-detail-name" id="rtaDetailName">TaskPlanner (Prio 40)</span>
-                  <span class="rta-detail-spec" id="rtaDetailSpec">UNTRUSTED · 0 DIRECT ROUTES</span>
+                  <span class="rta-detail-spec" id="rtaDetailSpec">Untrusted · 0 direct routes</span>
                 </div>
                 <p class="rta-detail-copy" id="rtaDetailCopy">
                   Emits candidate maneuver proposals only. Topology wiring enforces zero direct port connection from TaskPlanner to thrusterOut or actuatorOut.
@@ -667,8 +649,8 @@
             <div role="listitem">
               <button type="button" class="stack-card is-active" data-stack-card="0" aria-pressed="true">
                 <div class="stack-card-top">
-                  <span class="stack-num">01 // PRIO 40</span>
-                  <span class="stack-tag">Untrusted</span>
+                  <span class="stack-num">Untrusted</span>
+                  <span class="stack-tag">Prio 40</span>
                 </div>
                 <h3 class="stack-title">TaskPlanner (Prio 40)</h3>
                 <p class="stack-desc">
@@ -681,8 +663,8 @@
             <div role="listitem">
               <button type="button" class="stack-card" data-stack-card="1" aria-pressed="false">
                 <div class="stack-card-top">
-                  <span class="stack-num">02 // PRIO 80 / 70</span>
-                  <span class="stack-tag">Estimation</span>
+                  <span class="stack-num">Estimation</span>
+                  <span class="stack-tag">Prio 80 / 70</span>
                 </div>
                 <h3 class="stack-title">NavFilter &amp; FdirConsensus</h3>
                 <p class="stack-desc">
@@ -695,8 +677,8 @@
             <div role="listitem">
               <button type="button" class="stack-card" data-stack-card="2" aria-pressed="false">
                 <div class="stack-card-top">
-                  <span class="stack-num">03 // PRIO 90</span>
-                  <span class="stack-tag">Sole Authority</span>
+                  <span class="stack-num">Sole authority</span>
+                  <span class="stack-tag">Prio 90</span>
                 </div>
                 <h3 class="stack-title">SafetyShield (Prio 90)</h3>
                 <p class="stack-desc">
@@ -709,7 +691,7 @@
             <div role="listitem">
               <button type="button" class="stack-card" data-stack-card="3" aria-pressed="false">
                 <div class="stack-card-top">
-                  <span class="stack-num">04 // GROUND</span>
+                  <span class="stack-num">Ground</span>
                   <span class="stack-tag">Assurance</span>
                 </div>
                 <h3 class="stack-title">Sovrelt Verify</h3>
@@ -725,7 +707,6 @@
         <div class="cap-band" id="capabilities" aria-labelledby="capabilitiesHeading">
           <div class="section-head-row cap-head-row">
             <div>
-              <p class="section-eyebrow">04 // Capabilities</p>
               <h2 id="capabilitiesHeading" class="section-heading">Deterministic assurance under hard envelopes.</h2>
             </div>
             <p class="section-lead">
@@ -737,7 +718,6 @@
           <div class="cap-split">
             <div class="cap-list" role="tablist" aria-label="Core assurance capabilities">
               <button type="button" id="capTab0" class="cap-row is-active" role="tab" aria-selected="true" aria-controls="capPanel0" tabindex="0" data-cap-btn="0">
-                <span class="cap-idx">01</span>
                 <span>
                   <span class="cap-title">Deterministic RTA Chokepoint</span>
                   <span class="cap-desc">
@@ -749,7 +729,6 @@
               </button>
 
               <button type="button" id="capTab1" class="cap-row" role="tab" aria-selected="false" aria-controls="capPanel1" tabindex="-1" data-cap-btn="1">
-                <span class="cap-idx">02</span>
                 <span>
                   <span class="cap-title">Verification &amp; Compliance Dossier</span>
                   <span class="cap-desc">
@@ -761,7 +740,6 @@
               </button>
 
               <button type="button" id="capTab2" class="cap-row" role="tab" aria-selected="false" aria-controls="capPanel2" tabindex="-1" data-cap-btn="2">
-                <span class="cap-idx">03</span>
                 <span>
                   <span class="cap-title">Upstream CDM Sanity-Check &amp; ROW</span>
                   <span class="cap-desc">
@@ -775,8 +753,8 @@
 
             <div class="cap-stage">
               <div class="cap-stage-bar mono">
-                <span id="capStageLabel">INSTRUMENT // 01 CONVEX RTA CHOKEPOINT</span>
-                <span class="val-cyan">NOMINAL</span>
+                <span id="capStageLabel">Convex keep-out deflection</span>
+                <span class="val-cyan">Nominal</span>
               </div>
 
               <div class="cap-panels">
@@ -805,8 +783,8 @@
                     <circle cx="138" cy="210" r="7" class="cap-dot-start" stroke-width="2" />
                     <circle cx="268" cy="170" r="6" class="cap-dot-danger" />
                     <circle cx="438" cy="98" r="6" class="cap-dot-end" stroke-width="2" />
-                    <text x="24" y="34" class="cap-text-accent">QOCO_CUSTOM C11 // 0.41 MS AMD64 REF</text>
-                    <text x="24" y="54" class="cap-text-muted">0 B DYNAMIC HEAP // ARM SOAK PENDING</text>
+                    <text x="24" y="34" class="cap-text-accent">qoco_custom C11 · 0.41 ms AMD64 ref</text>
+                    <text x="24" y="54" class="cap-text-muted">0 B dynamic heap · ARM soak pending</text>
                     <text x="278" y="174" class="cap-text-danger">KOZ</text>
                     <text x="72" y="254" class="cap-text-danger">UNVERIFIED PLAN</text>
                     <text x="336" y="84" class="cap-text-ink">MIN-NORM DEFLECTION</text>
@@ -842,8 +820,8 @@
                     <text x="424" y="174" text-anchor="middle" class="cap-text-muted">EU Space Act</text>
                     <text x="424" y="190" text-anchor="middle" class="cap-text-muted">ECSS-E-ST-40C</text>
 
-                    <text x="24" y="34" class="cap-text-accent">READINESS PACK PIPELINE // ESA ZERO DEBRIS 2030</text>
-                    <text x="24" y="54" class="cap-text-muted">PRE-AUDIT EVIDENCE ≠ ACCREDITED CAT A/B ISVV</text>
+                    <text x="24" y="34" class="cap-text-accent">Readiness pack pipeline · ESA Zero Debris 2030</text>
+                    <text x="24" y="54" class="cap-text-muted">Pre-audit evidence ≠ accredited Cat A/B ISVV</text>
                     <text x="24" y="294" class="cap-text-body">DETERMINISTIC RECEIPTS FOR LLOYD'S ASIA-ALIGNED REVIEW</text>
                     <text x="24" y="314" class="cap-text-muted">DEMO-SEED ED25519 IN BROWSER SANDBOX</text>
                   </svg>
@@ -896,7 +874,6 @@
       <div class="container">
         <div class="section-head-row">
           <div>
-            <p class="section-eyebrow">05 // Deployment Pathways &amp; Portals</p>
             <h2 id="deploymentHeading" class="section-heading">Fastest path from ground HIL to TRL-7 shadow flight.</h2>
           </div>
           <p class="section-lead">
@@ -908,8 +885,7 @@
         <div class="track-grid">
           <article class="track-card" data-track-card="0">
             <div class="track-top mono">
-              <span>Track 01 · Verify</span>
-              <span class="track-badge">Stage 01</span>
+              <span>Pre-launch</span>
             </div>
             <h3 class="track-title">Verify Workbench</h3>
             <p class="track-desc">
@@ -922,15 +898,13 @@
               <li>SHA-256 evidence archive</li>
             </ul>
             <a class="btn btn-secondary track-cta" href="./lab/">
-              <span>Run Verify Sandbox</span>
-              <svg class="btn-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 4l8 8"/><path d="M6 12h6V6"/></svg>
+              <span>Run verify sandbox</span>
             </a>
           </article>
 
           <article class="track-card is-featured is-matched" data-track-card="1">
             <div class="track-top mono">
-              <span>Track 02 · Virtual Mission</span>
-              <span class="track-badge is-cyan">Stage 02</span>
+              <span class="val-cyan">Virtual Mission · Passive</span>
             </div>
             <h3 class="track-title">Shadow-Mode TRL-7</h3>
             <p class="track-desc">
@@ -943,15 +917,13 @@
               <li>Promotion gate to active RTA</li>
             </ul>
             <a class="btn btn-primary track-cta" href="./lab/">
-              <span>Verify Shadow Timing</span>
-              <svg class="btn-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 4l8 8"/><path d="M6 12h6V6"/></svg>
+              <span>Verify shadow timing</span>
             </a>
           </article>
 
           <article class="track-card" data-track-card="2">
             <div class="track-top mono">
-              <span>Track 03 · Active RTA</span>
-              <span class="track-badge">Stage 03</span>
+              <span>Active flight</span>
             </div>
             <h3 class="track-title">Active RTA Chokepoint</h3>
             <p class="track-desc">
@@ -964,8 +936,7 @@
               <li>External CDM sanity-check</li>
             </ul>
             <a class="btn btn-secondary track-cta" href="./console/">
-              <span>Open 3D Replay Console</span>
-              <svg class="btn-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 12l8-8"/><path d="M6 4h6v6"/></svg>
+              <span>Open 3D replay console</span>
             </a>
           </article>
         </div>
@@ -975,36 +946,31 @@
         <div class="portal-row" id="verification" aria-label="Public verification portals">
           <a class="portal-card" href="./lab/">
             <div>
-              <span class="portal-kicker mono">Interactive Sandbox + Benchmarks</span>
               <h3 class="portal-title">Interactive Safety Lab</h3>
               <p class="portal-desc">
                 Adversarial fault injection, SHA-256 verdict trails, and 300-run seeded SOCP benchmarks.
               </p>
             </div>
             <div class="portal-foot mono">
-              <span>Enter Safety Lab</span>
-              <span class="portal-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 4l8 8"/><path d="M6 12h6V6"/></svg></span>
+              <span>Open Safety Lab</span>
             </div>
           </a>
 
           <a class="portal-card" href="./console/">
             <div>
-              <span class="portal-kicker mono">CesiumJS Static Replay</span>
               <h3 class="portal-title">3D Mission Ops Console</h3>
               <p class="portal-desc">
                 Six-hour 5-satellite orbital replay with CDM screening, behavioral envelopes, and CZML export.
               </p>
             </div>
             <div class="portal-foot mono">
-              <span>Launch Ops Console</span>
-              <span class="portal-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12l8-8"/><path d="M6 4h6v6"/></svg></span>
+              <span>Open 3D Console</span>
             </div>
           </a>
         </div>
 
         <div class="roadmap-accordion" id="roadmap" aria-labelledby="roadmapHeading">
           <div class="roadmap-acc-head">
-            <p class="section-eyebrow">06 // Trajectory (2026–2027)</p>
             <h2 id="roadmapHeading" class="section-heading">Clean-room proof to Virtual Mission shadow flight.</h2>
           </div>
 
@@ -1061,7 +1027,6 @@
 
         <div class="collab-panel">
           <div class="collab-meta">
-            <p class="section-eyebrow">Sovrelt · Singapore</p>
             <h3 class="collab-title">Export-Transparent · Non-US-Origin · SGCA-Compliant</h3>
             <p class="collab-desc">
               Clean-room runtime assurance software engineered in Singapore with no US ITAR nexus.
@@ -1069,12 +1034,10 @@
           </div>
           <div class="collab-actions">
             <a class="btn btn-primary" href="mailto:daveseahyongsheng@gmail.com?subject=Sovrelt%20Technical%20Briefing">
-              <span>Request Technical Briefing</span>
-              <svg class="btn-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 12l8-8"/><path d="M6 4h6v6"/></svg>
+              <span>Request briefing</span>
             </a>
             <a class="btn btn-secondary" href="https://github.com/DSeahYS/Sovrelt" target="_blank" rel="noopener noreferrer">
-              <span>View GitHub Repository</span>
-              <svg class="btn-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M4 12l8-8"/><path d="M6 4h6v6"/></svg>
+              <span>GitHub repository</span>
             </a>
           </div>
         </div>

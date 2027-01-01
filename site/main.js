@@ -2,45 +2,45 @@ import { copyTextWithFallback } from "./shell.js";
 import { initHeroWebGL } from "./hero-webgl.js";
 
 const CAP_LABELS = [
-  "INSTRUMENT // 01 CONVEX RTA CHOKEPOINT",
-  "INSTRUMENT // 02 COMPLIANCE READINESS DOSSIER",
-  "INSTRUMENT // 03 UPSTREAM CDM + SOVRELT-ROW",
+  "Convex keep-out deflection",
+  "Compliance dossier pipeline",
+  "CDM sanity-check and ROW",
 ];
 
 const MISSION_PROFILES = {
   rta: {
-    code: "RUNTIME ASSURANCE (RTA)",
+    code: "Runtime Assurance (RTA)",
     title: "F' v4.4.1 Runtime Assurance Chokepoint",
     summary:
-      "Isolates untrusted AI or autonomy planners at Priority 40 behind a static-memory C11 qoco_custom SOCP SafetyShield at Priority 90, enforcing ASTM F3269-21 (adapted from UAS RTA) constraints before any actuatorOut command fires.",
-    metric: "0.41 MS P99 // 0 B DYNAMIC HEAP",
+      "Runs static-memory C11 qoco_custom SOCP at F' Priority 90 ahead of actuatorOut. Untrusted planners sit at Priority 40 with no direct thruster path.",
+    metric: "0.41 ms P99 · 0 B dynamic heap",
     defaultLayer: "core",
     labHref: "./lab/",
   },
   verify: {
-    code: "VERIFICATION & COMPLIANCE",
+    code: "Verification & Compliance",
     title: "HIL Replay & Readiness Dossier Workbench",
     summary:
-      "Compiles 300-run seeded Monte Carlo CI, nm -u heap audits, and tamper-evident receipts into EU Space Act, ESA Zero Debris 2030, and ECSS-E-ST-40C readiness packs (distinct from accredited Cat A/B ISVV).",
-    metric: "300 SEEDED RUNS // 0 SHIELD-ACTIVE VIOLATIONS",
+      "Packages 300 seeded runs, nm -u heap audits, and SHA-256 receipts into EU Space Act and ECSS-E-ST-40C readiness packs. Separate from accredited Cat A/B ISVV.",
+    metric: "300 seeded runs · 0 shield-active violations",
     defaultLayer: "verify",
     labHref: "./lab/#benchmarks",
   },
   row: {
-    code: "MULTI-OPERATOR ROW",
+    code: "Multi-Operator ROW",
     title: "RFC-001 Mutual Right-of-Way Negotiation",
     summary:
-      "Uses Apache-2.0 256-byte Ed25519 negotiation frames across independent operators during ground blackout, scored deterministically under Sovrelt Bench v0.1.",
-    metric: "256 B ED25519 // SOVRELT BENCH V0.1",
+      "Exchanges Apache-2.0 256-byte Ed25519 negotiation frames between operators during ground blackout. Scored deterministically in Sovrelt Bench v0.1.",
+    metric: "256 B Ed25519 · Sovrelt Bench v0.1",
     defaultLayer: "row",
     labHref: "./lab/?preset=dual_operator_tcas",
   },
   guardrail: {
-    code: "CDM SANITY-CHECK GUARDRAIL",
+    code: "CDM Sanity-Check Guardrail",
     title: "External SSA Ingestion & Audit Ledger",
     summary:
-      "Checks covariance, epoch, and geometry consistency on external Digantara, Space-Track, and Neuraspace CDMs before maneuver execution. Zero rival SDA catalog.",
-    metric: "SHA-256 RECEIPTS // EXTERNAL CDM CHECKS",
+      "Checks covariance, epoch, and geometry on external Digantara, Space-Track, and Neuraspace CDMs before maneuver execution. Maintains no rival SDA catalog.",
+    metric: "SHA-256 receipts · External CDM checks",
     defaultLayer: "guardrail",
     labHref: "./console/",
   },
@@ -49,17 +49,17 @@ const MISSION_PROFILES = {
 const FLEET_NOTES = {
   single: {
     label: "Single Bus (1–4)",
-    note: "Single-bus missions typically qualify in Verify Workbench before moving to passive Virtual Mission shadow mode.",
+    note: "Single-bus missions typically start in Verify before shadow mode.",
     trackIdx: 0,
   },
   swarm: {
     label: "Regional Fleet (5–24)",
-    note: "Regional fleets pair containerized Virtual Mission shadow mode with deterministic CDM sanity-checks.",
+    note: "Regional fleets pair shadow mode with upstream CDM checks.",
     trackIdx: 1,
   },
   constellation: {
     label: "Constellation (25+)",
-    note: "Multi-plane constellations standardize on Core Prio 90 isolation and Apache-2.0 Sovrelt-ROW negotiation.",
+    note: "Constellations pair Core Prio 90 isolation with Sovrelt-ROW.",
     trackIdx: 2,
   },
 };
@@ -72,34 +72,34 @@ const LAYER_META = {
 };
 
 const TRACK_LABELS = [
-  "Track 01 // Verify Workbench",
-  "Track 02 // Virtual Mission Shadow Mode",
-  "Track 03 // Active RTA Chokepoint",
+  "Verify Workbench",
+  "Virtual Mission Shadow Mode",
+  "Active RTA Chokepoint",
 ];
 
 const RTA_COMPONENTS = [
   {
     name: "TaskPlanner (Prio 40)",
-    readout: "ACTIVE: TASKPLANNER (PRIO 40)",
-    spec: "UNTRUSTED · 0 DIRECT ROUTES",
+    readout: "Active: TaskPlanner (Prio 40)",
+    spec: "Untrusted · 0 direct routes",
     copy: "Emits candidate maneuver proposals only. Topology wiring enforces zero direct port connection from TaskPlanner to thrusterOut or actuatorOut.",
   },
   {
     name: "NavFilter & FdirConsensus (Prio 80 / 70)",
-    readout: "ACTIVE: NAVFILTER & FDIR (PRIO 80/70)",
-    spec: "ESTIMATION · CONSENSUS_FREEZE",
+    readout: "Active: NavFilter & FDIR (Prio 80/70)",
+    spec: "Estimation · CONSENSUS_FREEZE",
     copy: "Decouples inertial biases and checks peer/sensor quorum. Asserts CONSENSUS_FREEZE when disagreement exceeds safety bounds so stale estimates cannot command thrusters.",
   },
   {
     name: "SafetyShield (Prio 90)",
-    readout: "ACTIVE: SAFETYSHIELD (PRIO 90)",
-    spec: "SOLE ACTUATOROUT OWNER · 0 B HEAP",
+    readout: "Active: SafetyShield (Prio 90)",
+    spec: "Sole actuatorOut owner · 0 B heap",
     copy: "Sole F' component wired to actuatorOut. Projects proposed commands through static-memory qoco_custom C11 SOCP and shield_sanitize.h, logging a static SHA-256 audit hash.",
   },
   {
     name: "Sovrelt Verify",
-    readout: "ACTIVE: SOVRELT VERIFY (GROUND HIL)",
-    spec: "ECSS / EU SPACE ACT READINESS",
+    readout: "Active: Sovrelt Verify (ground HIL)",
+    spec: "ECSS and EU Space Act readiness",
     copy: "Replays flight receipts in ground HIL to build ECSS-E-ST-40C and EU Space Act readiness dossiers with Lloyd's Asia-aligned tamper-evident receipt verification.",
   },
 ];
@@ -237,7 +237,7 @@ function setupMissionConfigurator() {
 
     const labHref = profile.labHref || "./lab/";
     if (fitTitle) fitTitle.textContent = profile.title;
-    if (fitProduct) fitProduct.textContent = `${layer.label} // ${layer.role}`;
+    if (fitProduct) fitProduct.textContent = `${layer.label} · ${layer.role}`;
     if (fitTrack) fitTrack.textContent = trackLabel;
     if (fitSummary) fitSummary.textContent = `${profile.summary} ${fleet.note}`;
     if (fitMetric) animateNumericText(fitMetric, profile.metric);
@@ -515,7 +515,7 @@ async function hydrateFlatSatPill() {
       ? String(payload.p99_wcet_us)
       : payload.p99_wcet_us.toFixed(1);
     const heap = Math.round(payload.heap_alloc_bytes);
-    pill.textContent = `${payload.board.trim()} // ${us} us P99 // ${heap} B heap`;
+    pill.textContent = `${payload.board.trim()} · ${us} us P99 · ${heap} B heap`;
     pill.hidden = false;
   } catch {
     return;

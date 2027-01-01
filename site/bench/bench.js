@@ -420,7 +420,7 @@ function renderTable() {
         ? `<a class="scenario-link" href="${escapeHtml(labHref)}">${escapeHtml(r.scenario_label)}</a>`
         : `<span class="scenario-name">${escapeHtml(r.scenario_label)}</span>`;
       const consoleLink = consoleHref
-        ? `<a class="console-deep-link mono" href="${escapeHtml(consoleHref)}" aria-label="Open ${escapeHtml(r.scenario_label)} in 3D Console">3D →</a>`
+        ? `<a class="console-deep-link mono" href="${escapeHtml(consoleHref)}" aria-label="Open ${escapeHtml(r.scenario_label)} in 3D Console">3D</a>`
         : "";
       return `
         <tr class="${rowClasses}"${rowHrefAttr}>

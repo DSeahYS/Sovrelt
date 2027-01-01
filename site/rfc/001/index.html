@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>RFC-001 // SOVRELT-ROW v0.1 | Autonomous Orbital Right-of-Way</title>
+  <title>RFC-001 · SOVRELT-ROW v0.1 | Autonomous Orbital Right-of-Way</title>
   <meta name="description" content="Open technical specification RFC-001 for SOVRELT-ROW v0.1: fixed 256-byte CCSDS right-of-way negotiation frame, consensus-freeze FDIR state machine, dual-operator symmetric SOCP split, and Ed25519 receipt verification." />
   <link rel="canonical" href="https://sovrelt-site.vercel.app/rfc/001/" />
   <meta property="og:type" content="article" />
   <meta property="og:url" content="https://sovrelt-site.vercel.app/rfc/001/" />
-  <meta property="og:title" content="RFC-001 // SOVRELT-ROW v0.1" />
+  <meta property="og:title" content="RFC-001 · SOVRELT-ROW v0.1" />
   <meta property="og:description" content="Interactive 256-byte wire layout, consensus-freeze state machine, and symmetric SOCP specification for autonomous orbital right-of-way." />
   <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
   <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png" />
@@ -80,11 +80,11 @@
     <section class="rfc-hero" aria-labelledby="rfcTitle">
       <div class="container">
         <div class="rfc-status-strip">
-          <span class="rfc-pill rfc-pill-cyan">RFC-001 // SOVRELT-ROW v0.1</span>
+          <span class="rfc-pill rfc-pill-cyan">RFC-001 · SOVRELT-ROW v0.1</span>
           <span class="rfc-pill rfc-pill-amber">STATUS: DRAFT-OPEN</span>
           <span class="rfc-pill">Export-Transparent · Non-US-Origin · SGCA-Compliant</span>
         </div>
-        <h1 id="rfcTitle" class="rfc-doc-title">SOVRELT-ROW <span>RFC-001</span></h1>
+        <h1 id="rfcTitle" class="rfc-doc-title">Sovrelt-ROW RFC-001</h1>
         <p class="rfc-doc-sub">
           Autonomous Orbital Right-of-Way &amp; Safety Hypervisor. Fixed 256-byte CCSDS wire protocol,
           consensus-freeze fault attribution state machine, and symmetric second-order cone maneuver
@@ -98,15 +98,15 @@
           </div>
           <div class="rfc-meta-cell">
             <dt class="rfc-meta-key">Wire Frame / APIDs</dt>
-            <dd class="rfc-meta-val">256 B fixed // TC 0x401 / TM 0x402</dd>
+            <dd class="rfc-meta-val">256 B fixed · TC 0x401 / TM 0x402</dd>
           </div>
           <div class="rfc-meta-cell">
             <dt class="rfc-meta-key">Schema Sources</dt>
-            <dd class="rfc-meta-val">rfc-001-wire-schema.json // bus_interface.fpp</dd>
+            <dd class="rfc-meta-val">rfc-001-wire-schema.json · bus_interface.fpp</dd>
           </div>
           <div class="rfc-meta-cell">
             <dt class="rfc-meta-key">Integrity / Status</dt>
-            <dd class="rfc-meta-val">Ed25519 + CRC-16-CCITT // v0.1 Draft</dd>
+            <dd class="rfc-meta-val">Ed25519 + CRC-16-CCITT · v0.1 Draft</dd>
           </div>
         </dl>
       </div>
@@ -126,24 +126,24 @@
               aria-expanded="false"
               aria-controls="tocBody"
             >
-              <span>Section Index (01–07)</span>
+              <span>Section Index</span>
               <span class="rfc-toc-toggle-hint" id="tocToggleHint">EXPAND</span>
             </button>
             <div class="rfc-toc-body" id="tocBody">
               <nav class="rfc-toc-nav" id="rfcTocNav">
-                <a class="rfc-toc-link is-active" href="#abstract"><span class="rfc-toc-num">01</span><span>Abstract &amp; Scope</span></a>
-                <a class="rfc-toc-link" href="#wire-layout"><span class="rfc-toc-num">02</span><span>256-Byte Wire Layout</span></a>
-                <a class="rfc-toc-link" href="#consensus-freeze"><span class="rfc-toc-num">03</span><span>Consensus-Freeze FSM</span></a>
-                <a class="rfc-toc-link" href="#socp-split"><span class="rfc-toc-num">04</span><span>Symmetric SOCP Split</span></a>
-                <a class="rfc-toc-link" href="#peer-fallback"><span class="rfc-toc-num">05</span><span>Silent / Spoofed Fallback</span></a>
-                <a class="rfc-toc-link" href="#reference-defs"><span class="rfc-toc-num">06</span><span>C &amp; FPP Definitions</span></a>
-                <a class="rfc-toc-link" href="#crypto-security"><span class="rfc-toc-num">07</span><span>Receipt &amp; Security</span></a>
+                <a class="rfc-toc-link is-active" href="#abstract"><span>Abstract &amp; Scope</span></a>
+                <a class="rfc-toc-link" href="#wire-layout"><span>256-Byte Wire Layout</span></a>
+                <a class="rfc-toc-link" href="#consensus-freeze"><span>Consensus-Freeze FSM</span></a>
+                <a class="rfc-toc-link" href="#socp-split"><span>Symmetric SOCP Split</span></a>
+                <a class="rfc-toc-link" href="#peer-fallback"><span>Silent / Spoofed Fallback</span></a>
+                <a class="rfc-toc-link" href="#reference-defs"><span>C &amp; FPP Definitions</span></a>
+                <a class="rfc-toc-link" href="#crypto-security"><span>Receipt &amp; Security</span></a>
               </nav>
               <div class="rfc-toc-foot">
-                <a href="../../data/rfc-001-wire-schema.json" target="_blank" rel="noopener noreferrer">JSON Schema →</a>
-                <a href="../../console/">3D Replay Console →</a>
-                <a href="../../lab/">Safety Shield Lab →</a>
-                <a href="../../bench/">Benchmark Suite →</a>
+                <a href="../../data/rfc-001-wire-schema.json" target="_blank" rel="noopener noreferrer">JSON Schema</a>
+                <a href="../../console/">3D Replay Console</a>
+                <a href="../../lab/">Safety Shield Lab</a>
+                <a href="../../bench/">Benchmark Suite</a>
               </div>
             </div>
           </div>
@@ -152,7 +152,6 @@
         <article class="rfc-content">
           <!-- 01. Abstract & Scope -->
           <section class="rfc-section" id="abstract" aria-labelledby="h-abstract">
-            <p class="rfc-sec-kicker">01 // Abstract &amp; Scope</p>
             <h2 id="h-abstract" class="rfc-h2">Deterministic peer-to-peer conjunction negotiation.</h2>
             <p class="rfc-p">
               SOVRELT-ROW RFC-001 defines a fixed-length, big-endian, CCSDS-encapsulated negotiation
@@ -183,7 +182,6 @@
 
           <!-- 02. Interactive 256-Byte Wire Layout -->
           <section class="rfc-section" id="wire-layout" aria-labelledby="h-wire">
-            <p class="rfc-sec-kicker">02 // 256-Byte Wire Layout (Interactive)</p>
             <h2 id="h-wire" class="rfc-h2">Interactive packet memory map &amp; field inspector.</h2>
             <p class="rfc-p">
               Select any field block below (click or press Enter/Space, or step with Arrow keys) to
@@ -224,7 +222,7 @@
             <div class="wire-ruler-wrap" aria-hidden="true">
               <div class="wire-ruler-meta">
                 <span>Byte Address Space (0..255)</span>
-                <span id="wireRulerLabel">Signed: 0..189 (190 B) // Sig: 190..253 (64 B) // CRC: 254..255 (2 B)</span>
+                <span id="wireRulerLabel">Signed: 0..189 (190 B) · Sig: 190..253 (64 B) · CRC: 254..255 (2 B)</span>
               </div>
               <div class="wire-bar" id="wireBar"></div>
               <div class="wire-ruler-ticks">
@@ -251,7 +249,6 @@
 
           <!-- 03. Consensus-Freeze State Machine -->
           <section class="rfc-section" id="consensus-freeze" aria-labelledby="h-fdir">
-            <p class="rfc-sec-kicker">03 // Consensus-Freeze State Machine</p>
             <h2 id="h-fdir" class="rfc-h2">Separating shared ephemeris bias from local faults.</h2>
             <p class="rfc-p">
               Single-craft residual thresholding mistakes constellation-wide ephemeris drift for
@@ -283,12 +280,12 @@
 
                 <rect class="fsm-bg" x="1" y="1" width="878" height="398" rx="0" />
 
-                <text class="fsm-eyebrow" x="22" y="25">SOVRELT-ROW // FDIR_MODE [BITS 0..1] // FRESHNESS WINDOW: 60.0 s</text>
+                <text class="fsm-eyebrow" x="22" y="25">SOVRELT-ROW · FDIR_MODE [BITS 0..1] · FRESHNESS WINDOW: 60.0 s</text>
 
                 <!-- NOMINAL -->
                 <rect class="fsm-box fsm-box-accent" x="28" y="156" width="184" height="84" rx="0" />
                 <rect class="fsm-band-accent" x="28" y="156" width="184" height="22" />
-                <text class="fsm-code fsm-code-accent" x="120" y="171" text-anchor="middle">CODE 0b00 // NOMINAL</text>
+                <text class="fsm-code fsm-code-accent" x="120" y="171" text-anchor="middle">CODE 0b00 · NOMINAL</text>
                 <text class="fsm-title fsm-title-lg" x="120" y="196" text-anchor="middle">NOMINAL</text>
                 <text class="fsm-sub" x="120" y="213" text-anchor="middle">||r_i|| &lt;= 250 m</text>
                 <text class="fsm-sub" x="120" y="227" text-anchor="middle">HW health nominal</text>
@@ -310,7 +307,7 @@
                 <!-- GLOBAL_BIAS_DECOUPLED -->
                 <rect class="fsm-box fsm-box-accent" x="606" y="42" width="246" height="86" rx="0" />
                 <rect class="fsm-band-accent" x="606" y="42" width="246" height="22" />
-                <text class="fsm-code fsm-code-accent" x="729" y="57" text-anchor="middle">CODE 0b10 // DECOUPLED</text>
+                <text class="fsm-code fsm-code-accent" x="729" y="57" text-anchor="middle">CODE 0b10 · DECOUPLED</text>
                 <text class="fsm-title" x="729" y="82" text-anchor="middle">GLOBAL_BIAS_DECOUPLED</text>
                 <text class="fsm-sub" x="729" y="99" text-anchor="middle">|cluster| &gt; |healthy_low|</text>
                 <text class="fsm-sub" x="729" y="114" text-anchor="middle">subtract median bias; no bogus burn</text>
@@ -318,7 +315,7 @@
                 <!-- LOCAL_ISOLATED -->
                 <rect class="fsm-box fsm-box-warn" x="606" y="155" width="246" height="86" rx="0" />
                 <rect class="fsm-band-warn" x="606" y="155" width="246" height="22" />
-                <text class="fsm-code fsm-code-warn" x="729" y="170" text-anchor="middle">CODE 0b01 // ISOLATED</text>
+                <text class="fsm-code fsm-code-warn" x="729" y="170" text-anchor="middle">CODE 0b01 · ISOLATED</text>
                 <text class="fsm-title" x="729" y="195" text-anchor="middle">LOCAL_ISOLATED</text>
                 <text class="fsm-sub" x="729" y="212" text-anchor="middle">minority outlier OR HW fault</text>
                 <text class="fsm-sub" x="729" y="227" text-anchor="middle">THRUSTER_LOE &lt; 0.75 / ST_BLIND</text>
@@ -326,7 +323,7 @@
                 <!-- CONSENSUS_FREEZE -->
                 <rect class="fsm-box fsm-box-danger" x="606" y="268" width="246" height="90" rx="0" />
                 <rect class="fsm-band-danger" x="606" y="268" width="246" height="22" />
-                <text class="fsm-code fsm-code-danger" x="729" y="283" text-anchor="middle">CODE 0b11 // ABORT_SAFE_HOLD</text>
+                <text class="fsm-code fsm-code-danger" x="729" y="283" text-anchor="middle">CODE 0b11 · ABORT_SAFE_HOLD</text>
                 <text class="fsm-title" x="729" y="308" text-anchor="middle">CONSENSUS_FREEZE</text>
                 <text class="fsm-sub" x="729" y="325" text-anchor="middle">ambiguous conflict / no fresh peers</text>
                 <text class="fsm-sub-danger" x="729" y="341" text-anchor="middle">bounded safe-hold envelope active</text>
@@ -407,7 +404,6 @@
 
           <!-- 04. Dual-Operator Symmetric SOCP Split -->
           <section class="rfc-section" id="socp-split" aria-labelledby="h-socp">
-            <p class="rfc-sec-kicker">04 // Dual-Operator Symmetric SOCP Split</p>
             <h2 id="h-socp" class="rfc-h2">Propellant-weighted convex conjunction resolution.</h2>
             <p class="rfc-p">
               In the cooperative baseline (<code class="rfc-inline-code">TCAS_MUTUAL_SPLIT</code>), both
@@ -470,7 +466,6 @@ where:
 
           <!-- 05. Silent / Spoofed Peer Fallback -->
           <section class="rfc-section" id="peer-fallback" aria-labelledby="h-fallback">
-            <p class="rfc-sec-kicker">05 // Silent / Spoofed Peer Fallback</p>
             <h2 id="h-fallback" class="rfc-h2">Fail-closed unilateral SOCP execution.</h2>
             <p class="rfc-p">
               Cooperation MUST NOT become a single point of failure. If the peer fails to respond
@@ -508,7 +503,7 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
                     <td class="num">0.260 m/s</td>
                     <td class="num">120 → 1,437</td>
                     <td class="num">304.47</td>
-                    <td>4 ok / 0 rej // Dual receipt issued</td>
+                    <td>4 ok / 0 rej · Dual receipt issued</td>
                     <td>Nominal symmetric split</td>
                   </tr>
                   <tr>
@@ -517,7 +512,7 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
                     <td class="num">0.0 m/s</td>
                     <td class="num">120 → 1,490</td>
                     <td class="num">352.70</td>
-                    <td>2 ok / 1 timeout // Receipt null</td>
+                    <td>2 ok / 1 timeout · Receipt null</td>
                     <td><code class="rfc-inline-code">PEER_TIMEOUT_NO_PACKET</code></td>
                   </tr>
                   <tr>
@@ -526,7 +521,7 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
                     <td class="num">0.0 m/s</td>
                     <td class="num">120 → 1,490</td>
                     <td class="num">352.70</td>
-                    <td>3 ok / 1 rej // Receipt null</td>
+                    <td>3 ok / 1 rej · Receipt null</td>
                     <td>+2,000 m fake offset; <code class="rfc-inline-code">INVALID_SIGNATURE</code></td>
                   </tr>
                 </tbody>
@@ -544,7 +539,6 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
 
           <!-- 06. Reference C & FPP Definitions -->
           <section class="rfc-section" id="reference-defs" aria-labelledby="h-defs">
-            <p class="rfc-sec-kicker">06 // Reference C &amp; FPP Definitions</p>
             <h2 id="h-defs" class="rfc-h2">Packed C99 struct &amp; F Prime model definitions.</h2>
             <p class="rfc-p">
               Verbatim definitions extracted from
@@ -557,7 +551,7 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
             <div class="code-stack">
               <div class="code-panel">
                 <div class="code-panel-head">
-                  <span class="code-panel-title">C99 Packed Wire Struct // row_negotiation_packet_t (256 B)</span>
+                  <span class="code-panel-title">C99 Packed Wire Struct · row_negotiation_packet_t (256 B)</span>
                   <button type="button" class="copy-btn" id="copyCBtn" data-copy-target="cStructCode">
                     <svg class="copy-btn-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <rect x="5.5" y="5.5" width="7.5" height="7.5" rx="0" />
@@ -571,7 +565,7 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
 
               <div class="code-panel">
                 <div class="code-panel-head">
-                  <span class="code-panel-title">F Prime (FPP) Interface // proto/bus_interface.fpp</span>
+                  <span class="code-panel-title">F Prime (FPP) Interface · proto/bus_interface.fpp</span>
                   <button type="button" class="copy-btn" id="copyFppBtn" data-copy-target="fppStructCode">
                     <svg class="copy-btn-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <rect x="5.5" y="5.5" width="7.5" height="7.5" rx="0" />
@@ -587,7 +581,6 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
 
           <!-- 07. Cryptographic Receipt & Security -->
           <section class="rfc-section" id="crypto-security" aria-labelledby="h-crypto">
-            <p class="rfc-sec-kicker">07 // Cryptographic Receipt &amp; Security</p>
             <h2 id="h-crypto" class="rfc-h2">Authentication boundaries, privacy mask, &amp; key notice.</h2>
 
             <div class="rfc-callout rfc-callout-amber">
@@ -610,7 +603,7 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
 
             <div class="sec-grid">
               <div class="sec-card">
-                <span class="sec-card-tag">Privacy Mask // Bit 3</span>
+                <span class="sec-card-tag">Privacy Mask · Bit 3</span>
                 <h3 class="sec-card-title">Zero payload target coordinates leak</h3>
                 <p class="sec-card-p">
                   Wire frames transmit only orbital kinematics, covariance diagonals, maneuver bids,
@@ -747,7 +740,7 @@ subject to          g_a^T dv_a  &gt;=  d_koz + m_3sigma_unilat + b_lin - d_pre
       </div>
 
       <div class="footer-bar mono">
-        <span>SOVRELT-ROW // SINGAPORE</span>
+        <span>Sovrelt-ROW · Singapore</span>
         <span>Export-Transparent · Non-US-Origin · SGCA-Compliant</span>
       </div>
     </div>

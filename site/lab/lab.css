@@ -169,9 +169,10 @@ button:active:not(:disabled),
 }
 
 .fdir-panel {
-  border: 1px solid var(--border-grid);
-  border-radius: var(--panel-radius);
-  background: var(--bg-charcoal);
+  border: 0;
+  border-block: 1px solid var(--border-grid);
+  border-radius: 0;
+  background: transparent;
   overflow: hidden;
 }
 
@@ -886,9 +887,10 @@ button:active:not(:disabled),
 .verifier-check-item.is-fail strong { color: var(--state-violation); }
 
 .wasm-panel {
-  border: 1px solid var(--border-grid);
-  border-radius: var(--panel-radius);
-  background: var(--bg-charcoal);
+  border: 0;
+  border-block: 1px solid var(--border-grid);
+  border-radius: 0;
+  background: transparent;
   overflow: hidden;
 }
 
@@ -993,9 +995,10 @@ button:active:not(:disabled),
 }
 
 .assurance-block {
-  border: 1px solid var(--border-grid);
-  border-radius: var(--panel-radius);
-  background: var(--bg-surface);
+  border: 0;
+  border-block: 1px solid var(--border-grid);
+  border-radius: 0;
+  background: transparent;
   overflow: hidden;
 }
 
